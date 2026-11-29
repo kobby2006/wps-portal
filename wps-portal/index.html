@@ -435,7 +435,7 @@
                 </section>
 
                 <!-- TAB: TEACHERS' RESOURCES HUB (GES STANDARD) -->
-                <section id="tab-resource-hub" class="hidden space-y-6">
+                                <section id="tab-resource-hub" class="hidden space-y-6">
                     <div class="bg-white p-6 rounded-2xl shadow border border-slate-100 space-y-5">
                         <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b pb-4">
                             <div>
@@ -555,6 +555,116 @@
                         </div>
                     </div>
                 </section>
+
+                <!-- TAB: EXAMINATION EDITOR (#tab-exam-editor) -->
+                <section id="tab-exam-editor" class="hidden space-y-6">
+                    <div class="bg-white p-6 rounded-2xl shadow border border-slate-100 space-y-5 no-print">
+                        <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 border-b pb-4">
+                            <div>
+                                <h2 class="text-xl font-bold text-slate-900">✍️ Examination Paper Editor</h2>
+                                <p class="text-xs text-slate-500 mt-0.5">Configure exam metadata, paste or upload question banks (.txt, .md, .csv, .json), edit questions/sections/marks inline, reorder (↑/↓), and export or archive papers.</p>
+                            </div>
+                            <div class="flex flex-wrap gap-2">
+                                <button type="button" onclick="addExamQuestion()" class="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-xl shadow transition">+ Add Question</button>
+                                <button type="button" onclick="saveExamToHistory()" class="px-4 py-2 bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold rounded-xl shadow transition">Save to History 💾</button>
+                                <button type="button" onclick="exportExamDoc()" class="px-4 py-2 bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold rounded-xl shadow transition">Export .doc 📝</button>
+                                <button type="button" onclick="printExamPaper()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-xl shadow transition">Print 🖨️</button>
+                                <button type="button" onclick="clearExamDraft()" class="px-3.5 py-2 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold rounded-xl transition">Clear Draft 🗑️</button>
+                            </div>
+                        </div>
+
+                        <!-- Metadata Controls -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Academic Year</label>
+                                <input type="text" id="exam-meta-year" value="2026" list="academic-years-list" oninput="onExamMetaChange()" onchange="onExamMetaChange()" class="w-full p-2.5 border rounded-xl text-sm bg-slate-50 font-medium">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Class</label>
+                                <select id="exam-meta-class" onchange="onExamMetaChange()" class="w-full p-2.5 border rounded-xl text-sm bg-slate-50 font-medium"></select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Term</label>
+                                <select id="exam-meta-term" onchange="onExamMetaChange()" class="w-full p-2.5 border rounded-xl text-sm bg-slate-50 font-medium">
+                                    <option value="Term 1" selected>Term 1</option>
+                                    <option value="Term 2">Term 2</option>
+                                    <option value="Term 3">Term 3</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Subject</label>
+                                <select id="exam-meta-subject" onchange="onExamMetaChange()" class="w-full p-2.5 border rounded-xl text-sm bg-slate-50 font-medium"></select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Duration</label>
+                                <input type="text" id="exam-meta-duration" value="1 Hour 30 Minutes" oninput="onExamMetaChange()" class="w-full p-2.5 border rounded-xl text-sm bg-slate-50 font-medium" placeholder="e.g. 1 Hour 30 Minutes">
+                            </div>
+                        </div>
+
+                        <!-- Raw Text Pasting & File Import -->
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 pt-2 border-t">
+                            <div class="lg:col-span-2 space-y-2">
+                                <div class="flex flex-wrap justify-between items-center gap-2">
+                                    <label class="block text-xs font-bold uppercase text-slate-600">Raw Question Text / Draft Import</label>
+                                    <div class="flex flex-wrap gap-2">
+                                        <button type="button" onclick="applyRawExamText('replace')" class="px-3 py-1.5 bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold rounded-lg transition">Replace Draft</button>
+                                        <button type="button" onclick="applyRawExamText('append')" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-lg transition">Append to Draft</button>
+                                    </div>
+                                </div>
+                                <textarea id="exam-raw-text" rows="4" class="w-full p-3 border rounded-xl text-xs font-mono bg-slate-50 focus:ring-2 focus:ring-blue-900" placeholder="Paste questions here... Example:
+[Section A: Objective Questions]
+1. What is photosynthesis? (2 marks)
+2. Simplify 3/4 + 1/2. [3]
+
+[Section B: Theory]
+3. Explain two states of matter with examples. (5 marks)"></textarea>
+                            </div>
+
+                            <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 flex flex-col justify-between space-y-3">
+                                <div>
+                                    <label class="block text-xs font-bold uppercase text-slate-700 mb-1">Upload Question File</label>
+                                    <p class="text-[11px] text-slate-500 mb-2">Supported formats: <strong class="text-slate-700">.txt, .md, .csv, .json</strong></p>
+                                    <input type="file" id="exam-file-input" accept=".txt,.md,.csv,.json,text/plain,text/markdown,text/csv,application/json" onchange="handleExamFileUpload(event)" class="block w-full text-xs text-slate-600 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-blue-900 file:text-white hover:file:bg-blue-800 cursor-pointer">
+                                </div>
+                                <div id="exam-file-status" class="text-[11px] text-slate-500 italic bg-white p-2.5 rounded-xl border">
+                                    Draft auto-saved locally in browser storage.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Inline Question & Section Editor Controls -->
+                    <div class="bg-white p-6 rounded-2xl shadow border border-slate-100 space-y-4 no-print">
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b pb-3">
+                            <div>
+                                <h3 class="text-base font-bold text-slate-900">🧩 Inline Question, Section &amp; Mark Editor</h3>
+                                <p class="text-xs text-slate-500">Edit sections, question text, and marks directly. Use ↑/↓ arrows to reorder items or × to remove.</p>
+                            </div>
+                            <div class="flex items-center gap-4">
+                                <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 bg-blue-50 border border-blue-200 px-3 py-2 rounded-xl cursor-pointer">
+                                    <input type="checkbox" id="exam-group-by-section" onchange="toggleGroupBySection(this.checked)" class="rounded text-blue-900">
+                                    <span>Group by Section</span>
+                                </label>
+                                <div class="text-xs font-black text-blue-950 bg-amber-100 border border-amber-300 px-3.5 py-2 rounded-xl">
+                                    Total Marks: <span id="exam-editor-total-marks">0</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="exam-questions-editor-list" class="space-y-3"></div>
+                    </div>
+
+                    <!-- Live Formatted Examination Paper Preview -->
+                    <div class="bg-white p-6 rounded-2xl shadow border border-slate-100 space-y-4">
+                        <div class="flex justify-between items-center border-b pb-3 no-print">
+                            <div>
+                                <h3 class="text-base font-bold text-slate-900">👁️ Live Formatted Examination Paper Preview</h3>
+                                <p class="text-xs text-slate-500">Updates automatically as you edit metadata, sections, questions, or marks.</p>
+                            </div>
+                            <span id="exam-preview-badge" class="px-3 py-1 bg-blue-50 text-blue-900 border border-blue-200 rounded-full text-xs font-bold">Total Marks: 0</span>
+                        </div>
+
+        
 
                 <!-- TAB: SBA & EXAM GRADING -->
                 <section id="tab-assessment" class="hidden space-y-6">
