@@ -4738,6 +4738,519 @@
                 }
             });
         }
+                const EXAM_DRAFT_STORAGE_KEY = 'wps_exam_editor_draft_v1';
+        const EXAM_HISTORY_STORAGE_KEY = 'wps_exam_history_v1';
+
+        function escapeExamHtml(str) {
+            if (typeof escapeHtml === 'function') return escapeHtml(str);
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function createDefaultExamDraft() {
+            const safeClasses = (typeof classesData !== 'undefined' && Array.isArray(classesData) && classesData.length > 0)
+                ? classesData
+                : ((typeof defaultClassesData !== 'undefined' && Array.isArray(defaultClassesData)) ? defaultClassesData : ['Basic 4']);
+            const defaultClass = safeClasses.includes('Basic 4') ? 'Basic 4' : safeClasses[0];
+            const subs = (typeof getSubjectsForClass === 'function') ? getSubjectsForClass(defaultClass) : ['MATHEMATICS'];
+            return {
+                meta: {
+                    year: '2026',
+                    className: defaultClass,
+                    term: 'Term 1',
+                    subject: subs[0] || 'MATHEMATICS',
+                    duration: '1 Hour 30 Minutes'
+                },
+                groupBySection: false,
+                questions: [
+                    {
+                        id: 'q_' + Date.now() + '_1',
+                        section: 'Section A: Objective Questions',
+                        text: 'Which of the following best describes a living organism that makes its own food using sunlight?',
+                        marks: 2
+                    },
+                    {
+                        id: 'q_' + Date.now() + '_2',
+                        section: 'Section A: Objective Questions',
+                        text: 'Calculate the value of 3/4 + 1/2 and express your answer in simplest form.',
+                        marks: 3
+                    },
+                    {
+                        id: 'q_' + Date.now() + '_3',
+                        section: 'Section B: Structured / Theory',
+                        text: 'State two differences between physical and chemical changes and give one example of each.',
+                        marks: 5
+                    }
+                ]
+            };
+        }
+
+        let examDraft = (() => {
+            try {
+                const raw = localStorage.getItem(EXAM_DRAFT_STORAGE_KEY);
+                if (!raw) return createDefaultExamDraft();
+                const parsed = JSON.parse(raw);
+                const fallback = createDefaultExamDraft();
+                return {
+                    meta: {
+                        year: (parsed && parsed.meta && parsed.meta.year) ? String(parsed.meta.year) : fallback.meta.year,
+                        className: (parsed && parsed.meta && parsed.meta.className) ? String(parsed.meta.className) : fallback.meta.className,
+                        term: (parsed && parsed.meta && parsed.meta.term) ? String(parsed.meta.term) : fallback.meta.term,
+                        subject: (parsed && parsed.meta && parsed.meta.subject) ? String(parsed.meta.subject) : fallback.meta.subject,
+                        duration: (parsed && parsed.meta && parsed.meta.duration) ? String(parsed.meta.duration) : fallback.meta.duration
+                    },
+                    groupBySection: Boolean(parsed && parsed.groupBySection),
+                    questions: Array.isArray(parsed && parsed.questions) ? parsed.questions.map((q, idx) => ({
+                        id: String(q.id || ('q_' + Date.now() + '_' + idx)),
+                        section: String(q.section || 'Section A'),
+                        text: String(q.text || ''),
+                        marks: Number.isFinite(parseFloat(q.marks)) ? Math.max(0, parseFloat(q.marks)) : 0
+                    })) : fallback.questions
+                };
+            } catch (e) {
+                return createDefaultExamDraft();
+            }
+        })();
+
+        let examHistoryList = (() => {
+            try {
+                const raw = localStorage.getItem(EXAM_HISTORY_STORAGE_KEY);
+                if (!raw) return [];
+                const parsed = JSON.parse(raw);
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        })();
+
+        let activeModalExamId = null;
+
+        function persistExamDraft(statusMessage) {
+            try {
+                localStorage.setItem(EXAM_DRAFT_STORAGE_KEY, JSON.stringify(examDraft));
+                const statusEl = document.getElementById('exam-file-status');
+                if (statusEl) {
+                    const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                    statusEl.textContent = statusMessage || `Draft saved to localStorage at ${nowTime}.`;
+                }
+            } catch (e) {
+                console.warn('Could not persist exam draft to localStorage:', e);
+            }
+        }
+
+        function persistExamHistory() {
+            try {
+                localStorage.setItem(EXAM_HISTORY_STORAGE_KEY, JSON.stringify(examHistoryList));
+            } catch (e) {
+                console.warn('Could not persist exam history to localStorage:', e);
+            }
+        }
+
+        function computeExamTotalMarks(questions) {
+            if (!Array.isArray(questions)) return 0;
+            const sum = questions.reduce((acc, q) => {
+                const m = parseFloat(q && q.marks);
+                return acc + (Number.isFinite(m) ? m : 0);
+            }, 0);
+            return Number.isInteger(sum) ? sum : Number(sum.toFixed(2));
+        }
+
+        function renderExamEditorDropdowns() {
+            const classSel = document.getElementById('exam-meta-class');
+            const subjectSel = document.getElementById('exam-meta-subject');
+            const yearInp = document.getElementById('exam-meta-year');
+            const termSel = document.getElementById('exam-meta-term');
+            const durInp = document.getElementById('exam-meta-duration');
+            const groupChk = document.getElementById('exam-group-by-section');
+
+            const fallbackClasses = (typeof defaultClassesData !== 'undefined' && Array.isArray(defaultClassesData)) ? defaultClassesData : ['Basic 4'];
+            const availableClasses = (typeof classesData !== 'undefined' && Array.isArray(classesData) && classesData.length > 0) ? classesData : fallbackClasses;
+            const allowedClasses = (typeof getAllowedClasses === 'function') ? getAllowedClasses() : availableClasses;
+
+            if (classSel) {
+                classSel.innerHTML = availableClasses.map(c => {
+                    const allowed = (typeof isClassAllowed === 'function') ? isClassAllowed(c) : true;
+                    const disabledAttr = !allowed ? 'disabled style="display:none"' : '';
+                    return `<option value="${escapeExamHtml(c)}" ${disabledAttr}>${escapeExamHtml(c)}</option>`;
+                }).join('');
+
+                const currentAllowed = (typeof isClassAllowed === 'function') ? isClassAllowed(examDraft.meta.className) : true;
+                if (examDraft.meta.className && currentAllowed && availableClasses.includes(examDraft.meta.className)) {
+                    classSel.value = examDraft.meta.className;
+                } else if (allowedClasses.length > 0) {
+                    examDraft.meta.className = allowedClasses[0];
+                    classSel.value = allowedClasses[0];
+                } else {
+                    examDraft.meta.className = availableClasses[0];
+                    classSel.value = availableClasses[0];
+                }
+            }
+
+            if (subjectSel) {
+                const classSubs = (typeof getSubjectsForClass === 'function') ? getSubjectsForClass(examDraft.meta.className) : ['MATHEMATICS'];
+                const allowedSubs = (typeof getAllowedSubjects === 'function') ? getAllowedSubjects() : classSubs;
+                const visibleSubs = (typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'teacher' && allowedSubs.length > 0)
+                    ? classSubs.filter(s => allowedSubs.includes(s))
+                    : classSubs;
+                const finalSubs = visibleSubs.length > 0 ? visibleSubs : classSubs;
+
+                subjectSel.innerHTML = finalSubs.map(sub => `<option value="${escapeExamHtml(sub)}">${escapeExamHtml(sub)}</option>`).join('');
+                if (examDraft.meta.subject && finalSubs.includes(examDraft.meta.subject)) {
+                    subjectSel.value = examDraft.meta.subject;
+                } else {
+                    examDraft.meta.subject = finalSubs[0] || 'MATHEMATICS';
+                    subjectSel.value = examDraft.meta.subject;
+                }
+            }
+
+            if (yearInp) yearInp.value = examDraft.meta.year || '2026';
+            if (termSel) termSel.value = examDraft.meta.term || 'Term 1';
+            if (durInp) durInp.value = examDraft.meta.duration || '1 Hour 30 Minutes';
+            if (groupChk) groupChk.checked = Boolean(examDraft.groupBySection);
+        }
+
+        function onExamMetaChange() {
+            const yearInp = document.getElementById('exam-meta-year');
+            const classSel = document.getElementById('exam-meta-class');
+            const termSel = document.getElementById('exam-meta-term');
+            const subjectSel = document.getElementById('exam-meta-subject');
+            const durInp = document.getElementById('exam-meta-duration');
+
+            const prevClass = examDraft.meta.className;
+            const nextClass = classSel ? classSel.value : prevClass;
+
+            examDraft.meta.year = yearInp ? yearInp.value.trim() || '2026' : '2026';
+            examDraft.meta.className = nextClass;
+            examDraft.meta.term = termSel ? termSel.value : 'Term 1';
+            examDraft.meta.duration = durInp ? durInp.value : '1 Hour 30 Minutes';
+
+            if (nextClass !== prevClass && subjectSel) {
+                const classSubs = (typeof getSubjectsForClass === 'function') ? getSubjectsForClass(nextClass) : ['MATHEMATICS'];
+                const allowedSubs = (typeof getAllowedSubjects === 'function') ? getAllowedSubjects() : classSubs;
+                const visibleSubs = (typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'teacher' && allowedSubs.length > 0)
+                    ? classSubs.filter(s => allowedSubs.includes(s))
+                    : classSubs;
+                const finalSubs = visibleSubs.length > 0 ? visibleSubs : classSubs;
+                subjectSel.innerHTML = finalSubs.map(sub => `<option value="${escapeExamHtml(sub)}">${escapeExamHtml(sub)}</option>`).join('');
+                examDraft.meta.subject = finalSubs[0] || 'MATHEMATICS';
+                subjectSel.value = examDraft.meta.subject;
+            } else if (subjectSel) {
+                examDraft.meta.subject = subjectSel.value || 'MATHEMATICS';
+            }
+
+            persistExamDraft();
+            if (typeof renderExamLivePreview === 'function') renderExamLivePreview();
+        }
+
+        function toggleGroupBySection(checked) {
+            examDraft.groupBySection = Boolean(checked);
+            persistExamDraft();
+            if (typeof renderExamEditor === 'function') renderExamEditor();
+        }
+
+        function addExamQuestion() {
+            const existingSections = examDraft.questions.map(q => q.section).filter(Boolean);
+            const lastSection = existingSections.length > 0 ? existingSections[existingSections.length - 1] : 'Section A';
+            examDraft.questions.push({
+                id: 'q_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                section: lastSection,
+                text: '',
+                marks: 2
+            });
+            persistExamDraft('Added new question to draft.');
+            if (typeof renderExamEditor === 'function') renderExamEditor();
+        }
+
+        function updateExamQuestionField(questionId, field, value) {
+            const q = examDraft.questions.find(item => item.id === questionId);
+            if (!q) return;
+
+            if (field === 'marks') {
+                const parsed = parseFloat(value);
+                q.marks = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+            } else if (field === 'section') {
+                q.section = String(value || '').trim() || 'General Section';
+            } else if (field === 'text') {
+                q.text = String(value);
+            }
+
+            persistExamDraft();
+            updateExamMarksSummary();
+            if (typeof renderExamLivePreview === 'function') renderExamLivePreview();
+        }
+
+        function moveExamQuestion(questionId, direction) {
+            const idx = examDraft.questions.findIndex(item => item.id === questionId);
+            if (idx === -1) return;
+            const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
+            if (targetIdx < 0 || targetIdx >= examDraft.questions.length) return;
+
+            const temp = examDraft.questions[idx];
+            examDraft.questions[idx] = examDraft.questions[targetIdx];
+            examDraft.questions[targetIdx] = temp;
+
+            persistExamDraft('Reordered question.');
+            if (typeof renderExamEditor === 'function') renderExamEditor();
+        }
+
+        function deleteExamQuestion(questionId) {
+            const idx = examDraft.questions.findIndex(item => item.id === questionId);
+            if (idx === -1) return;
+            examDraft.questions.splice(idx, 1);
+            persistExamDraft('Deleted question from draft.');
+            if (typeof renderExamEditor === 'function') renderExamEditor();
+        }
+
+        function parseRawExamQuestions(rawText, defaultSection) {
+            const text = String(rawText || '').trim();
+            if (!text) return [];
+
+            try {
+                if (text.startsWith('[') || text.startsWith('{')) {
+                    const obj = JSON.parse(text);
+                    const arr = Array.isArray(obj) ? obj : (Array.isArray(obj.questions) ? obj.questions : null);
+                    if (arr) {
+                        return arr.map((item, i) => ({
+                            id: 'q_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 6),
+                            section: String(item.section || defaultSection || 'Section A'),
+                            text: String(item.text || item.question || '').trim(),
+                            marks: Number.isFinite(parseFloat(item.marks)) ? Math.max(0, parseFloat(item.marks)) : 2
+                        })).filter(q => q.text.length > 0);
+                    }
+                }
+            } catch (e) {}
+
+            const lines = text.split(/\r?\n/);
+            const parsedQuestions = [];
+            let currentSection = defaultSection || 'Section A';
+
+            for (let rawLine of lines) {
+                let line = rawLine.trim();
+                if (!line) continue;
+
+                const bracketSec = line.match(/^\[(?:section\s*[:\-]?\s*)?(.+?)\]$/i);
+                const mdSec = line.match(/^#{1,4}\s*(.+)$/);
+                const colonSec = (!/^\d+[\).\s]/.test(line)) ? line.match(/^(section\s+[a-z0-9]+(?:\s*[:\-]\s*.*)?)$/i) : null;
+
+                if (bracketSec) {
+                    currentSection = bracketSec[1].trim();
+                    continue;
+                }
+                if (mdSec) {
+                    currentSection = mdSec[1].trim();
+                    continue;
+                }
+                if (colonSec) {
+                    currentSection = colonSec[1].trim();
+                    continue;
+                }
+
+                let marks = 2;
+                const markMatch = line.match(/[\(\[]\s*(\d+(?:\.\d+)?)\s*(?:marks?|mks?|pts?)?\s*[\)\]]\s*$/i);
+                if (markMatch) {
+                    marks = Math.max(0, parseFloat(markMatch[1]));
+                    line = line.slice(0, markMatch.index).trim();
+                }
+
+                line = line.replace(/^(?:question\s*)?\d+\s*[\).\:-]\s*/i, '').trim();
+
+                if (line) {
+                    parsedQuestions.push({
+                        id: 'q_' + Date.now() + '_' + parsedQuestions.length + '_' + Math.random().toString(36).slice(2, 6),
+                        section: currentSection,
+                        text: line,
+                        marks: Number.isFinite(marks) ? marks : 2
+                    });
+                }
+            }
+
+            return parsedQuestions;
+        }
+
+        function applyRawExamText(mode) {
+            const textarea = document.getElementById('exam-raw-text');
+            const raw = textarea ? textarea.value.trim() : '';
+            if (!raw) {
+                alert('Please paste or enter question text first.');
+                return;
+            }
+
+            const defaultSec = (examDraft.questions.length > 0 && examDraft.questions[examDraft.questions.length - 1].section)
+                ? examDraft.questions[examDraft.questions.length - 1].section
+                : 'Section A';
+            const parsed = parseRawExamQuestions(raw, defaultSec);
+
+            if (parsed.length === 0) {
+                alert('No valid questions could be parsed from the provided text.');
+                return;
+            }
+
+            if (mode === 'replace') {
+                examDraft.questions = parsed;
+                persistExamDraft(`Replaced draft with ${parsed.length} question(s).`);
+            } else {
+                examDraft.questions = examDraft.questions.concat(parsed);
+                persistExamDraft(`Appended ${parsed.length} question(s) to draft.`);
+            }
+
+            if (typeof renderExamEditor === 'function') renderExamEditor();
+        }
+
+        function parseCsvQuestions(csvText) {
+            const rows = [];
+            let row = [];
+            let cur = '';
+            let inQuotes = false;
+
+            for (let i = 0; i < csvText.length; i++) {
+                const ch = csvText[i];
+                const next = csvText[i + 1];
+                if (ch === '"' && inQuotes && next === '"') {
+                    cur += '"';
+                    i++;
+                } else if (ch === '"') {
+                    inQuotes = !inQuotes;
+                } else if (ch === ',' && !inQuotes) {
+                    row.push(cur.trim());
+                    cur = '';
+                } else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+                    if (ch === '\r' && next === '\n') i++;
+                    row.push(cur.trim());
+                    if (row.some(cell => cell !== '')) rows.push(row);
+                    row = [];
+                    cur = '';
+                } else {
+                    cur += ch;
+                }
+            }
+            if (cur.length > 0 || row.length > 0) {
+                row.push(cur.trim());
+                if (row.some(cell => cell !== '')) rows.push(row);
+            }
+
+            if (rows.length === 0) return [];
+
+            const firstLower = rows[0].map(c => c.toLowerCase());
+            let startIdx = 0;
+            let secCol = 0, qCol = 1, markCol = 2;
+
+            if (firstLower.some(c => c.includes('question') || c.includes('text') || c.includes('mark') || c.includes('section'))) {
+                startIdx = 1;
+                const sIdx = firstLower.findIndex(c => c.includes('section'));
+                const qIdx = firstLower.findIndex(c => c.includes('question') || c.includes('text') || c.includes('item'));
+                const mIdx = firstLower.findIndex(c => c.includes('mark') || c.includes('score') || c.includes('point'));
+                if (sIdx !== -1) secCol = sIdx;
+                if (qIdx !== -1) qCol = qIdx;
+                else if (sIdx === 0 && rows[0].length >= 2) qCol = 1;
+                else qCol = 0;
+                if (mIdx !== -1) markCol = mIdx;
+            } else if (rows[0].length === 1) {
+                secCol = -1; qCol = 0; markCol = -1;
+            } else if (rows[0].length === 2) {
+                secCol = -1; qCol = 0; markCol = 1;
+            }
+
+            const result = [];
+            for (let i = startIdx; i < rows.length; i++) {
+                const r = rows[i];
+                const qText = (r[qCol] || '').trim();
+                if (!qText) continue;
+                const secVal = (secCol >= 0 && r[secCol]) ? r[secCol].trim() : 'Section A';
+                const markVal = (markCol >= 0 && r[markCol] !== undefined) ? parseFloat(r[markCol]) : 2;
+                result.push({
+                    id: 'q_' + Date.now() + '_' + i + '_' + Math.random().toString(36).slice(2, 6),
+                    section: secVal || 'Section A',
+                    text: qText,
+                    marks: Number.isFinite(markVal) && markVal >= 0 ? markVal : 2
+                });
+            }
+            return result;
+        }
+
+        function handleExamFileUpload(event) {
+            const file = event && event.target && event.target.files ? event.target.files[0] : null;
+            if (!file) return;
+
+            const fileName = file.name.toLowerCase();
+            const reader = new FileReader();
+
+            reader.onload = function(e) {
+                const content = String(e.target.result || '');
+                let importedQuestions = [];
+                let importedMeta = null;
+
+                try {
+                    if (fileName.endsWith('.json')) {
+                        const data = JSON.parse(content);
+                        if (data && typeof data === 'object' && !Array.isArray(data)) {
+                            if (data.meta && typeof data.meta === 'object') {
+                                importedMeta = data.meta;
+                            }
+                            if (Array.isArray(data.questions)) {
+                                importedQuestions = data.questions.map((q, idx) => ({
+                                    id: 'q_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 6),
+                                    section: String(q.section || 'Section A'),
+                                    text: String(q.text || q.question || '').trim(),
+                                    marks: Number.isFinite(parseFloat(q.marks)) ? Math.max(0, parseFloat(q.marks)) : 2
+                                })).filter(q => q.text.length > 0);
+                            }
+                        } else if (Array.isArray(data)) {
+                            importedQuestions = data.map((q, idx) => ({
+                                id: 'q_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 6),
+                                section: String(q.section || 'Section A'),
+                                text: String(q.text || q.question || '').trim(),
+                                marks: Number.isFinite(parseFloat(q.marks)) ? Math.max(0, parseFloat(q.marks)) : 2
+                            })).filter(q => q.text.length > 0);
+                        }
+                    } else if (fileName.endsWith('.csv')) {
+                        importedQuestions = parseCsvQuestions(content);
+                    } else {
+                        importedQuestions = parseRawExamQuestions(content, 'Section A');
+                    }
+
+                    if (importedMeta) {
+                        if (importedMeta.year) examDraft.meta.year = String(importedMeta.year);
+                        if (importedMeta.className) examDraft.meta.className = String(importedMeta.className);
+                        if (importedMeta.term) examDraft.meta.term = String(importedMeta.term);
+                        if (importedMeta.subject) examDraft.meta.subject = String(importedMeta.subject);
+                        if (importedMeta.duration) examDraft.meta.duration = String(importedMeta.duration);
+                    }
+
+                    if (importedQuestions.length === 0 && !importedMeta) {
+                        alert('No valid examination questions found in the uploaded file.');
+                        return;
+                    }
+
+                    if (importedQuestions.length > 0) {
+                        examDraft.questions = importedQuestions;
+                    }
+
+                    persistExamDraft(`Loaded "${file.name}" (${importedQuestions.length} question(s)).`);
+                    renderExamEditorDropdowns();
+                    if (typeof renderExamEditor === 'function') renderExamEditor();
+                    alert(`Imported "${file.name}" successfully!`);
+                } catch (err) {
+                    alert('Failed to parse uploaded file: ' + (err && err.message ? err.message : 'Invalid file format'));
+                } finally {
+                    event.target.value = '';
+                }
+            };
+
+            reader.readAsText(file);
+        }
+
+        function updateExamMarksSummary() {
+            const total = computeExamTotalMarks(examDraft.questions);
+            const editorTotalEl = document.getElementById('exam-editor-total-marks');
+            const previewBadgeEl = document.getElementById('exam-preview-badge');
+            if (editorTotalEl) editorTotalEl.textContent = total;
+            if (previewBadgeEl) previewBadgeEl.textContent = `Total Marks: ${total}`;
+        }
+
     </script>
 </body>
 </html>
