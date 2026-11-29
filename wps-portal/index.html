@@ -5250,7 +5250,300 @@
             if (editorTotalEl) editorTotalEl.textContent = total;
             if (previewBadgeEl) previewBadgeEl.textContent = `Total Marks: ${total}`;
         }
+        function buildFormattedExamPaperHtml(examObj) {
+            const meta = (examObj && examObj.meta) || {};
+            const questions = Array.isArray(examObj && examObj.questions) ? examObj.questions : [];
+            const totalMarks = computeExamTotalMarks(questions);
+            const schoolName = (typeof schoolSettings !== 'undefined' && schoolSettings.name) ? schoolSettings.name : 'WESLEY PREPARATORY SCHOOL';
+            const schoolMotto = (typeof schoolSettings !== 'undefined' && schoolSettings.motto) ? schoolSettings.motto : '';
+            const schoolContact = (typeof schoolSettings !== 'undefined' && schoolSettings.contact) ? schoolSettings.contact : '';
 
+            let bodyHtml = '';
+            if (questions.length === 0) {
+                bodyHtml = `<p style="text-align:center;color:#64748b;padding:24px 0;font-style:italic;">No questions added yet. Add or import questions above to preview the paper.</p>`;
+            } else if (examObj.groupBySection) {
+                const sectionMap = new Map();
+                questions.forEach(q => {
+                    const sec = (q.section || 'General Section').trim();
+                    if (!sectionMap.has(sec)) sectionMap.set(sec, []);
+                    sectionMap.get(sec).push(q);
+                });
+                let qNum = 1;
+                sectionMap.forEach((secQuestions, secTitle) => {
+                    const secMarks = computeExamTotalMarks(secQuestions);
+                    bodyHtml += `
+                        <div style="margin-top:18px;margin-bottom:8px;padding-bottom:4px;border-bottom:1px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;">
+                            <strong style="font-size:13px;text-transform:uppercase;color:#0f172a;">${escapeExamHtml(secTitle)}</strong>
+                            <span style="font-size:11px;font-weight:bold;color:#475569;">[${secMarks} Mark${secMarks === 1 ? '' : 's'}]</span>
+                        </div>
+                    `;
+                    secQuestions.forEach(q => {
+                        bodyHtml += `
+                            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin:8px 0;font-size:13px;line-height:1.5;color:#1e293b;">
+                                <div style="flex:1;white-space:pre-wrap;"><strong>${qNum}.</strong> ${escapeExamHtml(q.text || '(Empty question)')}</div>
+                                <div style="font-weight:bold;white-space:nowrap;color:#334155;">(${q.marks} mk${q.marks === 1 ? '' : 's'})</div>
+                            </div>
+                        `;
+                        qNum++;
+                    });
+                });
+            } else {
+                questions.forEach((q, idx) => {
+                    bodyHtml += `
+                        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin:10px 0;font-size:13px;line-height:1.5;color:#1e293b;">
+                            <div style="flex:1;white-space:pre-wrap;">
+                                <strong>${idx + 1}.</strong>
+                                <span style="font-size:11px;font-weight:bold;color:#1e3a8a;background:#eff6ff;padding:1px 6px;border-radius:4px;margin-right:4px;">${escapeExamHtml(q.section || 'Section A')}</span>
+                                ${escapeExamHtml(q.text || '(Empty question)')}
+                            </div>
+                            <div style="font-weight:bold;white-space:nowrap;color:#334155;">(${q.marks} mk${q.marks === 1 ? '' : 's'})</div>
+                        </div>
+                    `;
+                });
+            }
+
+            return `
+                <div class="exam-paper-sheet" style="background:#ffffff;max-width:794px;margin:0 auto;padding:32px;border:1px solid #cbd5e1;font-family:'Times New Roman',Georgia,serif;color:#0f172a;">
+                    <div style="text-align:center;border-bottom:2px solid #0f172a;padding-bottom:12px;margin-bottom:16px;">
+                        <div style="font-size:20px;font-weight:900;letter-spacing:0.5px;text-transform:uppercase;">${escapeExamHtml(schoolName)}</div>
+                        ${schoolMotto ? `<div style="font-size:11px;font-style:italic;color:#475569;margin-top:2px;">"${escapeExamHtml(schoolMotto)}"</div>` : ''}
+                        ${schoolContact ? `<div style="font-size:11px;color:#475569;margin-top:2px;">${escapeExamHtml(schoolContact)}</div>` : ''}
+                        <div style="font-size:15px;font-weight:bold;margin-top:10px;text-transform:uppercase;text-decoration:underline;">
+                            ${escapeExamHtml(meta.term || 'Term 1')} Examination — ${escapeExamHtml(meta.year || '2026')}
+                        </div>
+                    </div>
+
+                    <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:16px;border:1px solid #94a3b8;">
+                        <tr>
+                            <td style="padding:6px 10px;border:1px solid #94a3b8;"><strong>SUBJECT:</strong> ${escapeExamHtml(meta.subject || '')}</td>
+                            <td style="padding:6px 10px;border:1px solid #94a3b8;"><strong>CLASS:</strong> ${escapeExamHtml(meta.className || '')}</td>
+                        </tr>
+                        <tr>
+                            <td style="padding:6px 10px;border:1px solid #94a3b8;"><strong>DURATION:</strong> ${escapeExamHtml(meta.duration || '1 Hour 30 Minutes')}</td>
+                            <td style="padding:6px 10px;border:1px solid #94a3b8;"><strong>TOTAL MARKS:</strong> ${totalMarks}</td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" style="padding:8px 10px;border:1px solid #94a3b8;"><strong>STUDENT NAME:</strong> _________________________________________________ &nbsp;&nbsp; <strong>DATE:</strong> ______________</td>
+                        </tr>
+                    </table>
+
+                    <div style="font-size:12px;font-style:italic;background:#f8fafc;border:1px dashed #94a3b8;padding:8px 12px;margin-bottom:16px;">
+                        <strong>INSTRUCTIONS:</strong> Answer all questions clearly. Marks allocated to each question are indicated in brackets.
+                    </div>
+
+                    <div>${bodyHtml}</div>
+                </div>
+            `;
+        }
+
+        function renderExamLivePreview() {
+            const container = document.getElementById('exam-live-preview-container');
+            if (container) {
+                container.innerHTML = buildFormattedExamPaperHtml(examDraft);
+            }
+            updateExamMarksSummary();
+        }
+
+        function renderExamEditor() {
+            renderExamEditorDropdowns();
+            const listEl = document.getElementById('exam-questions-editor-list');
+            if (listEl) {
+                if (!Array.isArray(examDraft.questions) || examDraft.questions.length === 0) {
+                    listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-500 bg-slate-50 rounded-xl border border-dashed">No questions in draft yet. Click <strong>+ Add Question</strong>, paste raw text, or upload a file.</div>`;
+                } else {
+                    listEl.innerHTML = examDraft.questions.map((q, idx) => `
+                        <div class="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="px-2.5 py-1 bg-blue-900 text-white text-xs font-bold rounded-lg">Q${idx + 1}</span>
+                                    <input type="text" value="${escapeExamHtml(q.section || 'Section A')}" oninput="updateExamQuestionField('${q.id}', 'section', this.value)" placeholder="Section (e.g. Section A)" class="p-1.5 border rounded-lg text-xs font-semibold bg-white w-44">
+                                    <label class="inline-flex items-center gap-1 text-xs font-bold text-slate-600">
+                                        Marks:
+                                        <input type="number" min="0" step="0.5" value="${q.marks}" oninput="updateExamQuestionField('${q.id}', 'marks', this.value)" class="w-16 p-1.5 border rounded-lg text-xs font-bold bg-white text-center">
+                                    </label>
+                                </div>
+                                <div class="flex items-center gap-1">
+                                    <button type="button" onclick="moveExamQuestion('${q.id}', 'up')" ${idx === 0 ? 'disabled' : ''} class="px-2 py-1 bg-white border rounded-lg text-xs font-bold hover:bg-slate-100 disabled:opacity-40" title="Move Up">↑</button>
+                                    <button type="button" onclick="moveExamQuestion('${q.id}', 'down')" ${idx === examDraft.questions.length - 1 ? 'disabled' : ''} class="px-2 py-1 bg-white border rounded-lg text-xs font-bold hover:bg-slate-100 disabled:opacity-40" title="Move Down">↓</button>
+                                    <button type="button" onclick="deleteExamQuestion('${q.id}')" class="px-2.5 py-1 bg-red-50 text-red-700 border border-red-200 rounded-lg text-xs font-bold hover:bg-red-100" title="Delete Question">×</button>
+                                </div>
+                            </div>
+                            <textarea rows="2" oninput="updateExamQuestionField('${q.id}', 'text', this.value)" placeholder="Enter question text..." class="w-full p-2.5 border rounded-xl text-xs bg-white">${escapeExamHtml(q.text || '')}</textarea>
+                        </div>
+                    `).join('');
+                }
+            }
+            renderExamLivePreview();
+        }
+
+        function clearExamDraft() {
+            if (!confirm('Clear all questions in the current examination draft?')) return;
+            examDraft.questions = [];
+            const rawEl = document.getElementById('exam-raw-text');
+            if (rawEl) rawEl.value = '';
+            persistExamDraft('Draft cleared.');
+            renderExamEditor();
+        }
+
+        function downloadExamAsWordDoc(examObj) {
+            const meta = (examObj && examObj.meta) || {};
+            const htmlBody = buildFormattedExamPaperHtml(examObj);
+            const fullDoc = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeExamHtml(meta.subject || 'Exam')} - ${escapeExamHtml(meta.className || '')}</title></head><body>${htmlBody}</body></html>`;
+            const blob = new Blob(['\ufeff', fullDoc], { type: 'application/msword' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const safeSubject = (meta.subject || 'Exam').replace(/[^a-z0-9]+/gi, '_');
+            const safeClass = (meta.className || 'Class').replace(/[^a-z0-9]+/gi, '_');
+            a.href = url;
+            a.download = `${safeClass}_${safeSubject}_${(meta.term || 'Term1').replace(/\s+/g, '')}_${meta.year || '2026'}.doc`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function exportExamDoc() {
+            downloadExamAsWordDoc(examDraft);
+        }
+
+        function printExamHtmlWindow(innerHtml, titleText) {
+            const win = window.open('', '_blank', 'width=900,height=700');
+            if (!win) {
+                alert('Please allow pop-ups in your browser to print the examination paper.');
+                return;
+            }
+            win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeExamHtml(titleText || 'Examination Paper')}</title><style>@media print { body { margin: 0; } .exam-paper-sheet { border: none !important; } }</style></head><body>${innerHtml}</body></html>`);
+            win.document.close();
+            win.focus();
+            setTimeout(() => { win.print(); }, 250);
+        }
+
+        function printExamPaper() {
+            printExamHtmlWindow(buildFormattedExamPaperHtml(examDraft), `${examDraft.meta.className} ${examDraft.meta.subject} Exam`);
+        }
+
+        function saveExamToHistory() {
+            if (!Array.isArray(examDraft.questions) || examDraft.questions.length === 0) {
+                alert('Add at least one question before saving to history.');
+                return;
+            }
+            const record = {
+                id: 'exam_' + Date.now(),
+                savedAt: new Date().toISOString(),
+                meta: JSON.parse(JSON.stringify(examDraft.meta)),
+                groupBySection: Boolean(examDraft.groupBySection),
+                questions: JSON.parse(JSON.stringify(examDraft.questions)),
+                totalMarks: computeExamTotalMarks(examDraft.questions)
+            };
+            examHistoryList.unshift(record);
+            persistExamHistory();
+            if (typeof renderExamHistoryDropdowns === 'function') renderExamHistoryDropdowns();
+            if (typeof renderExamHistoryView === 'function') renderExamHistoryView();
+            alert(`Saved ${record.meta.className} ${record.meta.subject} (${record.meta.term}, ${record.meta.year}) to Examination History!`);
+        }
+
+        function renderExamHistoryDropdowns() {
+            const yearSel = document.getElementById('exam-history-filter-year');
+            const classSel = document.getElementById('exam-history-filter-class');
+            const subSel = document.getElementById('exam-history-filter-subject');
+
+            const years = Array.from(new Set(examHistoryList.map(e => e.meta && e.meta.year).filter(Boolean))).sort().reverse();
+            const classes = Array.from(new Set(examHistoryList.map(e => e.meta && e.meta.className).filter(Boolean)));
+            const subjects = Array.from(new Set(examHistoryList.map(e => e.meta && e.meta.subject).filter(Boolean))).sort();
+
+            if (yearSel) {
+                const prev = yearSel.value;
+                yearSel.innerHTML = `<option value="">All Years</option>` + years.map(y => `<option value="${escapeExamHtml(y)}">${escapeExamHtml(y)}</option>`).join('');
+                if (years.includes(prev)) yearSel.value = prev;
+            }
+            if (classSel) {
+                const prev = classSel.value;
+                classSel.innerHTML = `<option value="">All Classes</option>` + classes.map(c => `<option value="${escapeExamHtml(c)}">${escapeExamHtml(c)}</option>`).join('');
+                if (classes.includes(prev)) classSel.value = prev;
+            }
+            if (subSel) {
+                const prev = subSel.value;
+                subSel.innerHTML = `<option value="">All Subjects</option>` + subjects.map(s => `<option value="${escapeExamHtml(s)}">${escapeExamHtml(s)}</option>`).join('');
+                if (subjects.includes(prev)) subSel.value = prev;
+            }
+        }
+
+        function renderExamHistoryView() {
+            const listEl = document.getElementById('exam-history-list');
+            if (!listEl) return;
+
+            const yearVal = (document.getElementById('exam-history-filter-year') || {}).value || '';
+            const classVal = (document.getElementById('exam-history-filter-class') || {}).value || '';
+            const termVal = (document.getElementById('exam-history-filter-term') || {}).value || '';
+            const subVal = (document.getElementById('exam-history-filter-subject') || {}).value || '';
+
+            const filtered = examHistoryList.filter(item => {
+                const m = item.meta || {};
+                if (yearVal && m.year !== yearVal) return false;
+                if (classVal && m.className !== classVal) return false;
+                if (termVal && m.term !== termVal) return false;
+                if (subVal && m.subject !== subVal) return false;
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `<div class="col-span-full bg-white p-8 rounded-2xl border border-dashed text-center text-sm text-slate-500">No archived examination papers match the selected filters.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(item => {
+                const m = item.meta || {};
+                const savedDate = item.savedAt ? new Date(item.savedAt).toLocaleString() : '';
+                const qCount = Array.isArray(item.questions) ? item.questions.length : 0;
+                const marks = item.totalMarks !== undefined ? item.totalMarks : computeExamTotalMarks(item.questions);
+                return `
+                    <div class="bg-white p-5 rounded-2xl shadow border border-slate-100 flex flex-col justify-between space-y-4">
+                        <div class="space-y-1">
+                            <div class="flex justify-between items-start gap-2">
+                                <span class="px-2.5 py-0.5 bg-blue-50 text-blue-900 border border-blue-200 rounded-full text-[11px] font-bold">${escapeExamHtml(m.className || '')} • ${escapeExamHtml(m.term || '')} (${escapeExamHtml(m.year || '')})</span>
+                                <span class="text-xs font-black text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-full">${marks} Marks</span>
+                            </div>
+                            <h3 class="text-base font-bold text-slate-900 pt-1">${escapeExamHtml(m.subject || 'Untitled Subject')}</h3>
+                            <p class="text-xs text-slate-500">${qCount} question(s) • Duration: ${escapeExamHtml(m.duration || 'N/A')}</p>
+                            <p class="text-[11px] text-slate-400">Archived: ${escapeExamHtml(savedDate)}</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2 pt-2 border-t">
+                            <button type="button" onclick="openExamArchiveModal('${item.id}')" class="px-3 py-1.5 bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold rounded-lg transition">Preview 👁️</button>
+                            <button type="button" onclick="loadArchivedExamToEditor('${item.id}')" class="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-lg transition">Load into Editor ✏️</button>
+                            <button type="button" onclick="deleteArchivedExam('${item.id}')" class="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold rounded-lg transition">Delete 🗑️</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openExamArchiveModal(examId) {
+            const item = examHistoryList.find(e => e.id === examId);
+            if (!item) return;
+            activeModalExamId = examId;
+            const modal = document.getElementById('exam-archive-modal');
+            const subEl = document.getElementById('exam-archive-modal-subtitle');
+            const bodyEl = document.getElementById('exam-archive-modal-body');
+            const m = item.meta || {};
+            if (subEl) subEl.textContent = `${m.className || ''} — ${m.subject || ''} (${m.term || ''}, ${m.year || ''})`;
+            if (bodyEl) bodyEl.innerHTML = buildFormattedExamPaperHtml(item);
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function closeExamArchiveModal() {
+            const modal = document.getElementById('exam-archive-modal');
+            if (modal) modal.classList.add('hidden');
+            activeModalExamId = null;
+        }
+
+        function printExamArchiveModal() {
+            const item = examHistoryList.find(e => e.id === activeModalExamId);
+            if (!item) return;
+            printExamHtmlWindow(buildFormattedExamPaperHtml(item), `${item.meta.className} ${item.meta.subject} Exam`);
+        }
+
+        function exportArchivedExamDocFromModal() {
+            const item = examHistoryList.find(e => e.id =
     </script>
 </body>
 </html>
