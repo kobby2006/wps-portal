@@ -216,7 +216,24 @@
             </div>
         </div>
     </div>
-
+    <!-- EXAMINATION ARCHIVE PREVIEW MODAL -->
+<div id="exam-archive-modal" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col border-t-4 border-blue-900 overflow-hidden my-auto">
+        <div class="px-6 py-4 bg-slate-50 border-b flex justify-between items-center no-print">
+            <div>
+                <h3 class="font-bold text-lg text-blue-950">📄 Archived Examination Paper Preview</h3>
+                <p id="exam-archive-modal-subtitle" class="text-xs text-slate-500">Formatted examination paper</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="printExamArchiveModal()" class="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-lg transition">Print 🖨️</button>
+                <button type="button" onclick="exportArchivedExamDocFromModal()" class="px-3.5 py-1.5 bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold rounded-lg transition">Export .doc 📝</button>
+                <button type="button" onclick="closeExamArchiveModal()" class="px-3.5 py-1.5 bg-red-100 hover:bg-red-200 text-red-800 text-xs font-bold rounded-lg transition">Close ✕</button>
+            </div>
+        </div>
+        <div id="exam-archive-modal-body" class="p-6 overflow-y-auto flex-1 bg-slate-100"></div>
+    </div>
+</div>
+    
     <!-- RECEIPT MODAL POPUP -->
     <div id="receipt-modal" class="hidden fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border-t-4 border-blue-900 space-y-4 relative">
