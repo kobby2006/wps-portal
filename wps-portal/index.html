@@ -2482,12 +2482,12 @@
             }
         }
 
-        function switchTab(tabId) {
+                function switchTab(tabId) {
             const tabs = [
                 'dashboard', 'assessment', 'strengths', 'history', 'lms', 'resource-hub', 'english-library',
                 'ai-copilot', 'attendance', 'timetable', 'fees', 'classes', 'students', 'teachers',
                 'admins', 'announcements', 'gallery', 'admin-themes', 'teacher-gallery',
-                'teacher-announcements', 'profile'
+                'teacher-announcements', 'profile', 'exam-editor', 'exam-history'
             ];
 
             if (tabId !== 'english-library') {
@@ -2501,6 +2501,16 @@
 
             const active = document.getElementById(`tab-${tabId}`);
             if (active) active.classList.remove('hidden');
+
+            if (tabId === 'exam-editor') {
+                renderExamEditorDropdowns();
+                renderExamEditor();
+            }
+
+            if (tabId === 'exam-history') {
+                renderExamHistoryDropdowns();
+                renderExamHistoryView();
+            }
 
             if (tabId === 'dashboard') {
                 renderCharts();
@@ -2588,6 +2598,7 @@
                 }
             }
         }
+        
 
         window.addEventListener('DOMContentLoaded', async () => {
             applyProfileToUI();
