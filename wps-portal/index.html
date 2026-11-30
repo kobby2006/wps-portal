@@ -5559,7 +5559,7 @@
             }).join('');
         }
 
-        function openExamArchiveModal(examId) {
+                function openExamArchiveModal(examId) {
             const item = examHistoryList.find(e => e.id === examId);
             if (!item) return;
             activeModalExamId = examId;
@@ -5581,11 +5581,18 @@
         function printExamArchiveModal() {
             const item = examHistoryList.find(e => e.id === activeModalExamId);
             if (!item) return;
-            printExamHtmlWindow(buildFormattedExamPaperHtml(item), `${item.meta.className} ${item.meta.subject} Exam`);
+            const m = item.meta || {};
+            printExamHtmlWindow(
+                buildFormattedExamPaperHtml(item),
+                `${m.className || ''} ${m.subject || ''} Exam`.trim()
+            );
         }
 
         function exportArchivedExamDocFromModal() {
-            const item = examHistoryList.find(e => e.id =
+            const item = examHistoryList.find(e => e.id === activeModalExamId);
+            if (!item) return;
+            exportExamDoc(item);
+        }
     </script>
 </body>
 </html>
