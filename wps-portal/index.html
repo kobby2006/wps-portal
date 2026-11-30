@@ -661,11 +661,50 @@
                                 <h3 class="text-base font-bold text-slate-900">👁️ Live Formatted Examination Paper Preview</h3>
                                 <p class="text-xs text-slate-500">Updates automatically as you edit metadata, sections, questions, or marks.</p>
                             </div>
-                            <span id="exam-preview-badge" class="px-3 py-1 bg-blue-50 text-blue-900 border border-blue-200 rounded-full text-xs font-bold">Total Marks: 0</span>
+                                                        <span id="exam-preview-badge" class="px-3 py-1 bg-blue-50 text-blue-900 border border-blue-200 rounded-full text-xs font-bold">Total Marks: 0</span>
+                        </div>
+                        <div id="exam-live-preview-container" class="bg-slate-50 p-4 sm:p-6 rounded-xl border border-slate-200 overflow-x-auto"></div>
+                    </div>
+                </section>
+
+                <!-- TAB: EXAM HISTORY & ARCHIVE -->
+                <section id="tab-exam-history" class="hidden space-y-6">
+                    <div class="bg-white p-6 rounded-2xl shadow border border-slate-100 space-y-5">
+                        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b pb-4">
+                            <div>
+                                <h2 class="text-xl font-bold text-slate-900">🗂️ Examination Archive &amp; History</h2>
+                                <p class="text-xs text-slate-500 mt-0.5">Filter saved examination papers by year, class, term, or subject. Preview, print, export to Word (.doc), or load back into the editor.</p>
+                            </div>
+                            <button type="button" onclick="switchTab('exam-editor')" class="px-4 py-2 bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold rounded-xl shadow transition">+ Back to Exam Editor</button>
                         </div>
 
-        
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Academic Year</label>
+                                <select id="exam-history-filter-year" onchange="renderExamHistoryView()" class="w-full p-2.5 border rounded-xl text-sm bg-slate-50 font-medium"></select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Class</label>
+                                <select id="exam-history-filter-class" onchange="renderExamHistoryView()" class="w-full p-2.5 border rounded-xl text-sm bg-slate-50 font-medium"></select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Term</label>
+                                <select id="exam-history-filter-term" onchange="renderExamHistoryView()" class="w-full p-2.5 border rounded-xl text-sm bg-slate-50 font-medium">
+                                    <option value="">All Terms</option>
+                                    <option value="Term 1">Term 1</option>
+                                    <option value="Term 2">Term 2</option>
+                                    <option value="Term 3">Term 3</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Subject</label>
+                                <select id="exam-history-filter-subject" onchange="renderExamHistoryView()" class="w-full p-2.5 border rounded-xl text-sm bg-slate-50 font-medium"></select>
+                            </div>
+                        </div>
+                    </div>
 
+                    <div id="exam-history-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                </section>
                 <!-- TAB: SBA & EXAM GRADING -->
                 <section id="tab-assessment" class="hidden space-y-6">
                     <div class="bg-white p-6 rounded-2xl shadow border border-slate-100 space-y-4">
