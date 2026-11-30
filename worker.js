@@ -1343,61 +1343,79 @@ export default {
         function logout() { stopSpeech(); location.reload(); }
 
         async function switchTab(tabId) {
-            ['dashboard', 'assessment', 'history', 'lms', 'ai-copilot', 'attendance', 'timetable', 'fees', 'classes', 'students', 'teachers', 'announcements', 'gallery', 'teacher-gallery', 'teacher-announcements', 'profile'].forEach(t => {
-                const el = document.getElementById(\`tab-\${t}\`);
-                if(el) el.classList.add('hidden');
-            });
-            const active = document.getElementById(\`tab-\${tabId}\`);
-            if(active) active.classList.remove('hidden');
+    [
+        'dashboard', 'assessment', 'history', 'lms', 'ai-copilot',
+        'attendance', 'timetable', 'fees', 'classes', 'students',
+        'teachers', 'announcements', 'gallery', 'teacher-gallery',
+        'teacher-announcements', 'profile', 'exam-editor', 'exam-history'
+    ].forEach(t => {
+        const el = document.getElementById(`tab-${t}`);
+        if (el) el.classList.add('hidden');
+    });
 
-            if(tabId === 'announcements') {
-                const ta = document.getElementById('announcement-text');
-                if(ta) ta.value = globalAnnouncementText;
-            }
-            if(tabId === 'assessment') {
-                renderClassesDropdown();
-            renderClassesList();
-                onGradingClassChange();
-                renderGradingTable();
-            }
-            if(tabId === 'fees') {
-                renderFeeClassDropdown();
-                renderFeesTable();
-            }
-            if(tabId === 'attendance') {
-                renderAttendanceClassDropdown();
-                renderAttendanceRegister();
-            }
-            if(tabId === 'students') {
-                await fetchStudentsFromSupabase();
-                renderDiscardDropdown();
-                renderEditStudentClassDropdown();
-                renderEditStudentsTable();
-            }
-            if(tabId === 'history') {
-                renderHistoryClassDropdown();
-                renderHistoryView();
-            }
-            if(tabId === 'lms') {
-                renderStoriesList();
-                renderResourceClassDropdown();
-                renderFilteredResources();
-                renderLMSResources();
-            }
-            if(tabId === 'gallery' || tabId === 'teacher-gallery') {
-                renderGalleryGrids();
-            }
-            if(tabId === 'teacher-announcements') {
-                const td = document.getElementById('teacher-announcement-display');
-                if(td) td.innerText = globalAnnouncementText;
-                if(globalAnnouncementImgUrl) {
-                    const imgPrev = document.getElementById('teacher-announcement-img-preview');
-                    if(imgPrev) imgPrev.src = globalAnnouncementImgUrl;
-                    const imgDisp = document.getElementById('teacher-announcement-image-display');
-                    if(imgDisp) imgDisp.classList.remove('hidden');
-                }
-            }
+    const active = document.getElementById(`tab-${tabId}`);
+    if (active) {
+        active.classList.remove('hidden');
+        active.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    if (tabId === 'announcements') {
+        const ta = document.getElementById('announcement-text');
+        if (ta) ta.value = globalAnnouncementText;
+    }
+    if (tabId === 'assessment') {
+        renderClassesDropdown();
+        renderClassesList();
+        onGradingClassChange();
+        renderGradingTable();
+    }
+    if (tabId === 'fees') {
+        renderFeeClassDropdown();
+        renderFeesTable();
+    }
+    if (tabId === 'attendance') {
+        renderAttendanceClassDropdown();
+        renderAttendanceRegister();
+    }
+    if (tabId === 'students') {
+        await fetchStudentsFromSupabase();
+        renderDiscardDropdown();
+        renderEditStudentClassDropdown();
+        renderEditStudentsTable();
+    }
+    if (tabId === 'history') {
+        renderHistoryClassDropdown();
+        renderHistoryView();
+    }
+    if (tabId === 'lms') {
+        renderStoriesList();
+        renderResourceClassDropdown();
+        renderFilteredResources();
+        renderLMSResources();
+    }
+    if (tabId === 'gallery' || tabId === 'teacher-gallery') {
+        renderGalleryGrids();
+    }
+    if (tabId === 'teacher-announcements') {
+        const td = document.getElementById('teacher-announcement-display');
+        if (td) td.innerText = globalAnnouncementText;
+        if (globalAnnouncementImgUrl) {
+            const imgPrev = document.getElementById('teacher-announcement-img-preview');
+            if (imgPrev) imgPrev.src = globalAnnouncementImgUrl;
+            const imgDisp = document.getElementById('teacher-announcement-image-display');
+            if (imgDisp) imgDisp.classList.remove('hidden');
         }
+    }
+    if (tabId === 'exam-editor') {
+        if (typeof renderExamHistoryDropdowns === 'function') renderExamHistoryDropdowns();
+        if (typeof renderExamEditor === 'function') renderExamEditor();
+    }
+    if (tabId === 'exam-history') {
+        if (typeof renderExamHistoryDropdowns === 'function') renderExamHistoryDropdowns();
+        if (typeof renderExamHistoryView === 'function') renderExamHistoryView();
+    }
+}
+
 
         function renderAdminsList() {
             // Safe fallback if admin list container is not present on this build
