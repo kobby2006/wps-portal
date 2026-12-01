@@ -1505,9 +1505,8 @@ export default {
 
             const isOAuth = storedGeminiKey.startsWith('AQ.');
             const url = isOAuth 
-                ? 'https://generativelanguage.googleapis.com/v1/models/gemini-2.0-flash:generateContent'
-                : \`https://generativelanguage.googleapis.com/v1/models/gemini-2.0-flash:generateContent?key=\${storedGeminiKey}\`;
-
+                ? 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent'
+: `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${storedGeminiKey}`;
             const headers = { 'Content-Type': 'application/json' };
             if (isOAuth) {
                 headers['Authorization'] = \`Bearer \${storedGeminiKey}\`;
