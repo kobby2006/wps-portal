@@ -2092,7 +2092,7 @@ export default {
             }).join('');
         }
         
-      val, maxLimit, shouldRerender = true) {
+              function updateAssessmentScore(index, year, term, subject, field, val, maxLimit, shouldRerender = true) {
             if (!studentsData[index]) return;
 
             let num = parseFloat(val);
