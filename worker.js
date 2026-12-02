@@ -834,6 +834,8 @@ export default {
         let teachersList = [];
         let galleryPhotos = [];
         let storedGeminiKey = "";
+        let examHistoryList = [];
+        let examDraft = { meta: {}, groupBySection: false, questions: [] };
 
         let lmsResources = [
             {
@@ -915,6 +917,91 @@ export default {
         }
         function getAllowedSubjects() {
             return [];
+        }
+
+        function loadLocalExamArchive() {
+            try {
+                const rawHistory = localStorage.getItem('wps_exam_history');
+                if (rawHistory) {
+                    const parsed = JSON.parse(rawHistory);
+                    if (Array.isArray(parsed)) examHistoryList = parsed;
+                }
+                const rawDraft = localStorage.getItem('wps_exam_draft');
+                if (rawDraft) {
+                    const parsedDraft = JSON.parse(rawDraft);
+                    if (parsedDraft && typeof parsedDraft === 'object') examDraft = parsedDraft;
+                }
+            } catch (e) {}
+        }
+
+        function persistExamDraft(statusMessage = '') {
+            try {
+                localStorage.setItem('wps_exam_draft', JSON.stringify(examDraft));
+            } catch (e) {}
+            if (statusMessage) {
+                const statusEl = document.getElementById('exam-editor-status');
+                if (statusEl) statusEl.textContent = statusMessage;
+            }
+        }
+
+        function persistExamHistory() {
+            try {
+                localStorage.setItem('wps_exam_history', JSON.stringify(examHistoryList));
+            } catch (e) {}
+        }
+
+        function renderExamHistoryDropdowns() {
+            const clsSel = document.getElementById('exam-history-class-filter');
+            if (clsSel) {
+                const prev = clsSel.value;
+                clsSel.innerHTML = ['ALL', ...classesData].map(c => \`<option value="\${c}">\${c === 'ALL' ? 'All Classes' : c}</option>\`).join('');
+                if (prev) clsSel.value = prev;
+            }
+        }
+
+        function renderExamHistoryView() {
+            const container = document.getElementById('exam-history-container');
+            if (!container) return;
+            const filterClass = document.getElementById('exam-history-class-filter')?.value || 'ALL';
+            const items = examHistoryList.filter(e => filterClass === 'ALL' || e.meta?.className === filterClass);
+            if (items.length === 0) {
+                container.innerHTML = \`<p class="text-slate-500 italic p-4">No archived examination papers found.</p>\`;
+                return;
+            }
+            container.innerHTML = items.map(item => \`
+                <div class="bg-white p-4 rounded-xl border border-slate-200 flex flex-wrap justify-between items-center gap-3 shadow-sm">
+                    <div>
+                        <h4 class="font-bold text-sm text-slate-900">\${item.meta?.subject || 'Exam Paper'} — \${item.meta?.className || 'Class'}</h4>
+                        <p class="text-xs text-slate-500">\${item.meta?.term || ''} \${item.meta?.year || ''} • \${(item.questions || []).length} question(s)</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="loadArchivedExamToEditor('\${item.id}')" class="px-3 py-1.5 bg-blue-900 text-white text-xs font-bold rounded-lg hover:bg-blue-800">Load into Editor</button>
+                        <button type="button" onclick="deleteArchivedExam('\${item.id}')" class="px-3 py-1.5 bg-red-700 text-white text-xs font-bold rounded-lg hover:bg-red-800">Delete</button>
+                    </div>
+                </div>
+            \`).join('');
+        }
+
+        function loadArchivedExamToEditor(examId) {
+            const item = examHistoryList.find(e => e.id === examId);
+            if (!item) return;
+            examDraft = {
+                meta: JSON.parse(JSON.stringify(item.meta || {})),
+                groupBySection: Boolean(item.groupBySection),
+                questions: JSON.parse(JSON.stringify(item.questions || []))
+            };
+            persistExamDraft(\`Loaded archived paper (\${examDraft.meta.className || 'Class'} - \${examDraft.meta.subject || 'Subject'}) into editor.\`);
+            switchTab('exam-editor');
+        }
+
+        function deleteArchivedExam(examId) {
+            const item = examHistoryList.find(e => e.id === examId);
+            if (!item) return;
+            if (!confirm('Delete this archived examination paper permanently?')) return;
+            examHistoryList = examHistoryList.filter(e => e.id !== examId);
+            persistExamHistory();
+            renderExamHistoryDropdowns();
+            renderExamHistoryView();
         }
 
         // Speech Synthesis Controls (Listen / Pause / Resume / Stop / Speed)
@@ -1119,6 +1206,7 @@ export default {
 
         // Load cloud settings instantly on startup
         window.addEventListener('DOMContentLoaded', async () => {
+            loadLocalExamArchive();
             await fetchCloudSettings();
             renderGalleryGrids();
             updateLockStatusUI();
@@ -1528,6 +1616,8 @@ export default {
             renderFeesTable();
             renderAttendanceRegister();
             renderHistoryView();
+            renderExamHistoryDropdowns();
+            renderExamHistoryView();
             renderStoriesList();
             renderResourceClassDropdown();
             renderFilteredResources();
@@ -1940,7 +2030,6 @@ export default {
                 s.overallTotal = Number(studentOverallTotal.toFixed(1));
             });
 
-            // Rank by current subject total when grading a subject; fallback to overall total if all subject scores are 0
             const hasAnySubjectScore = classStudents.some(s => (s.subjectTotal || 0) > 0);
             const ranked = assignCompetitionRanks(
                 classStudents,
@@ -2026,8 +2115,8 @@ export default {
             }
 
             studentsData[index].subjectsData[year][term][subject][field] = num;
-            recomputeClassPositions(studentsData[index].class, year, term, subject);
             if (shouldRerender) {
+                recomputeClassPositions(studentsData[index].class, year, term, subject);
                 renderGradingTable();
             }
         }
@@ -2094,7 +2183,7 @@ export default {
             const className = document.getElementById('grading-class-filter').value;
             const registeredTeacherName = teachersList.length > 0 ? teachersList[0] : (currentUser ? currentUser.name : 'Assigned Teacher');
             
-            let content = \`\${schoolProfile.name.toUpperCase()}\\nSCHOOL BASED ASSESSMENT AT BASIC EDUCATIONAL LEVEL\\nTERMELY SCORING FOR PRIMARY AND JUNIOR HIGH SCHOOLS\\nYear: \${year} | Class: \${className} | Subject: \${subject} | Term: \${term} | Teacher: \${registeredTeacherName}\\n\\n\`;
+            let content = \`\${schoolProfile.name.toUpperCase()}\\nSCHOOL BASED ASSESSMENT AT BASIC EDUCATIONAL LEVEL\\nTERMLY SCORING FOR PRIMARY AND JUNIOR HIGH SCHOOLS\\nYear: \${year} | Class: \${className} | Subject: \${subject} | Term: \${term} | Teacher: \${registeredTeacherName}\\n\\n\`;
             content += "No.\\tNAME\\tInd.Test 1(30)\\tGroup Test(20)\\tInd.Test 2(30)\\tHomework(20)\\tTotal SBA(100)\\t50% SBA\\tExams(100)\\t50% Exam\\tOverall Total\\tGrade\\tPosition\\n";
             content += "----------------------------------------------------------------------------------------------------------------------------------\\n";
             
@@ -2138,6 +2227,18 @@ export default {
 
             recomputeClassPositions(histClass, histYear, histTerm);
 
+            // Compute per-subject rankings across the class for individual report cards
+            const subjectRankMaps = {};
+            standardSubjects.forEach(subName => {
+                const rankedSub = assignCompetitionRanks(filtered, st => {
+                    const sd = st.subjectsData?.[histYear]?.[histTerm]?.[subName];
+                    return computeStudentSubjectTotal(sd);
+                });
+                const map = new Map();
+                rankedSub.forEach(entry => map.set(entry.item.id, entry.rankLabel));
+                subjectRankMaps[subName] = map;
+            });
+
             let masterAssessmentSheetsHtml = standardSubjects.map(subject => {
                 let rowsHtml = filtered.map((s, idx) => {
                     const sub = (s.subjectsData[histYear] && s.subjectsData[histYear][histTerm] && s.subjectsData[histYear][histTerm][subject]) ? s.subjectsData[histYear][histTerm][subject] : { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
@@ -2168,7 +2269,7 @@ export default {
                         <div class="text-center space-y-1 border-b-2 border-black pb-3">
                             <h2 class="font-black text-xl tracking-wide">\${schoolProfile.name.toUpperCase()}</h2>
                             <p class="text-xs font-bold text-slate-700">SCHOOL BASED ASSESSMENT AT BASIC EDUCATIONAL LEVEL</p>
-                            <p class="text-xs font-bold text-slate-700 uppercase">TERMELY RECORDINGS FOR PRIMARY AND JUNIOR HIGH SCHOOLS</p>
+                            <p class="text-xs font-bold text-slate-700 uppercase">TERMLY RECORDINGS FOR PRIMARY AND JUNIOR HIGH SCHOOLS</p>
                         </div>
                         <div class="text-xs space-y-1 font-bold flex justify-between">
                             <div>
@@ -2224,13 +2325,14 @@ export default {
                     const exam50 = (sub.exam || 0) * 0.5;
                     const total100 = sba50 + exam50;
                     const grade = computeGrade(total100);
+                    const subPos = subjectRankMaps[subName]?.get(s.id) || s.position || '1st';
                     return \`
                         <tr>
                             <td class="border border-black p-1 pl-2 font-medium">\${subName}</td>
                             <td class="border border-black p-1 text-center">\${sba50}</td>
                             <td class="border border-black p-1 text-center">\${sub.exam || 0}</td>
                             <td class="border border-black p-1 text-center font-bold">\${total100}</td>
-                            <td class="border border-black p-1 text-center">\${s.position || '1st'}</td>
+                            <td class="border border-black p-1 text-center">\${subPos}</td>
                             <td class="border border-black p-1 text-center">\${grade}</td>
                             <td class="border border-black p-1 pl-2">Satisfactory</td>
                         </tr>
