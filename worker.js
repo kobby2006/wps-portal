@@ -2053,7 +2053,11 @@ export default {
                 : studentsData.filter(s => s.class === selectedClass);
             const tbody = document.getElementById('grading-table-body');
             if(!tbody) return;
-                        if(filteredStudents.length === 0) {
+                                    if(filteredStudents.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="12" class="p-6 text-center text-slate-400 italic">No students registered in ${selectedClass || 'this class'} yet.</td></tr>`;
+                return;
+            }
+            recomputeClassPositions(selectedClass, year, term, subject);
         function updateAssessmentScore(index, year, term, subject, field, val, maxLimit, shouldRerender = true) {
             if (!studentsData[index]) return;
 
