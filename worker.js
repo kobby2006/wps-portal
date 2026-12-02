@@ -906,28 +906,24 @@ export default {
             return (totalSba * 0.5) + (exam * 0.5);
         }
 
-        function getSubjectPositionsMap(classStudents, year, term, subjectName) {
+        // Pure math ranking: computes 1st, 2nd, 3rd (with ties) or 'Pending' directly from scores
+        function rankScoreEntries(entries) {
             const posMap = new Map();
-            if (!Array.isArray(classStudents) || classStudents.length === 0) return posMap;
-
-            const entries = classStudents.map(stu => {
-                const sub = getStudentSubjectRecord(stu, year, term, subjectName);
-                const total100 = computeSubjectTotal100(sub);
-                const hasScore = hasAnySubjectScore(sub) || total100 > 0;
-                return { id: stu.id, total100, hasScore };
-            });
-
-            const ranked = entries
+            const scored = entries
                 .filter(e => e.hasScore)
-                .sort((a, b) => b.total100 - a.total100);
+                .sort((a, b) => b.score - a.score);
 
-            if (ranked.length === 0) {
+            if (scored.length === 0) {
                 entries.forEach(e => posMap.set(e.id, 'Pending'));
                 return posMap;
             }
 
-            ranked.forEach((item, idx) => {
-                posMap.set(item.id, \`\${idx + 1}\${getOrdinal(idx + 1)}\`);
+            let currentRank = 1;
+            scored.forEach((item, idx) => {
+                if (idx > 0 && item.score < scored[idx - 1].score) {
+                    currentRank = idx + 1;
+                }
+                posMap.set(item.id, \`\${currentRank}\${getOrdinal(currentRank)}\`);
             });
 
             entries.forEach(e => {
@@ -937,36 +933,133 @@ export default {
             return posMap;
         }
 
-        function syncVisibleGradingInputsToModel(year, term, subject) {
-            const rows = document.querySelectorAll('#grading-table-body tr[data-student-id]');
+        function getSubjectPositionsMap(classStudents, year, term, subjectName) {
+            if (!Array.isArray(classStudents) || classStudents.length === 0) return new Map();
+            const entries = classStudents.map(stu => {
+                const sub = getStudentSubjectRecord(stu, year, term, subjectName);
+                const total100 = computeSubjectTotal100(sub);
+                const hasScore = hasAnySubjectScore(sub) || total100 > 0;
+                return { id: stu.id, score: total100, hasScore };
+            });
+            return rankScoreEntries(entries);
+        }
+
+        function getOverallClassPositionsMap(classStudents, year, term) {
+            const posMap = new Map();
+            if (!Array.isArray(classStudents) || classStudents.length === 0) return posMap;
+            const rollCount = classStudents.length;
+            const classSubjects = getSubjectsForClass(classStudents[0]?.class || '');
+
+            const entries = classStudents.map(stu => {
+                let sum = 0;
+                let hasAny = false;
+                classSubjects.forEach(subName => {
+                    const sub = getStudentSubjectRecord(stu, year, term, subName);
+                    if (sub) {
+                        if (hasAnySubjectScore(sub)) hasAny = true;
+                        sum += computeSubjectTotal100(sub);
+                    }
+                });
+                return { id: stu.id, score: sum, hasScore: hasAny || sum > 0 };
+            });
+
+            const baseRanks = rankScoreEntries(entries);
+            entries.forEach(e => {
+                const r = baseRanks.get(e.id) || 'Pending';
+                posMap.set(e.id, r === 'Pending' ? 'Pending' : \`\${r} out of \${rollCount}\`);
+            });
+            return posMap;
+        }
+
+        // Updates every row's Total SBA, 50% SBA, 50% Exam, Overall Total, Grade, AND Position live in place
+        function updateLiveGradingRowAndRanks() {
+            const rows = Array.from(document.querySelectorAll('#grading-table-body tr[data-student-id]'));
+            if (rows.length === 0) return;
+
+            const year = document.getElementById('grading-year-filter')?.value || '2026';
+            const term = document.getElementById('grading-term-filter')?.value || 'Term 1';
+            const subject = document.getElementById('grading-subject-filter')?.value || 'MATHEMATICS';
+            const canonicalSubject = normalizeSubjectKey(subject);
+
+            const entries = [];
+
             rows.forEach(row => {
                 const studentId = row.getAttribute('data-student-id');
+                const readVal = (field, maxLimit) => {
+                    const inp = row.querySelector(\`[data-field="\${field}"]\`);
+                    if (!inp) return 0;
+                    let n = parseFloat(inp.value);
+                    if (!Number.isFinite(n) || n < 0) n = 0;
+                    if (n > maxLimit) {
+                        n = maxLimit;
+                        inp.value = n;
+                    }
+                    return n;
+                };
+
+                const indTest1 = readVal('indTest1', 30);
+                const groupTest = readVal('groupTest', 20);
+                const indTest2 = readVal('indTest2', 30);
+                const homework = readVal('homework', 20);
+                const exam = readVal('exam', 100);
+
+                const totalSba100 = indTest1 + groupTest + indTest2 + homework;
+                const sba50 = totalSba100 * 0.5;
+                const exam50 = exam * 0.5;
+                const overallTotal = sba50 + exam50;
+                const grade = computeGrade(overallTotal);
+
+                const elTotalSba = row.querySelector('[data-calc="totalSba"]');
+                const elSba50 = row.querySelector('[data-calc="sba50"]');
+                const elExam50 = row.querySelector('[data-calc="exam50"]');
+                const elOverall = row.querySelector('[data-calc="overall"]');
+                const elGrade = row.querySelector('[data-calc="grade"]');
+
+                if (elTotalSba) elTotalSba.textContent = totalSba100;
+                if (elSba50) elSba50.textContent = sba50.toFixed(1);
+                if (elExam50) elExam50.textContent = exam50.toFixed(1);
+                if (elOverall) elOverall.textContent = overallTotal.toFixed(1);
+                if (elGrade) elGrade.textContent = grade;
+
                 const student = studentsData.find(s => String(s.id) === String(studentId));
-                if (!student) return;
+                if (student) {
+                    if (!student.subjectsData) student.subjectsData = {};
+                    if (!student.subjectsData[year]) student.subjectsData[year] = {};
+                    if (!student.subjectsData[year][term]) student.subjectsData[year][term] = {};
+                    student.subjectsData[year][term][canonicalSubject] = {
+                        indTest1,
+                        groupTest,
+                        indTest2,
+                        homework,
+                        exam
+                    };
+                }
 
-                const readClamped = (field, maxLimit) => {
-                    const input = row.querySelector(\`[data-field="\${field}"]\`);
-                    if (!input) return 0;
-                    let num = parseFloat(input.value);
-                    if (!Number.isFinite(num) || num < 0) num = 0;
-                    if (num > maxLimit) num = maxLimit;
-                    input.value = num;
-                    return num;
-                };
-
-                if (!student.subjectsData) student.subjectsData = {};
-                if (!student.subjectsData[year]) student.subjectsData[year] = {};
-                if (!student.subjectsData[year][term]) student.subjectsData[year][term] = {};
-
-                const canonicalSubject = normalizeSubjectKey(subject);
-                student.subjectsData[year][term][canonicalSubject] = {
-                    indTest1: readClamped('indTest1', 30),
-                    groupTest: readClamped('groupTest', 20),
-                    indTest2: readClamped('indTest2', 30),
-                    homework: readClamped('homework', 20),
-                    exam: readClamped('exam', 100)
-                };
+                const hasScore = indTest1 > 0 || groupTest > 0 || indTest2 > 0 || homework > 0 || exam > 0;
+                entries.push({ id: studentId, row, score: overallTotal, hasScore });
             });
+
+            const posMap = rankScoreEntries(entries);
+            entries.forEach(e => {
+                const elPos = e.row.querySelector('[data-calc="position"]');
+                if (elPos) elPos.textContent = posMap.get(e.id) || 'Pending';
+            });
+        }
+
+        async function persistClassScoresToSupabase(classStudents) {
+            if (!Array.isArray(classStudents) || classStudents.length === 0) return;
+            try {
+                await Promise.all(
+                    classStudents.map(s =>
+                        supabaseClient
+                            .from('students')
+                            .update({ subjectsData: s.subjectsData || {} })
+                            .eq('id', s.id)
+                    )
+                );
+            } catch (err) {
+                console.log('Supabase score save note:', err);
+            }
         }
 
         // Stories & Articles with Comprehension Quizzes
@@ -1409,30 +1502,37 @@ export default {
             try {
                 const { data, error } = await supabaseClient.from('students').select('*');
                 if(data && !error) {
+                    const existingMap = new Map(studentsData.map(item => [String(item.id), item]));
                     data.forEach(s => {
                         const c = s.class || s.class_name;
                         if (c && !classesData.includes(c)) classesData.push(c);
                     });
-                    studentsData = data.map(s => ({
-                        id: s.id || Date.now(),
-                        name: s.name || s.student_name || 'Unknown Student',
-                        class: s.class || s.class_name || 'Basic 4',
-                        gender: s.gender || 'Male',
-                        subjectsData: s.subjectsData || {},
-                        arrearsFee: s.arrearsFee ?? 0.00,
-                        tuitionFee: s.tuitionFee ?? 250.00,
-                        printingFee: s.printingFee ?? 25.00,
-                        ptaFee: s.ptaFee ?? 5.00,
-                        otherFee: s.otherFee ?? 20.00,
-                        attendanceMade: s.attendanceMade || 65,
-                        attendanceTotal: s.attendanceTotal || 70,
-                        promotedTo: s.promotedTo || 'Next Class',
-                        conduct: s.conduct || 'Very Good',
-                        interest: s.interest || 'Sports and Music',
-                        teacherRemarks: s.teacherRemarks || 'A brilliant student with great potential.',
-                        headRemarks: s.headRemarks || 'Promoted. Keep up the good work!',
-                        reopeningDate: s.reopeningDate || '04/05/2026'
-                    }));
+                    studentsData = data.map(s => {
+                        const prev = existingMap.get(String(s.id));
+                        const mergedSubjects = (s.subjectsData && Object.keys(s.subjectsData).length > 0)
+                            ? s.subjectsData
+                            : (prev?.subjectsData || {});
+                        return {
+                            id: s.id || Date.now(),
+                            name: s.name || s.student_name || 'Unknown Student',
+                            class: s.class || s.class_name || 'Basic 4',
+                            gender: s.gender || 'Male',
+                            subjectsData: mergedSubjects,
+                            arrearsFee: s.arrearsFee ?? 0.00,
+                            tuitionFee: s.tuitionFee ?? 250.00,
+                            printingFee: s.printingFee ?? 25.00,
+                            ptaFee: s.ptaFee ?? 5.00,
+                            otherFee: s.otherFee ?? 20.00,
+                            attendanceMade: s.attendanceMade || 65,
+                            attendanceTotal: s.attendanceTotal || 70,
+                            promotedTo: s.promotedTo || 'Next Class',
+                            conduct: s.conduct || 'Very Good',
+                            interest: s.interest || 'Sports and Music',
+                            teacherRemarks: s.teacherRemarks || 'A brilliant student with great potential.',
+                            headRemarks: s.headRemarks || 'Promoted. Keep up the good work!',
+                            reopeningDate: s.reopeningDate || '04/05/2026'
+                        };
+                    });
                 }
             } catch(err) {
                 console.log('Supabase students fetch error:', err);
@@ -1968,53 +2068,6 @@ export default {
             renderGradingTable();
         }
 
-        function recomputeClassPositions(selectedClass, year, term) {
-            const targetClass = selectedClass || (document.getElementById('grading-class-filter')?.value || classesData[0]);
-            const targetYear = year || (document.getElementById('grading-year-filter')?.value || '2026');
-            const targetTerm = term || (document.getElementById('grading-term-filter')?.value || 'Term 1');
-
-            const classStudents = studentsData.filter(s => s.class === targetClass);
-            if (classStudents.length === 0) return;
-
-            const classSubjects = getSubjectsForClass(targetClass);
-            const rollCount = classStudents.length;
-
-            classStudents.forEach(s => {
-                let studentOverallTotal = 0;
-                let hasAny = false;
-                classSubjects.forEach(subName => {
-                    const sub = getStudentSubjectRecord(s, targetYear, targetTerm, subName);
-                    if (sub) {
-                        if (hasAnySubjectScore(sub)) hasAny = true;
-                        studentOverallTotal += computeSubjectTotal100(sub);
-                    }
-                });
-                s.overallTotal = studentOverallTotal;
-                s.hasAnyTermScore = hasAny || studentOverallTotal > 0;
-            });
-
-            const ranked = classStudents
-                .filter(s => s.hasAnyTermScore)
-                .sort((a, b) => (b.overallTotal || 0) - (a.overallTotal || 0));
-
-            if (ranked.length === 0) {
-                classStudents.forEach(s => {
-                    s.position = 'Pending';
-                });
-                return;
-            }
-
-            ranked.forEach((s, idx) => {
-                s.position = \`\${idx + 1}\${getOrdinal(idx + 1)} out of \${rollCount}\`;
-            });
-
-            classStudents.forEach(s => {
-                if (!s.hasAnyTermScore) {
-                    s.position = 'Pending';
-                }
-            });
-        }
-
         function renderGradingTable() {
             const year = document.getElementById('grading-year-filter').value || '2026';
             const selectGrading = document.getElementById('grading-class-filter');
@@ -2030,7 +2083,6 @@ export default {
             }
             const subjectPosMap = getSubjectPositionsMap(filteredStudents, year, term, subject);
             tbody.innerHTML = filteredStudents.map((s, idx) => {
-                const globalIdx = studentsData.findIndex(item => item.id === s.id);
                 if(!s.subjectsData) s.subjectsData = {};
                 if(!s.subjectsData[year]) s.subjectsData[year] = {};
                 if(!s.subjectsData[year][term]) s.subjectsData[year][term] = {};
@@ -2048,47 +2100,20 @@ export default {
                 return \`
                     <tr data-student-id="\${s.id}">
                         <td class="p-2.5 font-medium">\${idx + 1}. \${s.name}</td>
-                        <td class="p-2.5 text-center"><input type="number" data-field="indTest1" value="\${sub.indTest1}" oninput="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'indTest1', this.value, 30)" onchange="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'indTest1', this.value, 30)" class="w-16 p-1 border rounded text-center font-semibold" placeholder="30"></td>
-                        <td class="p-2.5 text-center"><input type="number" data-field="groupTest" value="\${sub.groupTest}" oninput="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'groupTest', this.value, 20)" onchange="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'groupTest', this.value, 20)" class="w-16 p-1 border rounded text-center font-semibold" placeholder="20"></td>
-                        <td class="p-2.5 text-center"><input type="number" data-field="indTest2" value="\${sub.indTest2}" oninput="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'indTest2', this.value, 30)" onchange="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'indTest2', this.value, 30)" class="w-16 p-1 border rounded text-center font-semibold" placeholder="30"></td>
-                        <td class="p-2.5 text-center"><input type="number" data-field="homework" value="\${sub.homework}" oninput="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'homework', this.value, 20)" onchange="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'homework', this.value, 20)" class="w-16 p-1 border rounded text-center font-semibold" placeholder="20"></td>
-                        <td class="p-2.5 text-center font-bold bg-blue-50">\${totalSba100}</td>
-                        <td class="p-2.5 text-center font-semibold bg-blue-100 text-blue-900">\${sba50}</td>
-                        <td class="p-2.5 text-center"><input type="number" data-field="exam" value="\${sub.exam}" oninput="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'exam', this.value, 100)" onchange="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'exam', this.value, 100)" class="w-16 p-1 border rounded text-center font-semibold" placeholder="100"></td>
-                        <td class="p-2.5 text-center font-semibold bg-blue-100 text-blue-900">\${exam50}</td>
-                        <td class="p-2.5 text-center font-black bg-amber-50 text-amber-950">\${overallTotal}</td>
-                        <td class="p-2.5 text-center"><span class="px-2 py-0.5 bg-amber-100 text-amber-900 rounded font-bold text-xs">\${grade}</span></td>
-                        <td class="p-2.5 text-center"><span class="px-2 py-0.5 bg-blue-100 text-blue-900 rounded font-semibold text-xs">\${subPos}</span></td>
+                        <td class="p-2.5 text-center"><input type="number" data-field="indTest1" value="\${sub.indTest1}" oninput="updateLiveGradingRowAndRanks()" onchange="updateLiveGradingRowAndRanks()" class="w-16 p-1 border rounded text-center font-semibold" placeholder="30"></td>
+                        <td class="p-2.5 text-center"><input type="number" data-field="groupTest" value="\${sub.groupTest}" oninput="updateLiveGradingRowAndRanks()" onchange="updateLiveGradingRowAndRanks()" class="w-16 p-1 border rounded text-center font-semibold" placeholder="20"></td>
+                        <td class="p-2.5 text-center"><input type="number" data-field="indTest2" value="\${sub.indTest2}" oninput="updateLiveGradingRowAndRanks()" onchange="updateLiveGradingRowAndRanks()" class="w-16 p-1 border rounded text-center font-semibold" placeholder="30"></td>
+                        <td class="p-2.5 text-center"><input type="number" data-field="homework" value="\${sub.homework}" oninput="updateLiveGradingRowAndRanks()" onchange="updateLiveGradingRowAndRanks()" class="w-16 p-1 border rounded text-center font-semibold" placeholder="20"></td>
+                        <td data-calc="totalSba" class="p-2.5 text-center font-bold bg-blue-50">\${totalSba100}</td>
+                        <td data-calc="sba50" class="p-2.5 text-center font-semibold bg-blue-100 text-blue-900">\${sba50}</td>
+                        <td class="p-2.5 text-center"><input type="number" data-field="exam" value="\${sub.exam}" oninput="updateLiveGradingRowAndRanks()" onchange="updateLiveGradingRowAndRanks()" class="w-16 p-1 border rounded text-center font-semibold" placeholder="100"></td>
+                        <td data-calc="exam50" class="p-2.5 text-center font-semibold bg-blue-100 text-blue-900">\${exam50}</td>
+                        <td data-calc="overall" class="p-2.5 text-center font-black bg-amber-50 text-amber-950">\${overallTotal}</td>
+                        <td class="p-2.5 text-center"><span data-calc="grade" class="px-2 py-0.5 bg-amber-100 text-amber-900 rounded font-bold text-xs">\${grade}</span></td>
+                        <td class="p-2.5 text-center"><span data-calc="position" class="px-2 py-0.5 bg-blue-100 text-blue-900 rounded font-semibold text-xs">\${subPos}</span></td>
                     </tr>
                 \`;
             }).join('');
-        }
-
-        function updateAssessmentScore(index, year, term, subject, field, val, maxLimit) {
-            if (!studentsData[index]) return;
-
-            let num = parseFloat(val);
-            if (!Number.isFinite(num) || num < 0) num = 0;
-            if (num > maxLimit) {
-                num = maxLimit;
-            }
-
-            if (!studentsData[index].subjectsData) studentsData[index].subjectsData = {};
-            if (!studentsData[index].subjectsData[year]) studentsData[index].subjectsData[year] = {};
-            if (!studentsData[index].subjectsData[year][term]) studentsData[index].subjectsData[year][term] = {};
-
-            const canonicalSubject = normalizeSubjectKey(subject);
-            const currentRec = getStudentSubjectRecord(studentsData[index], year, term, subject) || {
-                indTest1: 0,
-                groupTest: 0,
-                indTest2: 0,
-                homework: 0,
-                exam: 0
-            };
-            currentRec[field] = num;
-            studentsData[index].subjectsData[year][term][canonicalSubject] = currentRec;
-
-            recomputeClassPositions(studentsData[index].class, year, term);
         }
 
         function computeGrade(total) {
@@ -2101,19 +2126,16 @@ export default {
             return '9 (F)';
         }
                   
-        function refreshSubmittedScores() {
-            const year = document.getElementById('grading-year-filter').value || '2026';
+        async function refreshSubmittedScores() {
+            updateLiveGradingRowAndRanks();
             const selectGrading = document.getElementById('grading-class-filter');
             const selectedClass = selectGrading ? selectGrading.value : classesData[0];
-            const term = document.getElementById('grading-term-filter').value;
-            const subject = document.getElementById('grading-subject-filter').value;
-            syncVisibleGradingInputsToModel(year, term, subject);
-            recomputeClassPositions(selectedClass, year, term);
+            await persistClassScoresToSupabase(studentsData.filter(s => s.class === selectedClass));
             renderGradingTable();
-            alert('Grading table refreshed successfully.');
+            alert('Grading table refreshed and synced successfully.');
         }
 
-        function calculateGrades() {
+        async function computeAndTransferToReports() {
             const selectGrading = document.getElementById('grading-class-filter');
             const selectedClass = selectGrading ? selectGrading.value : classesData[0];
             const classStudents = studentsData.filter(s => s.class === selectedClass);
@@ -2122,28 +2144,10 @@ export default {
                 return;
             }
             const year = document.getElementById('grading-year-filter').value || '2026';
-            const term = document.getElementById('grading-term-filter').value;
-            const subject = document.getElementById('grading-subject-filter').value;
-            syncVisibleGradingInputsToModel(year, term, subject);
-            recomputeClassPositions(selectedClass, year, term);
-            renderGradingTable();
-        }
+            const term = document.getElementById('grading-term-filter').value || 'Term 1';
 
-        function computeAndTransferToReports() {
-            const selectGrading = document.getElementById('grading-class-filter');
-            const selectedClass = selectGrading ? selectGrading.value : classesData[0];
-            const classStudents = studentsData.filter(s => s.class === selectedClass);
-            if (classStudents.length === 0) {
-                alert('No students to grade in this class.');
-                return;
-            }
-            const year = document.getElementById('grading-year-filter').value || '2026';
-            const term = document.getElementById('grading-term-filter').value;
-            const subject = document.getElementById('grading-subject-filter').value;
-
-            syncVisibleGradingInputsToModel(year, term, subject);
-            recomputeClassPositions(selectedClass, year, term);
-            renderGradingTable();
+            updateLiveGradingRowAndRanks();
+            await persistClassScoresToSupabase(classStudents);
 
             const histYear = document.getElementById('history-year-filter');
             const histClass = document.getElementById('history-class-filter');
@@ -2162,11 +2166,11 @@ export default {
         }
 
         function exportAssessmentSheet(format) {
+            updateLiveGradingRowAndRanks();
             const year = document.getElementById('grading-year-filter').value || '2026';
             const subject = document.getElementById('grading-subject-filter').value;
             const term = document.getElementById('grading-term-filter').value;
             const className = document.getElementById('grading-class-filter').value;
-            syncVisibleGradingInputsToModel(year, term, subject);
             const registeredTeacherName = teachersList.length > 0 ? teachersList[0] : (currentUser ? currentUser.name : 'Assigned Teacher');
             
             let content = \`\${schoolProfile.name.toUpperCase()}\\nSCHOOL BASED ASSESSMENT AT BASIC EDUCATIONAL LEVEL\\nTERMELY SCORING FOR PRIMARY AND JUNIOR HIGH SCHOOLS\\nYear: \${year} | Class: \${className} | Subject: \${subject} | Term: \${term} | Teacher: \${registeredTeacherName}\\n\\n\`;
@@ -2190,24 +2194,8 @@ export default {
             alert(\`Assessment sheet downloaded as \${format.toUpperCase()}!\`);
         }
 
-        function finalizeReports() {
-            if(studentsData.length === 0) { alert('No student reports to finalize.'); return; }
-            const year = document.getElementById('grading-year-filter')?.value || '2026';
-            const className = document.getElementById('grading-class-filter')?.value || classesData[0];
-            const term = document.getElementById('grading-term-filter')?.value || 'Term 1';
-            const subject = document.getElementById('grading-subject-filter')?.value || 'MATHEMATICS';
-            syncVisibleGradingInputsToModel(year, term, subject);
-            recomputeClassPositions(className, year, term);
-
-            const histYear = document.getElementById('history-year-filter');
-            const histClass = document.getElementById('history-class-filter');
-            const histTerm = document.getElementById('history-term-filter');
-            if (histYear) histYear.value = year;
-            if (histClass) histClass.value = className;
-            if (histTerm) histTerm.value = term;
-
-            switchTab('history');
-            renderHistoryView();
+        async function finalizeReports() {
+            await computeAndTransferToReports();
         }
 
         function renderHistoryView() {
@@ -2223,13 +2211,12 @@ export default {
                 return;
             }
 
-            recomputeClassPositions(histClass, histYear, histTerm);
-
             const classSubjects = getSubjectsForClass(histClass);
             const subjectPositionMaps = {};
             classSubjects.forEach(subName => {
                 subjectPositionMaps[subName] = getSubjectPositionsMap(filtered, histYear, histTerm, subName);
             });
+            const overallClassPosMap = getOverallClassPositionsMap(filtered, histYear, histTerm);
 
             let masterAssessmentSheetsHtml = classSubjects.map(subject => {
                 let rowsHtml = filtered.map((s, idx) => {
@@ -2309,7 +2296,7 @@ export default {
                 const pta = parseFloat(s.ptaFee) || 5;
                 const other = parseFloat(s.otherFee) || 20;
                 const totalFee = arrears + tuition + printing + pta + other;
-                const overallClassPos = s.position || 'Pending';
+                const overallClassPos = overallClassPosMap.get(s.id) || 'Pending';
 
                 let subjectsHtml = classSubjects.map(subName => {
                     const sub = getStudentSubjectRecord(s, histYear, histTerm, subName) || { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
@@ -2323,7 +2310,7 @@ export default {
                         <tr>
                             <td class="border border-black p-1 pl-2 font-medium">\${subName}</td>
                             <td class="border border-black p-1 text-center">\${sba50}</td>
-                            <td class="border border-black p-1 text-center">\${sub.exam || 0}</td>
+                            <td class="border border-black p-1 text-center">\${exam50}</td>
                             <td class="border border-black p-1 text-center font-bold">\${total100}</td>
                             <td class="border border-black p-1 text-center">\${subPos}</td>
                             <td class="border border-black p-1 text-center">\${grade}</td>
