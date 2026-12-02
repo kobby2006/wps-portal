@@ -2056,6 +2056,46 @@ export default {
             const tbody = document.getElementById('grading-table-body');
             if(!tbody) return;
             if(filteredStudents.length === 0) {
+                        const subjectsToShow = (currentUser && currentUser.role === 'teacher' && currentUser.teacherSubjects && currentUser.teacherSubjects.length > 0)
+                ? currentUser.teacherSubjects
+                : standardSubjects;
+
+            // Compute overall totals and positions for all students in this class
+            const studentTotals = filtered.map(s => {
+                let grandTotal = 0;
+                subjectsToShow.forEach(subject => {
+                    const sub = (s.subjectsData && s.subjectsData[histYear] && s.subjectsData[histYear][histTerm] && s.subjectsData[histYear][histTerm][subject])
+                        ? s.subjectsData[histYear][histTerm][subject]
+                        : { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
+                    const totalSba = (sub.indTest1 || 0) + (sub.groupTest || 0) + (sub.indTest2 || 0) + (sub.homework || 0);
+                    const sba50 = totalSba * 0.5;
+                    const exam50 = (sub.exam || 0) * 0.5;
+                    grandTotal += sba50 + exam50;
+                });
+                return { id: s.id, total: grandTotal };
+            });
+            const sortedTotals = [...studentTotals].sort((a, b) => b.total - a.total);
+            const overallPositionMap = {};
+            sortedTotals.forEach((item, idx) => { overallPositionMap[item.id] = getOrdinal(idx + 1); });
+
+            // Compute per-subject positions
+            const subjectPositionMaps = {};
+            subjectsToShow.forEach(subject => {
+                const subjectScores = filtered.map(s => {
+                    const sub = (s.subjectsData && s.subjectsData[histYear] && s.subjectsData[histYear][histTerm] && s.subjectsData[histYear][histTerm][subject])
+                        ? s.subjectsData[histYear][histTerm][subject]
+                        : { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
+                    const totalSba = (sub.indTest1 || 0) + (sub.groupTest || 0) + (sub.indTest2 || 0) + (sub.homework || 0);
+                    const sba50 = totalSba * 0.5;
+                    const exam50 = (sub.exam || 0) * 0.5;
+                    return { id: s.id, total: sba50 + exam50 };
+                });
+                const sorted = [...subjectScores].sort((a, b) => b.total - a.total);
+                const map = {};
+                sorted.forEach((item, idx) => { map[item.id] = getOrdinal(idx + 1); });
+                subjectPositionMaps[subject] = map;
+            });
+            
                 tbody.innerHTML = \`<tr><td colspan="12" class="p-6 text-center text-slate-400 italic">No students registered in \${selectedClass || 'this class'} yet.</td></tr>\`;
                 return;
             }
