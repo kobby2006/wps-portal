@@ -120,7 +120,6 @@ export default {
                 <button type="button" onclick="closeStoryModal()" class="text-slate-500 hover:text-slate-900 font-bold text-lg px-2">✕</button>
             </div>
 
-            <!-- Pleasant Speech Controls -->
             <div class="flex flex-wrap items-center gap-2 bg-slate-100 p-3 rounded-xl border">
                 <label class="text-xs font-bold text-slate-700">Speed:</label>
                 <select id="speech-speed" onchange="applySpeechSpeed()" class="text-xs p-1.5 rounded border bg-white font-semibold">
@@ -134,10 +133,8 @@ export default {
                 <button type="button" onclick="stopSpeech()" class="px-3 py-1.5 bg-slate-200 text-slate-800 text-xs font-bold rounded-lg hover:bg-slate-300">⏹ Stop</button>
             </div>
 
-            <!-- Full Story / Article Body -->
             <div id="modal-story-body" class="text-sm leading-relaxed text-slate-700 space-y-3 bg-slate-50 p-4 rounded-xl border"></div>
 
-            <!-- Comprehension Quiz -->
             <div id="modal-quiz-section" class="space-y-3 border-t pt-4">
                 <h3 class="font-bold text-sm uppercase tracking-wider text-blue-950">📝 Comprehension Quiz</h3>
                 <div id="modal-quiz-questions" class="space-y-3 text-sm"></div>
@@ -145,7 +142,6 @@ export default {
                 <p id="modal-quiz-result" class="text-xs font-bold text-blue-900"></p>
             </div>
 
-            <!-- Story Navigation -->
             <div class="flex justify-between items-center border-t pt-4">
                 <button type="button" onclick="prevStory()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold rounded-xl">← Previous Story</button>
                 <button type="button" onclick="nextStory()" class="px-5 py-2 bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold rounded-xl">Next Story →</button>
@@ -223,7 +219,7 @@ export default {
             </aside>
 
             <!-- MAIN CONTENT AREA -->
-            <main class="flex-1 p-6 overflow-y-auto">
+            <main class="flex-1 p-6 pb-16 overflow-y-auto">
                 <!-- TAB: DASHBOARD & CHARTS -->
                 <section id="tab-dashboard" class="space-y-6">
                     <div class="bg-gradient-to-r from-blue-950 to-blue-900 text-white p-6 rounded-2xl shadow-lg flex justify-between items-center border-l-4 border-amber-500">
@@ -343,15 +339,15 @@ export default {
                 </section>
 
                 <!-- TAB: STUDENT HISTORY & SUBMITTED ASSESSMENT SHEETS -->
-                <section id="tab-history" class="hidden space-y-6">
+                <section id="tab-history" class="hidden space-y-6 pb-12">
                     <div class="bg-white p-6 rounded-2xl shadow border border-slate-100 space-y-4">
                         <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                             <div>
                                 <h2 class="text-xl font-bold text-slate-900">Student History & Full Class Assessment Sheets (Year Till Date Archive)</h2>
                                 <p class="text-xs text-slate-500">View official master class assessment sheets and individual end-of-term report cards archived by year and term.</p>
                             </div>
-                            <div class="flex flex-wrap gap-2 no-print">
-                                <button type="button" onclick="finalizeAndSaveAllPositions()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-lg shadow transition">
+                            <div id="history-top-actions" class="flex flex-wrap gap-2 no-print">
+                                <button type="button" onclick="finalizeAndSaveAllPositions()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-lg shadow transition cursor-pointer">
                                     🏆 Calculate & Save All Positions
                                 </button>
                                 <button type="button" onclick="window.print()" class="px-4 py-2 bg-slate-800 text-white text-xs font-semibold rounded-lg hover:bg-slate-700">
@@ -383,12 +379,12 @@ export default {
                             </div>
                         </div>
                     </div>
-                    <div id="history-container" class="space-y-8">
+                    <div id="history-container" class="space-y-8 pb-10">
                         <p class="text-slate-500 italic p-4">No finalized assessment sheets or reports found. Click "Finalize & Save Assessment Sheet" from the SBA grading tab.</p>
                     </div>
                 </section>
 
-                <!-- TAB: LMS & TEACHER TRAINING HUB + STORIES/ARTICLES + CLASS/SUBJECT RESOURCES -->
+                <!-- TAB: LMS & TEACHER TRAINING HUB -->
                 <section id="tab-lms" class="hidden space-y-6">
                     <div class="bg-white p-6 rounded-2xl shadow border border-slate-100 space-y-6">
                         <div class="border-b pb-4 flex justify-between items-center">
@@ -399,7 +395,6 @@ export default {
                             <span id="lms-role-badge" class="px-3 py-1 bg-amber-100 text-amber-900 text-xs font-bold rounded-full">Admin Edit Mode Active</span>
                         </div>
 
-                        <!-- READING STORIES & ARTICLES WITH FULL VIEW + QUIZ + AUDIO -->
                         <div class="space-y-3">
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                 <h3 class="font-bold text-base text-blue-950">📖 Reading Stories & Articles (Audio + Quiz + Next Story)</h3>
@@ -412,7 +407,6 @@ export default {
                             <div id="stories-cards-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
                         </div>
 
-                        <!-- CLASS & SUBJECT LEARNING RESOURCES -->
                         <div class="pt-4 border-t space-y-4">
                             <div>
                                 <h3 class="font-bold text-base text-blue-950">🗂️ Learning Resources by Class & Subject</h3>
@@ -441,7 +435,6 @@ export default {
                             <div id="filtered-resources-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
                         </div>
 
-                        <!-- ADMIN ONLY: ADD NEW RESOURCE OR TRAINING GUIDE -->
                         <div id="admin-lms-upload-section" class="bg-blue-50/60 p-4 rounded-xl border border-blue-200 space-y-3">
                             <h3 class="font-bold text-sm text-blue-950">➕ Upload Teaching Resource / Embed Video / Update Training Guide (Admin Only)</h3>
                             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -454,7 +447,6 @@ export default {
                             </div>
                         </div>
 
-                        <!-- TEACHER TRAINING PILLARS -->
                         <div class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
                             <div class="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-3 shadow-sm">
                                 <div class="flex items-center space-x-2 text-blue-900 font-bold text-sm">
@@ -491,7 +483,6 @@ export default {
                             </div>
                         </div>
 
-                        <!-- DYNAMIC LMS RESOURCES & EMBEDDED VIDEOS CONTAINER -->
                         <div class="pt-4 border-t space-y-4">
                             <h3 class="font-bold text-sm text-slate-900">📂 Uploaded Teaching Materials & Embedded Media</h3>
                             <div id="lms-resources-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
@@ -843,7 +834,7 @@ export default {
         let storedGeminiKey = "";
         let examHistoryList = [];
         let examDraft = { meta: {}, groupBySection: false, questions: [] };
-        let savedPositionsStore = {}; // Key: "year|class|term" -> { overallPositions: { [studentId]: string }, grandTotals: { [studentId]: number }, subjectPositions: { [subject]: { [studentId]: string } } }
+        let savedPositionsStore = {};
 
         let lmsResources = [
             {
@@ -918,12 +909,8 @@ export default {
         let currentUtterance = null;
         let isPaused = false;
 
-        function getAllowedClasses() {
-            return [];
-        }
-        function getAllowedSubjects() {
-            return [];
-        }
+        function getAllowedClasses() { return []; }
+        function getAllowedSubjects() { return []; }
 
         function getPositionKey(year, className, term) {
             return \`\${year || '2026'}|\${className || 'Basic 4'}|\${term || 'Term 1'}\`;
@@ -934,9 +921,7 @@ export default {
                 const raw = localStorage.getItem('wps_saved_positions');
                 if (raw) {
                     const parsed = JSON.parse(raw);
-                    if (parsed && typeof parsed === 'object') {
-                        savedPositionsStore = parsed;
-                    }
+                    if (parsed && typeof parsed === 'object') savedPositionsStore = parsed;
                 }
             } catch (e) {}
         }
@@ -952,7 +937,6 @@ export default {
             savedPositionsStore[key] = snapshot;
             persistLocalPositionsStore();
 
-            // Persist to school_settings JSON/state if available
             try {
                 await supabaseClient.from('school_settings').upsert({
                     id: 1,
@@ -968,17 +952,14 @@ export default {
                 console.log('school_settings position sync note:', e);
             }
 
-            // Also update each student row in Supabase so positions stay attached to students
             for (const s of classStudents) {
                 try {
-                    const updatePayload = {
+                    const { error } = await supabaseClient.from('students').update({
                         subjectsData: s.subjectsData,
                         overallPosition: s.overallPosition,
                         grandTotal: s.grandTotal
-                    };
-                    const { error } = await supabaseClient.from('students').update(updatePayload).eq('id', s.id);
+                    }).eq('id', s.id);
                     if (error) {
-                        // Fallback if snake_case columns are used in table
                         await supabaseClient.from('students').update({
                             subjects_data: s.subjectsData,
                             overall_position: s.overallPosition,
@@ -1076,7 +1057,6 @@ export default {
             renderExamHistoryView();
         }
 
-        // Speech Synthesis Controls
         function getSelectedSpeechRate() {
             const el = document.getElementById('speech-speed');
             const rate = el ? parseFloat(el.value) : 0.95;
@@ -1113,12 +1093,10 @@ export default {
             const el = document.getElementById(textElementId);
             const btn = document.getElementById('speak-btn');
             if (!el) return;
-
             if (!window.speechSynthesis) {
                 alert("Speech synthesis is not supported in this browser.");
                 return;
             }
-
             if (window.speechSynthesis.speaking && currentUtterance) {
                 if (isPaused) {
                     window.speechSynthesis.resume();
@@ -1131,7 +1109,6 @@ export default {
                 }
                 return;
             }
-
             speakPlainText(el.innerText, 'speak-btn');
         }
 
@@ -1145,9 +1122,7 @@ export default {
         }
 
         function stopSpeech() {
-            if (window.speechSynthesis) {
-                window.speechSynthesis.cancel();
-            }
+            if (window.speechSynthesis) window.speechSynthesis.cancel();
             isPaused = false;
             currentUtterance = null;
             const btn = document.getElementById('speak-btn');
@@ -1297,12 +1272,8 @@ export default {
                     if(data.announcement_text) globalAnnouncementText = data.announcement_text;
                     if(data.announcement_img) globalAnnouncementImgUrl = data.announcement_img;
                     if(data.gemini_api_key) storedGeminiKey = data.gemini_api_key;
-                    if(data.gallery_photos && Array.isArray(data.gallery_photos)) {
-                        galleryPhotos = data.gallery_photos;
-                    }
-                    if(data.classes_list && Array.isArray(data.classes_list) && data.classes_list.length > 0) {
-                        classesData = data.classes_list;
-                    }
+                    if(data.gallery_photos && Array.isArray(data.gallery_photos)) galleryPhotos = data.gallery_photos;
+                    if(data.classes_list && Array.isArray(data.classes_list) && data.classes_list.length > 0) classesData = data.classes_list;
                     if(data.saved_positions && typeof data.saved_positions === 'object') {
                         savedPositionsStore = { ...savedPositionsStore, ...data.saved_positions };
                         persistLocalPositionsStore();
@@ -1383,11 +1354,7 @@ export default {
 
             const adminGeminiSection = document.getElementById('admin-gemini-section');
             if(adminGeminiSection) {
-                if(role === 'admin') {
-                    adminGeminiSection.classList.remove('hidden');
-                } else {
-                    adminGeminiSection.classList.add('hidden');
-                }
+                adminGeminiSection.classList.toggle('hidden', role !== 'admin');
             }
 
             if(role === 'teacher') {
@@ -1522,10 +1489,6 @@ export default {
                 'exam-editor', 'exam-history'
             ];
 
-            if (tabId !== 'english-library' && typeof stopStoryAudio === 'function') {
-                stopStoryAudio();
-            }
-
             allTabs.forEach(t => {
                 const el = document.getElementById(\`tab-\${t}\`);
                 if (el) el.classList.add('hidden');
@@ -1534,84 +1497,45 @@ export default {
             const active = document.getElementById(\`tab-\${tabId}\`);
             if (active) active.classList.remove('hidden');
 
-            if (tabId === 'dashboard' && typeof renderCharts === 'function') {
-                renderCharts();
-            }
-
+            if (tabId === 'dashboard' && typeof renderCharts === 'function') renderCharts();
             if (tabId === 'announcements') {
                 const ta = document.getElementById('announcement-text');
                 if (ta) ta.value = globalAnnouncementText;
             }
-
             if (tabId === 'assessment') {
-                if (typeof renderClassesDropdown === 'function') renderClassesDropdown();
-                if (typeof renderClassesList === 'function') renderClassesList();
-                if (typeof onGradingClassChange === 'function') onGradingClassChange();
-                if (typeof renderGradingTable === 'function') renderGradingTable();
-                if (typeof restrictTeacherDropdowns === 'function') restrictTeacherDropdowns();
+                renderClassesDropdown();
+                renderClassesList();
+                onGradingClassChange();
+                renderGradingTable();
             }
-
-            if (tabId === 'strengths') {
-                if (typeof initStrengthsDropdown === 'function') initStrengthsDropdown();
-                if (typeof renderStudentStrengthsView === 'function') renderStudentStrengthsView();
-            }
-
             if (tabId === 'fees') {
-                if (typeof renderFeeClassDropdown === 'function') renderFeeClassDropdown();
-                if (typeof renderFeesTable === 'function') renderFeesTable();
-                if (typeof restrictTeacherDropdowns === 'function') restrictTeacherDropdowns();
+                renderFeeClassDropdown();
+                renderFeesTable();
             }
-
             if (tabId === 'attendance') {
-                if (typeof renderAttendanceClassDropdown === 'function') renderAttendanceClassDropdown();
-                if (typeof renderAttendanceRegister === 'function') renderAttendanceRegister();
-                if (typeof restrictTeacherDropdowns === 'function') restrictTeacherDropdowns();
+                renderAttendanceClassDropdown();
+                renderAttendanceRegister();
             }
-
             if (tabId === 'students') {
-                if (typeof fetchStudentsFromSupabase === 'function') await fetchStudentsFromSupabase();
-                if (typeof renderDiscardDropdown === 'function') renderDiscardDropdown();
-                if (typeof renderEditStudentClassDropdown === 'function') renderEditStudentClassDropdown();
-                if (typeof renderEditStudentsTable === 'function') renderEditStudentsTable();
+                await fetchStudentsFromSupabase();
+                renderDiscardDropdown();
+                renderEditStudentClassDropdown();
+                renderEditStudentsTable();
             }
-
             if (tabId === 'history') {
-                if (typeof fetchCloudSettings === 'function') await fetchCloudSettings();
-                if (typeof fetchStudentsFromSupabase === 'function') await fetchStudentsFromSupabase();
-                if (typeof renderHistoryClassDropdown === 'function') renderHistoryClassDropdown();
-                if (typeof renderHistoryView === 'function') renderHistoryView();
-                if (typeof restrictTeacherDropdowns === 'function') restrictTeacherDropdowns();
+                await fetchCloudSettings();
+                await fetchStudentsFromSupabase();
+                renderHistoryClassDropdown();
+                renderHistoryView();
             }
-
             if (tabId === 'lms') {
-                if (typeof renderStoriesList === 'function') renderStoriesList();
-                if (typeof renderResourceClassDropdown === 'function') renderResourceClassDropdown();
-                if (typeof renderFilteredResources === 'function') renderFilteredResources();
-                if (typeof renderLMSResources === 'function') renderLMSResources();
-                if (typeof renderLMSDocuments === 'function') renderLMSDocuments();
+                renderStoriesList();
+                renderResourceClassDropdown();
+                renderFilteredResources();
+                renderLMSResources();
+                renderLMSDocuments();
             }
-
-            if (tabId === 'resource-hub' && typeof onGesClassChange === 'function') {
-                onGesClassChange();
-            }
-
-            if (tabId === 'english-library' && typeof initEnglishLibrary === 'function') {
-                initEnglishLibrary();
-            }
-
-            if (tabId === 'teachers') {
-                if (typeof renderTeacherCheckboxes === 'function') renderTeacherCheckboxes();
-                if (typeof fetchTeachersFromSupabase === 'function') await fetchTeachersFromSupabase();
-            }
-
-            if (tabId === 'admins' && typeof fetchAdminsFromSupabase === 'function') {
-                await fetchAdminsFromSupabase();
-            }
-
-            if (tabId === 'gallery' || tabId === 'teacher-gallery') {
-                if (typeof renderGalleryGrids === 'function') renderGalleryGrids();
-            }
-
+            if (tabId === 'gallery' || tabId === 'teacher-gallery') renderGalleryGrids();
             if (tabId === 'teacher-announcements') {
                 const td = document.getElementById('teacher-announcement-display');
                 if (td) td.innerText = globalAnnouncementText;
@@ -1624,27 +1548,13 @@ export default {
                     imgDisp.classList.add('hidden');
                 }
             }
-
-            if (tabId === 'exam-editor') {
-                if (typeof renderExamEditorDropdowns === 'function') renderExamEditorDropdowns();
-                if (typeof renderExamEditor === 'function') renderExamEditor();
-            }
-
-            if (tabId === 'exam-history') {
-                if (typeof renderExamHistoryDropdowns === 'function') renderExamHistoryDropdowns();
-                if (typeof renderExamHistoryView === 'function') renderExamHistoryView();
-            }
         }
-
-        function renderAdminsList() {}
 
         function renderClassesList() {
             const container = document.getElementById('classes-list-container');
             if (!container) return;
             container.innerHTML = classesData.map(c => \`
-                <span class="px-3 py-1.5 bg-blue-50 border border-blue-200 text-blue-900 rounded-xl text-xs font-bold flex items-center gap-2">
-                    \${c}
-                </span>
+                <span class="px-3 py-1.5 bg-blue-50 border border-blue-200 text-blue-900 rounded-xl text-xs font-bold flex items-center gap-2">\${c}</span>
             \`).join('');
         }
 
@@ -1652,12 +1562,8 @@ export default {
             const input = document.getElementById('new-class-input');
             const val = input ? input.value.trim() : '';
             if (!val) { alert('Please enter a class name.'); return; }
-            if (!classesData.includes(val)) {
-                classesData.push(val);
-            }
-            try {
-                localStorage.setItem('wps_classes_data', JSON.stringify(classesData));
-            } catch (e) {}
+            if (!classesData.includes(val)) classesData.push(val);
+            try { localStorage.setItem('wps_classes_data', JSON.stringify(classesData)); } catch (e) {}
             await saveCloudSettings();
             input.value = '';
             renderAll();
@@ -1726,10 +1632,7 @@ export default {
             const responseBox = document.getElementById('ai-response-box');
             const responseContent = document.getElementById('ai-response-content');
             
-            if(!query) {
-                alert('Please type a question for Gemini AI.');
-                return;
-            }
+            if(!query) { alert('Please type a question for Gemini AI.'); return; }
 
             responseBox.classList.remove('hidden');
             responseContent.innerHTML = \`<p class="italic text-slate-500 animate-pulse">Contacting Gemini AI...</p>\`;
@@ -1745,17 +1648,13 @@ export default {
                 ? \`https://generativelanguage.googleapis.com/v1beta/models/\${modelName}:generateContent\`
                 : \`https://generativelanguage.googleapis.com/v1beta/models/\${modelName}:generateContent?key=\${storedGeminiKey}\`;
             const headers = { 'Content-Type': 'application/json' };
-            if (isOAuth) {
-                headers['Authorization'] = \`Bearer \${storedGeminiKey}\`;
-            }
+            if (isOAuth) headers['Authorization'] = \`Bearer \${storedGeminiKey}\`;
 
             try {
                 const response = await fetch(url, {
                     method: 'POST',
                     headers: headers,
-                    body: JSON.stringify({
-                        contents: [{ parts: [{ text: query }] }]
-                    })
+                    body: JSON.stringify({ contents: [{ parts: [{ text: query }] }] })
                 });
                 const data = await response.json();
                 if(data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts[0].text) {
@@ -1776,7 +1675,7 @@ export default {
                 alert('No valid AI response to download yet.');
                 return;
             }
-            let fileContent = \`\${schoolProfile.name.toUpperCase()}\\nOFFICIAL GEMINI AI ASSISTANT OUTPUT\\n--------------------------------------------------\\n\\n\${content}\`;
+            const fileContent = \`\${schoolProfile.name.toUpperCase()}\\nOFFICIAL GEMINI AI ASSISTANT OUTPUT\\n--------------------------------------------------\\n\\n\${content}\`;
             const blob = new Blob([fileContent], { type: 'application/msword' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -1788,7 +1687,6 @@ export default {
 
         function renderClassesDropdown() {
             const allowedClasses = getAllowedClasses();
-
             const selectEnroll = document.getElementById('s-class');
             if (selectEnroll) {
                 const currentVal = selectEnroll.value;
@@ -1796,7 +1694,6 @@ export default {
                 selectEnroll.innerHTML = options.map(c => \`<option value="\${c}">\${c}</option>\`).join('');
                 if (options.includes(currentVal)) selectEnroll.value = currentVal;
             }
-
             const selectGrading = document.getElementById('grading-class-filter');
             if (selectGrading) {
                 const currentVal = selectGrading.value;
@@ -1839,26 +1736,6 @@ export default {
             }
         }
 
-        function renderGradingSubjectOptions() {
-            const allowedSubjects = getAllowedSubjects();
-            const select = document.getElementById('grading-subject-filter');
-            if (!select) return;
-
-            const options = [
-                'Mathematics',
-                'English Language',
-                'Integrated Science',
-                'History',
-                'Computing',
-                'Creative Arts',
-                'Ghanaian Language',
-                'RME'
-            ].filter(s => allowedSubjects.length === 0 || allowedSubjects.includes(s));
-
-            select.innerHTML = options.map(s => \`<option value="\${s}">\${s}</option>\`).join('');
-            if (options.length) select.value = options[0];
-        }
-
         function renderEditStudentClassDropdown() {
             const editFilter = document.getElementById('edit-student-class-filter');
             if(editFilter) {
@@ -1887,30 +1764,26 @@ export default {
                 return;
             }
             
-            tbody.innerHTML = filteredStudents.map((s) => {
-                return \`
-                    <tr>
-                        <td class="p-3">
-                            <input type="text" id="edit-name-\${s.id}" value="\${s.name}" class="w-full p-2 border rounded font-semibold text-slate-800 bg-white">
-                        </td>
-                        <td class="p-3">
-                            <select id="edit-class-\${s.id}" class="p-2 border rounded font-medium bg-white">
-                                \${classesData.map(c => \`<option value="\${c}" \${c === s.class ? 'selected' : ''}>\${c}</option>\`).join('')}
-                            </select>
-                        </td>
-                        <td class="p-3">
-                            <select id="edit-gender-\${s.id}" class="p-2 border rounded font-medium bg-white">
-                                <option value="Male" \${s.gender === 'Male' ? 'selected' : ''}>Male</option>
-                                <option value="Female" \${s.gender === 'Female' ? 'selected' : ''}>Female</option>
-                            </select>
-                        </td>
-                        <td class="p-3 text-center space-x-1">
-                            <button onclick="saveStudentEdits('\${s.id}')" class="px-3 py-1.5 bg-blue-900 text-white font-bold rounded-lg text-xs hover:bg-blue-800">Save</button>
-                            <button onclick="discardStudentDirect('\${s.id}')" class="px-3 py-1.5 bg-red-700 text-white font-bold rounded-lg text-xs hover:bg-red-800">Discard</button>
-                        </td>
-                    </tr>
-                \`;
-            }).join('');
+            tbody.innerHTML = filteredStudents.map((s) => \`
+                <tr>
+                    <td class="p-3"><input type="text" id="edit-name-\${s.id}" value="\${s.name}" class="w-full p-2 border rounded font-semibold text-slate-800 bg-white"></td>
+                    <td class="p-3">
+                        <select id="edit-class-\${s.id}" class="p-2 border rounded font-medium bg-white">
+                            \${classesData.map(c => \`<option value="\${c}" \${c === s.class ? 'selected' : ''}>\${c}</option>\`).join('')}
+                        </select>
+                    </td>
+                    <td class="p-3">
+                        <select id="edit-gender-\${s.id}" class="p-2 border rounded font-medium bg-white">
+                            <option value="Male" \${s.gender === 'Male' ? 'selected' : ''}>Male</option>
+                            <option value="Female" \${s.gender === 'Female' ? 'selected' : ''}>Female</option>
+                        </select>
+                    </td>
+                    <td class="p-3 text-center space-x-1">
+                        <button onclick="saveStudentEdits('\${s.id}')" class="px-3 py-1.5 bg-blue-900 text-white font-bold rounded-lg text-xs hover:bg-blue-800">Save</button>
+                        <button onclick="discardStudentDirect('\${s.id}')" class="px-3 py-1.5 bg-red-700 text-white font-bold rounded-lg text-xs hover:bg-red-800">Discard</button>
+                    </td>
+                </tr>
+            \`).join('');
         }
 
         async function saveStudentEdits(studentId) {
@@ -1921,24 +1794,11 @@ export default {
             const newName = nameInput ? nameInput.value.trim() : '';
             const newClass = classSelect ? classSelect.value : 'Basic 4';
             const newGender = genderSelect ? genderSelect.value : 'Male';
-
-            if(!newName) {
-                alert('Student name cannot be empty.');
-                return;
-            }
+            if(!newName) { alert('Student name cannot be empty.'); return; }
 
             try {
-                const { error } = await supabaseClient.from('students').update({
-                    name: newName,
-                    class: newClass,
-                    gender: newGender
-                }).eq('id', studentId);
-
-                if(error) {
-                    alert('Error updating student: ' + error.message);
-                    return;
-                }
-
+                const { error } = await supabaseClient.from('students').update({ name: newName, class: newClass, gender: newGender }).eq('id', studentId);
+                if(error) { alert('Error updating student: ' + error.message); return; }
                 await fetchStudentsFromSupabase();
                 alert(\`Student record for "\${newName}" successfully updated!\`);
                 renderAll();
@@ -1949,19 +1809,11 @@ export default {
 
         async function discardStudentDirect(studentId) {
             const student = studentsData.find(s => String(s.id) === String(studentId));
-            if(!student) {
-                alert('Student not found.');
-                return;
-            }
-            
+            if(!student) { alert('Student not found.'); return; }
             if(confirm(\`Are you sure you want to permanently discard/remove \${student.name} from school records and Supabase?\`)) {
                 try {
                     const { error } = await supabaseClient.from('students').delete().eq('id', studentId);
-                    if(error) {
-                        alert('Error removing student from cloud: ' + error.message);
-                        return;
-                    }
-                    
+                    if(error) { alert('Error removing student from cloud: ' + error.message); return; }
                     await fetchStudentsFromSupabase();
                     renderAll();
                     alert(\`Student \${student.name} has been successfully and permanently discarded.\`);
@@ -1977,7 +1829,6 @@ export default {
             const desc = document.getElementById('lms-content-desc').value.trim();
             if(!title) { alert('Please enter a resource title.'); return; }
             lmsResources.push({ title, url: url || 'https://www.youtube.com/embed/dQw4w9WgXcQ', description: desc || 'No description provided.' });
-            
             document.getElementById('lms-title').value = '';
             document.getElementById('lms-embed-url').value = '';
             document.getElementById('lms-content-desc').value = '';
@@ -2010,11 +1861,8 @@ export default {
             const gender = document.getElementById('s-gender').value;
             if (!name) return;
             try {
-                const { error } = await supabaseClient.from('students').insert([{ name: name, class: className, gender: gender }]);
-                if (error) {
-                    alert(\`Error saving student: \${error.message}\`);
-                    return;
-                }
+                const { error } = await supabaseClient.from('students').insert([{ name, class: className, gender }]);
+                if (error) { alert(\`Error saving student: \${error.message}\`); return; }
                 alert(\`Student \${name} successfully enrolled to \${className} and saved to Supabase!\`);
                 document.getElementById('s-name').value = '';
                 await fetchStudentsFromSupabase();
@@ -2046,7 +1894,6 @@ export default {
             const selectGrading = document.getElementById('grading-class-filter');
             const selectedClass = selectGrading ? selectGrading.value : 'Basic 4';
             const modeDesc = document.getElementById('assessment-mode-description');
-            
             if(selectedClass === 'Basic 1' || selectedClass === 'Basic 2' || selectedClass === 'Basic 3') {
                 if(modeDesc) modeDesc.innerText = \`Mode: \${selectedClass} — One Class Teacher (Class Teacher handles all subjects for this class).\`;
             } else {
@@ -2055,23 +1902,37 @@ export default {
             renderGradingTable();
         }
 
-        function computeStudentSubjectTotal(sub) {
-            if (!sub) return 0;
-            const totalSba100 =
+        // Report Card helper: computes Class Score 50% + Exams Score 50% = Total Score 100%
+        function getReportCardSubjectBreakdown(student, year, term, subjectName) {
+            const sub = student?.subjectsData?.[year]?.[term]?.[subjectName] || {
+                indTest1: 0,
+                groupTest: 0,
+                indTest2: 0,
+                homework: 0,
+                exam: 0
+            };
+
+            const rawSba100 =
                 (parseFloat(sub.indTest1) || 0) +
                 (parseFloat(sub.groupTest) || 0) +
                 (parseFloat(sub.indTest2) || 0) +
                 (parseFloat(sub.homework) || 0);
-            const sba50 = Number((totalSba100 * 0.5).toFixed(1));
-            const exam50 = Number(((parseFloat(sub.exam) || 0) * 0.5).toFixed(1));
-            return Number((sba50 + exam50).toFixed(1));
+
+            const classScore50 = Number((rawSba100 * 0.5).toFixed(1));
+            const examsScore50 = Number(((parseFloat(sub.exam) || 0) * 0.5).toFixed(1));
+            const totalScore100 = Number((classScore50 + examsScore50).toFixed(1));
+
+            return {
+                rawSba100,
+                classScore50,
+                examsScore50,
+                totalScore100
+            };
         }
 
-        function computeStudentGrandTotal(student, year, term, subjectsList = standardSubjects) {
-            if (!student || !student.subjectsData?.[year]?.[term]) return 0;
-            const termBucket = student.subjectsData[year][term];
+        function getReportCardGrandTotal(student, year, term, subjectsList = standardSubjects) {
             const sum = subjectsList.reduce((acc, subName) => {
-                return acc + computeStudentSubjectTotal(termBucket[subName]);
+                return acc + getReportCardSubjectBreakdown(student, year, term, subName).totalScore100;
             }, 0);
             return Number(sum.toFixed(1));
         }
@@ -2106,10 +1967,9 @@ export default {
             const rankMap = new Map();
             if (classStudents.length === 0 || !subject) return rankMap;
 
-            const ranked = assignCompetitionRanks(classStudents, s => {
-                const sub = s.subjectsData?.[year]?.[term]?.[subject];
-                return computeStudentSubjectTotal(sub);
-            });
+            const ranked = assignCompetitionRanks(classStudents, s =>
+                getReportCardSubjectBreakdown(s, year, term, subject).totalScore100
+            );
 
             ranked.forEach(entry => {
                 rankMap.set(entry.item.id, entry.rankLabel);
@@ -2125,13 +1985,9 @@ export default {
             const subMap = activeSubject ? computeSubjectPositionsForClass(selectedClass, year, term, activeSubject) : new Map();
 
             classStudents.forEach(s => {
-                const termBucket = s.subjectsData?.[year]?.[term] || {};
-                const sub = activeSubject ? termBucket[activeSubject] : null;
-                s.subjectTotal = sub ? computeStudentSubjectTotal(sub) : 0;
-                s.overallTotal = computeStudentGrandTotal(s, year, term, standardSubjects);
-                if (activeSubject) {
-                    s.position = subMap.get(s.id) || '-';
-                }
+                s.subjectTotal = activeSubject ? getReportCardSubjectBreakdown(s, year, term, activeSubject).totalScore100 : 0;
+                s.overallTotal = getReportCardGrandTotal(s, year, term, standardSubjects);
+                if (activeSubject) s.position = subMap.get(s.id) || '-';
             });
 
             return classStudents;
@@ -2162,11 +2018,8 @@ export default {
                     s.subjectsData[year][term][subject] = { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
                 }
                 const sub = s.subjectsData[year][term][subject];
-                const totalSba100 = (parseFloat(sub.indTest1) || 0) + (parseFloat(sub.groupTest) || 0) + (parseFloat(sub.indTest2) || 0) + (parseFloat(sub.homework) || 0);
-                const sba50 = (totalSba100 * 0.5).toFixed(1);
-                const exam50 = ((parseFloat(sub.exam) || 0) * 0.5).toFixed(1);
-                const overallTotal = (parseFloat(sba50) + parseFloat(exam50)).toFixed(1);
-                const grade = computeGrade(overallTotal);
+                const { rawSba100, classScore50, examsScore50, totalScore100 } = getReportCardSubjectBreakdown(s, year, term, subject);
+                const grade = computeGrade(totalScore100);
                 const posText = subRankMap.get(s.id) || s.position || \`\${idx + 1}\${getOrdinal(idx + 1)}\`;
                 return \`
                     <tr>
@@ -2175,11 +2028,11 @@ export default {
                         <td class="p-2.5 text-center"><input type="number" min="0" max="20" value="\${sub.groupTest}" oninput="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'groupTest', this.value, 20, false)" onchange="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'groupTest', this.value, 20, true)" class="w-16 p-1 border rounded text-center font-semibold" placeholder="20"></td>
                         <td class="p-2.5 text-center"><input type="number" min="0" max="30" value="\${sub.indTest2}" oninput="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'indTest2', this.value, 30, false)" onchange="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'indTest2', this.value, 30, true)" class="w-16 p-1 border rounded text-center font-semibold" placeholder="30"></td>
                         <td class="p-2.5 text-center"><input type="number" min="0" max="20" value="\${sub.homework}" oninput="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'homework', this.value, 20, false)" onchange="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'homework', this.value, 20, true)" class="w-16 p-1 border rounded text-center font-semibold" placeholder="20"></td>
-                        <td class="p-2.5 text-center font-bold bg-blue-50">\${totalSba100}</td>
-                        <td class="p-2.5 text-center font-semibold bg-blue-100 text-blue-900">\${sba50}</td>
+                        <td class="p-2.5 text-center font-bold bg-blue-50">\${rawSba100}</td>
+                        <td class="p-2.5 text-center font-semibold bg-blue-100 text-blue-900">\${classScore50}</td>
                         <td class="p-2.5 text-center"><input type="number" min="0" max="100" value="\${sub.exam}" oninput="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'exam', this.value, 100, false)" onchange="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'exam', this.value, 100, true)" class="w-16 p-1 border rounded text-center font-semibold" placeholder="100"></td>
-                        <td class="p-2.5 text-center font-semibold bg-blue-100 text-blue-900">\${exam50}</td>
-                        <td class="p-2.5 text-center font-black bg-amber-50 text-amber-950">\${overallTotal}</td>
+                        <td class="p-2.5 text-center font-semibold bg-blue-100 text-blue-900">\${examsScore50}</td>
+                        <td class="p-2.5 text-center font-black bg-amber-50 text-amber-950">\${totalScore100}</td>
                         <td class="p-2.5 text-center"><span class="px-2 py-0.5 bg-amber-100 text-amber-900 rounded font-bold text-xs">\${grade}</span></td>
                         <td class="p-2.5 text-center"><span class="px-2 py-0.5 bg-blue-100 text-blue-900 rounded font-bold text-xs">\${posText}</span></td>
                     </tr>
@@ -2202,11 +2055,7 @@ export default {
             if (!studentsData[index].subjectsData[year][term]) studentsData[index].subjectsData[year][term] = {};
             if (!studentsData[index].subjectsData[year][term][subject]) {
                 studentsData[index].subjectsData[year][term][subject] = {
-                    indTest1: 0,
-                    groupTest: 0,
-                    indTest2: 0,
-                    homework: 0,
-                    exam: 0
+                    indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0
                 };
             }
 
@@ -2238,7 +2087,7 @@ export default {
 
             const classStudents = studentsData.filter(s => s.class === selectedClass);
             const rankedEntries = assignCompetitionRanks(classStudents, s =>
-                computeStudentSubjectTotal(s.subjectsData?.[year]?.[term]?.[subject])
+                getReportCardSubjectBreakdown(s, year, term, subject).totalScore100
             );
             const rankedClassStudents = rankedEntries.map(entry => {
                 entry.item.position = entry.rankLabel;
@@ -2296,13 +2145,10 @@ export default {
             
             const subRankMap = computeSubjectPositionsForClass(className, year, term, subject);
             studentsData.filter(s => s.class === className).forEach((s, idx) => {
-                const sub = (s.subjectsData[year] && s.subjectsData[year][term] && s.subjectsData[year][term][subject]) ? s.subjectsData[year][term][subject] : { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
-                const totalSba = (sub.indTest1 || 0) + (sub.groupTest || 0) + (sub.indTest2 || 0) + (sub.homework || 0);
-                const sba50 = totalSba * 0.5;
-                const exam50 = (sub.exam || 0) * 0.5;
-                const total = sba50 + exam50;
+                const sub = s.subjectsData?.[year]?.[term]?.[subject] || { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
+                const { rawSba100, classScore50, examsScore50, totalScore100 } = getReportCardSubjectBreakdown(s, year, term, subject);
                 const pos = subRankMap.get(s.id) || s.position || 'Pending';
-                content += \`\${idx + 1}\\t\${s.name}\\t\${sub.indTest1}\\t\${sub.groupTest}\\t\${sub.indTest2}\\t\${sub.homework}\\t\${totalSba}\\t\${sba50}\\t\${sub.exam}\\t\${exam50}\\t\${total}\\t\${computeGrade(total)}\\t\${pos}\\n\`;
+                content += \`\${idx + 1}\\t\${s.name}\\t\${sub.indTest1}\\t\${sub.groupTest}\\t\${sub.indTest2}\\t\${sub.homework}\\t\${rawSba100}\\t\${classScore50}\\t\${sub.exam}\\t\${examsScore50}\\t\${totalScore100}\\t\${computeGrade(totalScore100)}\\t\${pos}\\n\`;
             });
             const blob = new Blob([content], { type: format === 'pdf' ? 'application/pdf' : 'application/msword' });
             const url = URL.createObjectURL(blob);
@@ -2329,7 +2175,7 @@ export default {
                 : standardSubjects;
 
             const rankedOverall = assignCompetitionRanks(classStudents, st =>
-                computeStudentGrandTotal(st, histYear, histTerm, subjectsToShow)
+                getReportCardGrandTotal(st, histYear, histTerm, subjectsToShow)
             );
 
             const overallPositions = {};
@@ -2345,7 +2191,7 @@ export default {
             const subjectPositions = {};
             subjectsToShow.forEach(subName => {
                 const rankedSub = assignCompetitionRanks(classStudents, st =>
-                    computeStudentSubjectTotal(st.subjectsData?.[histYear]?.[histTerm]?.[subName])
+                    getReportCardSubjectBreakdown(st, histYear, histTerm, subName).totalScore100
                 );
                 const subObj = {};
                 rankedSub.forEach(entry => {
@@ -2366,331 +2212,100 @@ export default {
 
             await syncPositionsToDatabase(histYear, histClass, histTerm, snapshot, classStudents);
             renderHistoryView();
-            alert(\`All positions for \${histClass} (\${histTerm} \${histYear}) have been calculated from total marks across all subjects and saved to the portal & database!\`);
+            alert(\`Positions calculated from all subjects' report card totals and saved for \${histClass} (\${histTerm} \${histYear})!\`);
         }
 
-        async function finalizeAndSaveAllPositions() {
-    const histYear = document.getElementById('history-year-filter')?.value || '2026';
-    const histClass = document.getElementById('history-class-filter')?.value || classesData[0];
-    const histTerm = document.getElementById('history-term-filter')?.value || 'Term 1';
+        function finalizeReports() {
+            if(studentsData.length === 0) { alert('No student reports to finalize.'); return; }
+            switchTab('history');
+            renderHistoryView();
+            alert('Assessment sheets opened in Student History. Click "Calculate & Save Positions" to compute and save final positions.');
+        }
 
-    const classStudents = studentsData.filter(s => s.class === histClass);
-    if (classStudents.length === 0) {
-        alert(`No students found in ${histClass} for ${histTerm} ${histYear}.`);
-        return;
-    }
+        function renderHistoryView() {
+            const histYear = document.getElementById('history-year-filter')?.value || '2026';
+            const histClass = document.getElementById('history-class-filter')?.value || classesData[0];
+            const histTerm = document.getElementById('history-term-filter')?.value || 'Term 1';
+            const container = document.getElementById('history-container');
+            if (!container) return;
 
-    const subjectsToShow = (currentUser && currentUser.role === 'teacher' && currentUser.teacherSubjects && currentUser.teacherSubjects.length > 0)
-        ? currentUser.teacherSubjects
-        : standardSubjects;
+            const registeredTeacherName = teachersList.length > 0 ? teachersList[0] : (currentUser ? currentUser.name : 'Assigned Teacher');
+            const filtered = studentsData.filter(s => s.class === histClass);
 
-    const rankedOverall = assignCompetitionRanks(classStudents, st =>
-        computeStudentGrandTotal(st, histYear, histTerm, subjectsToShow)
-    );
+            const isAdmin = currentUser?.role === 'admin';
+            const topActions = document.getElementById('history-top-actions');
+            if (topActions) {
+                topActions.innerHTML = \`
+                    \${isAdmin ? \`<button type="button" onclick="finalizeAndSaveAllPositions()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-lg shadow transition cursor-pointer">🏆 Calculate & Save All Positions</button>\` : ''}
+                    <button type="button" onclick="window.print()" class="px-4 py-2 bg-slate-800 text-white text-xs font-semibold rounded-lg hover:bg-slate-700">Print All Records</button>
+                \`;
+            }
 
-    const overallPositions = {};
-    const grandTotals = {};
-    rankedOverall.forEach(entry => {
-        const label = `${entry.rankLabel} out of ${classStudents.length}`;
-        overallPositions[entry.item.id] = label;
-        grandTotals[entry.item.id] = entry.score;
-        entry.item.overallPosition = label;
-        entry.item.grandTotal = entry.score;
-    });
+            if(filtered.length === 0) {
+                container.innerHTML = \`<p class="text-slate-500 italic p-4">No student records found for \${histClass} (\${histYear} - \${histTerm}).</p>\`;
+                return;
+            }
 
-    const subjectPositions = {};
-    subjectsToShow.forEach(subName => {
-        const rankedSub = assignCompetitionRanks(classStudents, st =>
-            computeStudentSubjectTotal(st.subjectsData?.[histYear]?.[histTerm]?.[subName])
-        );
-        const subObj = {};
-        rankedSub.forEach(entry => {
-            subObj[entry.item.id] = entry.rankLabel;
-        });
-        subjectPositions[subName] = subObj;
-    });
+            const subjectsToShow = (currentUser && currentUser.role === 'teacher' && currentUser.teacherSubjects && currentUser.teacherSubjects.length > 0)
+                ? currentUser.teacherSubjects
+                : standardSubjects;
 
-    const snapshot = {
-        year: histYear,
-        className: histClass,
-        term: histTerm,
-        updatedAt: new Date().toISOString(),
-        overallPositions,
-        grandTotals,
-        subjectPositions
-    };
+            const posKey = getPositionKey(histYear, histClass, histTerm);
+            const savedSnapshot = savedPositionsStore[posKey] || null;
 
-    await syncPositionsToDatabase(histYear, histClass, histTerm, snapshot, classStudents);
-    renderHistoryView();
-    alert(`All positions for ${histClass} (${histTerm} ${histYear}) have been calculated from total marks across all subjects and saved!`);
-}
+            const rankedOverall = assignCompetitionRanks(filtered, st =>
+                getReportCardGrandTotal(st, histYear, histTerm, subjectsToShow)
+            );
+            const liveOverallMap = {};
+            const liveGrandTotalMap = {};
+            rankedOverall.forEach(entry => {
+                liveOverallMap[entry.item.id] = \`\${entry.rankLabel} out of \${filtered.length}\`;
+                liveGrandTotalMap[entry.item.id] = entry.score;
+            });
 
-function renderHistoryView() {
-    const histYear = document.getElementById('history-year-filter').value || '2026';
-    const histClass = document.getElementById('history-class-filter').value || classesData[0];
-    const histTerm = document.getElementById('history-term-filter').value || 'Term 1';
-    const container = document.getElementById('history-container');
-    const registeredTeacherName = teachersList.length > 0 ? teachersList[0] : (currentUser ? currentUser.name : 'Assigned Teacher');
-    const filtered = studentsData.filter(s => s.class === histClass);
+            const liveSubjectPosMap = {};
+            subjectsToShow.forEach(subName => {
+                const rankedSub = assignCompetitionRanks(filtered, st =>
+                    getReportCardSubjectBreakdown(st, histYear, histTerm, subName).totalScore100
+                );
+                const subObj = {};
+                rankedSub.forEach(entry => {
+                    subObj[entry.item.id] = entry.rankLabel;
+                });
+                liveSubjectPosMap[subName] = subObj;
+            });
 
-    if (filtered.length === 0) {
-        container.innerHTML = `<p class="text-slate-500 italic p-4">No student records found for ${histClass} (${histYear} - ${histTerm}).</p>`;
-        return;
-    }
+            const positionActionButtonHtml = isAdmin
+                ? \`<button type="button" onclick="finalizeAndSaveAllPositions()" class="no-print px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-lg shadow transition cursor-pointer">🏆 Calculate & Save Positions</button>\`
+                : '';
 
-    const subjectsToShow = (currentUser && currentUser.role === 'teacher' && currentUser.teacherSubjects && currentUser.teacherSubjects.length > 0)
-        ? currentUser.teacherSubjects
-        : standardSubjects;
+            const masterAssessmentSheetsHtml = subjectsToShow.map(subject => {
+                const rowsHtml = filtered.map((s, idx) => {
+                    const sub = s.subjectsData?.[histYear]?.[histTerm]?.[subject] || { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
+                    const { rawSba100, classScore50, examsScore50, totalScore100 } = getReportCardSubjectBreakdown(s, histYear, histTerm, subject);
+                    const subPos = savedSnapshot?.subjectPositions?.[subject]?.[s.id] || liveSubjectPosMap[subject]?.[s.id] || '-';
+                    return \`
+                        <tr>
+                            <td class="border border-black p-1 text-center font-bold">\${idx + 1}</td>
+                            <td class="border border-black p-1 pl-2 font-medium">\${s.name}</td>
+                            <td class="border border-black p-1 text-center">\${sub.indTest1 || 0}</td>
+                            <td class="border border-black p-1 text-center">\${sub.groupTest || 0}</td>
+                            <td class="border border-black p-1 text-center">\${sub.indTest2 || 0}</td>
+                            <td class="border border-black p-1 text-center">\${sub.homework || 0}</td>
+                            <td class="border border-black p-1 text-center font-bold bg-slate-50">\${rawSba100}</td>
+                            <td class="border border-black p-1 text-center font-semibold bg-blue-50">\${classScore50}</td>
+                            <td class="border border-black p-1 text-center">\${sub.exam || 0}</td>
+                            <td class="border border-black p-1 text-center font-semibold bg-blue-50">\${examsScore50}</td>
+                            <td class="border border-black p-1 text-center font-black bg-amber-50">\${totalScore100}</td>
+                            <td class="border border-black p-1 text-center font-bold">\${subPos}</td>
+                            <td class="border border-black p-1 text-center font-bold">\${computeGrade(totalScore100)}</td>
+                        </tr>
+                    \`;
+                }).join('');
 
-    const posKey = getPositionKey(histYear, histClass, histTerm);
-    const savedSnapshot = savedPositionsStore[posKey] || null;
-
-    const rankedOverall = assignCompetitionRanks(filtered, st =>
-        computeStudentGrandTotal(st, histYear, histTerm, subjectsToShow)
-    );
-    const liveOverallMap = {};
-    const liveGrandTotalMap = {};
-    rankedOverall.forEach(entry => {
-        liveOverallMap[entry.item.id] = `${entry.rankLabel} out of ${filtered.length}`;
-        liveGrandTotalMap[entry.item.id] = entry.score;
-    });
-
-    const liveSubjectPosMap = {};
-    subjectsToShow.forEach(subName => {
-        const rankedSub = assignCompetitionRanks(filtered, st =>
-            computeStudentSubjectTotal(st.subjectsData?.[histYear]?.[histTerm]?.[subName])
-        );
-        const subObj = {};
-        rankedSub.forEach(entry => {
-            subObj[entry.item.id] = entry.rankLabel;
-        });
-        liveSubjectPosMap[subName] = subObj;
-    });
-
-    const positionActionButtonHtml = `
-        <button type="button" onclick="finalizeAndSaveAllPositions()" class="no-print px-3.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-lg shadow transition">
-            🏆 Calculate & Save Positions
-        </button>
-    `;
-
-    const masterAssessmentSheetsHtml = subjectsToShow.map(subject => {
-        const rowsHtml = filtered.map((s, idx) => {
-            const sub = (s.subjectsData?.[histYear]?.[histTerm]?.[subject]) || { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
-            const totalSba = Number(((parseFloat(sub.indTest1) || 0) + (parseFloat(sub.groupTest) || 0) + (parseFloat(sub.indTest2) || 0) + (parseFloat(sub.homework) || 0)).toFixed(1));
-            const sba50 = Number((totalSba * 0.5).toFixed(1));
-            const exam50 = Number(((parseFloat(sub.exam) || 0) * 0.5).toFixed(1));
-            const total100 = Number((sba50 + exam50).toFixed(1));
-            const subPos = savedSnapshot?.subjectPositions?.[subject]?.[s.id] || liveSubjectPosMap[subject]?.[s.id] || '-';
-            return `
-                <tr>
-                    <td class="border border-black p-1 text-center font-bold">${idx + 1}</td>
-                    <td class="border border-black p-1 pl-2 font-medium">${s.name}</td>
-                    <td class="border border-black p-1 text-center">${sub.indTest1 || 0}</td>
-                    <td class="border border-black p-1 text-center">${sub.groupTest || 0}</td>
-                    <td class="border border-black p-1 text-center">${sub.indTest2 || 0}</td>
-                    <td class="border border-black p-1 text-center">${sub.homework || 0}</td>
-                    <td class="border border-black p-1 text-center font-bold bg-slate-50">${totalSba}</td>
-                    <td class="border border-black p-1 text-center font-semibold bg-blue-50">${sba50}</td>
-                    <td class="border border-black p-1 text-center">${sub.exam || 0}</td>
-                    <td class="border border-black p-1 text-center font-semibold bg-blue-50">${exam50}</td>
-                    <td class="border border-black p-1 text-center font-black bg-amber-50">${total100}</td>
-                    <td class="border border-black p-1 text-center font-bold">${subPos}</td>
-                    <td class="border border-black p-1 text-center font-bold">${computeGrade(total100)}</td>
-                </tr>
-            `;
-        }).join('');
-
-        return `
-            <div class="assessment-print-page bg-white p-6 md:p-8 rounded-xl shadow-lg border-2 border-slate-300 max-w-4xl mx-auto space-y-4 text-slate-900 font-sans">
-                <div class="flex flex-wrap justify-between items-start gap-2 border-b-2 border-black pb-3">
-                    <div class="text-center flex-1 space-y-1">
-                        <h2 class="font-black text-xl tracking-wide">${schoolProfile.name.toUpperCase()}</h2>
-                        <p class="text-xs font-bold text-slate-700">SCHOOL BASED ASSESSMENT AT BASIC EDUCATIONAL LEVEL</p>
-                        <p class="text-xs font-bold text-slate-700 uppercase">TERMLY RECORDINGS FOR PRIMARY AND JUNIOR HIGH SCHOOLS</p>
-                    </div>
-                    ${positionActionButtonHtml}
-                </div>
-                <div class="text-xs space-y-1 font-bold flex flex-wrap justify-between gap-2">
-                    <div>
-                        <p>CLASS: <span class="underline uppercase">${histClass}</span></p>
-                        <p>TERM: <span class="underline uppercase">${histTerm}</span></p>
-                    </div>
-                    <div>
-                        <p>YEAR: <span class="underline text-blue-900">${histYear}</span></p>
-                        <p>SUBJECT: <span class="underline uppercase text-blue-900">${subject}</span></p>
-                    </div>
-                    <div>
-                        <p>NO. ON ROLL: <span class="underline">${filtered.length}</span></p>
-                        <p>NAME OF TEACHER: <span class="underline uppercase">${registeredTeacherName}</span></p>
-                    </div>
-                </div>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-xs border-collapse border border-black mt-2">
-                        <thead>
-                            <tr class="bg-slate-100 text-center font-bold text-[10px]">
-                                <th class="border border-black p-1.5 w-10">NO.</th>
-                                <th class="border border-black p-1.5 text-left pl-2">NAME</th>
-                                <th class="border border-black p-1.5">IND. TEST 1 (30)</th>
-                                <th class="border border-black p-1.5">GROUP TEST (20)</th>
-                                <th class="border border-black p-1.5">IND. TEST 2 (30)</th>
-                                <th class="border border-black p-1.5">PROJECT / HW (20)</th>
-                                <th class="border border-black p-1.5">TOTAL SBA (100)</th>
-                                <th class="border border-black p-1.5">50%</th>
-                                <th class="border border-black p-1.5">EXAMS (100)</th>
-                                <th class="border border-black p-1.5">50%</th>
-                                <th class="border border-black p-1.5">OVERALL TOTAL</th>
-                                <th class="border border-black p-1.5">POS.</th>
-                                <th class="border border-black p-1.5">GRADE</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            ${rowsHtml}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        `;
-    }).join('');
-
-    const individualReportCardsHtml = filtered.map((s) => {
-        const arrears = parseFloat(s.arrearsFee) || 0;
-        const tuition = parseFloat(s.tuitionFee) || 250;
-        const printing = parseFloat(s.printingFee) || 25;
-        const pta = parseFloat(s.ptaFee) || 5;
-        const other = parseFloat(s.otherFee) || 20;
-        const totalFee = arrears + tuition + printing + pta + other;
-
-        const overallPosDisplay =
-            savedSnapshot?.overallPositions?.[s.id] ||
-            s.overallPosition ||
-            liveOverallMap[s.id] ||
-            `1st out of ${filtered.length}`;
-        const studentGrandTotal =
-            savedSnapshot?.grandTotals?.[s.id] ??
-            liveGrandTotalMap[s.id] ??
-            computeStudentGrandTotal(s, histYear, histTerm, subjectsToShow);
-
-        const subjectsHtml = subjectsToShow.map(subName => {
-            const sub = (s.subjectsData?.[histYear]?.[histTerm]?.[subName]) || { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
-            const totalSba = Number(((parseFloat(sub.indTest1) || 0) + (parseFloat(sub.groupTest) || 0) + (parseFloat(sub.indTest2) || 0) + (parseFloat(sub.homework) || 0)).toFixed(1));
-            const sba50 = Number((totalSba * 0.5).toFixed(1));
-            const exam50 = Number(((parseFloat(sub.exam) || 0) * 0.5).toFixed(1));
-            const total100 = Number((sba50 + exam50).toFixed(1));
-            const grade = computeGrade(total100);
-            const subPos = savedSnapshot?.subjectPositions?.[subName]?.[s.id] || liveSubjectPosMap[subName]?.[s.id] || '-';
-            return `
-                <tr>
-                    <td class="border border-black p-1 pl-2 font-medium">${subName}</td>
-                    <td class="border border-black p-1 text-center">${sba50}</td>
-                    <td class="border border-black p-1 text-center">${exam50}</td>
-                    <td class="border border-black p-1 text-center font-bold">${total100}</td>
-                    <td class="border border-black p-1 text-center">${subPos}</td>
-                    <td class="border border-black p-1 text-center">${grade}</td>
-                    <td class="border border-black p-1 pl-2">Satisfactory</td>
-                </tr>
-            `;
-        }).join('');
-
-        const studentIdx = studentsData.findIndex(item => item.id === s.id);
-
-        return `
-            <div class="report-card-page bg-white p-6 md:p-8 pb-10 rounded-xl shadow-lg border-2 border-slate-300 max-w-3xl mx-auto space-y-4 text-slate-900 font-sans">
-                <div class="flex flex-wrap justify-between items-start gap-2 border-b-2 border-black pb-3">
-                    <div class="text-center flex-1 space-y-1">
-                        <h2 class="font-black text-xl tracking-wide">${schoolProfile.name.toUpperCase()}</h2>
-                        <p class="text-xs font-bold text-slate-700">P. O. BOX 18 16, SHAMA</p>
-                        <p class="text-xs font-bold text-slate-700">ASSORKO - ESSAMAN</p>
-                        <h3 class="font-extrabold text-sm tracking-widest pt-1 uppercase underline">END OF TERM REPORT CARD (${histYear})</h3>
-                    </div>
-                    ${positionActionButtonHtml}
-                </div>
-                <div class="text-xs space-y-1.5 font-bold">
-                    <div class="flex border-b border-black pb-1">
-                        <span class="w-32">NAME OF PUPIL:</span>
-                        <span class="flex-1 underline uppercase">${s.name}</span>
-                    </div>
-                    <div class="flex flex-wrap justify-between border-b border-black pb-1 gap-2">
-                        <div class="flex flex-1"><span class="w-16">CLASS:</span><span class="underline uppercase">${s.class}</span></div>
-                        <div class="flex flex-1"><span class="w-28">NO. ON ROLL:</span><span class="underline">${filtered.length}</span></div>
-                    </div>
-                    <div class="flex flex-wrap justify-between border-b border-black pb-1 gap-2">
-                        <div class="flex flex-1"><span class="w-16">YEAR:</span><span class="underline text-blue-900">${histYear}</span></div>
-                        <div class="flex flex-1"><span class="w-28">TERM:</span><span class="underline uppercase">${histTerm}</span></div>
-                    </div>
-                    <div class="flex flex-wrap justify-between border-b border-black pb-1 gap-2">
-                        <div class="flex flex-1"><span class="w-32">POSITION IN CLASS:</span><span class="underline text-blue-950 font-black">${overallPosDisplay}</span></div>
-                        <div class="flex flex-1"><span class="w-28">ALL SUBJECTS TOTAL:</span><span class="underline text-blue-900 font-black">${studentGrandTotal}</span></div>
-                    </div>
-                    <div class="flex flex-wrap justify-between border-b border-black pb-1 gap-2">
-                        <div class="flex flex-1"><span class="w-32">RE-OPENING DATE:</span><span class="underline"><input type="text" value="${s.reopeningDate}" onchange="updateStudentProp(${studentIdx}, 'reopeningDate', this.value)" class="border-none w-32 bg-transparent text-xs font-bold"></span></div>
-                    </div>
-                </div>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-xs border-collapse border border-black mt-2">
-                        <thead>
-                            <tr class="bg-slate-100 text-center font-bold">
-                                <th class="border border-black p-1.5 w-40 text-left pl-2">SUBJECT</th>
-                                <th class="border border-black p-1.5">CLASS SCORE 50%</th>
-                                <th class="border border-black p-1.5">EXAMS SCORE 50%</th>
-                                <th class="border border-black p-1.5">TOTAL SCORE 100%</th>
-                                <th class="border border-black p-1.5">POSITION</th>
-                                <th class="border border-black p-1.5">GRADE</th>
-                                <th class="border border-black p-1.5">REMARKS</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            ${subjectsHtml}
-                        </tbody>
-                    </table>
-                </div>
-                <div class="text-xs space-y-2 pt-1 font-semibold">
-                    <div class="flex flex-wrap items-center border-b border-black pb-1 gap-2">
-                        <span>ATTENDANCE MADE:</span>
-                        <span class="font-bold text-blue-900 underline">${s.attendanceMade || 65}</span>
-                        <span>OUT OF TOTAL OF:</span>
-                        <span class="font-bold text-blue-900 underline">${s.attendanceTotal || 70}</span>
-                        <span>PROMOTED TO:</span>
-                        <input type="text" value="${s.promotedTo}" onchange="updateStudentProp(${studentIdx}, 'promotedTo', this.value)" class="flex-1 min-w-[120px] border-b border-black bg-transparent">
-                    </div>
-                    <div class="flex flex-wrap items-center border-b border-black pb-1 gap-2">
-                        <span class="w-24">CONDUCT:</span>
-                        <input type="text" value="${s.conduct}" onchange="updateStudentProp(${studentIdx}, 'conduct', this.value)" class="flex-1 min-w-[140px] border-b border-black bg-transparent">
-                    </div>
-                    <div class="flex flex-wrap items-center border-b border-black pb-1 gap-2">
-                        <span class="w-24">INTEREST:</span>
-                        <input type="text" value="${s.interest}" onchange="updateStudentProp(${studentIdx}, 'interest', this.value)" class="flex-1 min-w-[140px] border-b border-black bg-transparent">
-                    </div>
-                    <div class="flex flex-wrap items-center border-b border-black pb-1 gap-2">
-                        <span class="w-48">CLASS TEACHER'S REMARKS:</span>
-                        <input type="text" value="${s.teacherRemarks}" onchange="updateStudentProp(${studentIdx}, 'teacherRemarks', this.value)" class="flex-1 min-w-[160px] border-b border-black bg-transparent">
-                    </div>
-                    <div class="flex flex-wrap items-center border-b border-black pb-1 gap-2">
-                        <span class="w-48">HEAD TEACHER'S REMARKS:</span>
-                        <input type="text" value="${s.headRemarks}" onchange="updateStudentProp(${studentIdx}, 'headRemarks', this.value)" class="flex-1 min-w-[160px] border-b border-black bg-transparent">
-                    </div>
-                </div>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-xs border-collapse border border-black mt-3">
-                        <thead>
-                            <tr class="bg-blue-50 font-bold">
-                                <th class="border border-black p-1.5 text-left pl-2">PROFESSIONAL BILLING ACCOUNT LEDGER</th>
-                                <th class="border border-black p-1.5 text-right pr-3">AMOUNT (GH₵)</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td class="border border-black p-1.5 pl-2 font-bold text-red-700">ARREARS (OLD UNPAID BALANCE):</td>
-                                <td class="border border-black p-1.5 text-right pr-3 font-semibold text-red-700">${arrears.toFixed(2)}</td>
-                            </tr>
-                            <tr>
-                                <td class="border border-black p-1.5 pl-2 font-bold">TUITION FEE FOR NEXT TERM:</td>
-                                <td class="border border-black p-1.5 text-right pr-3 font-semibold">${tuition.toFixed(2)}</td>
-                            </tr>
-                            <tr>
-                                <td class="border border-bla
                 return \`
-                    <div class="assessment-print-page bg-white p-8 rounded-xl shadow-lg border-2 border-slate-300 max-w-4xl mx-auto space-y-4 text-slate-900 font-sans">
-                        <div class="flex flex-wrap justify-between items-start gap-2 border-b-2 border-black pb-3">
+                    <div class="assessment-print-page bg-white p-6 md:p-8 rounded-xl shadow-lg border-2 border-slate-300 max-w-4xl mx-auto space-y-4 text-slate-900 font-sans">
+                        <div class="flex flex-wrap justify-between items-center gap-2 border-b-2 border-black pb-3">
                             <div class="text-center flex-1 space-y-1">
                                 <h2 class="font-black text-xl tracking-wide">\${schoolProfile.name.toUpperCase()}</h2>
                                 <p class="text-xs font-bold text-slate-700">SCHOOL BASED ASSESSMENT AT BASIC EDUCATIONAL LEVEL</p>
@@ -2698,7 +2313,7 @@ function renderHistoryView() {
                             </div>
                             \${positionActionButtonHtml}
                         </div>
-                        <div class="text-xs space-y-1 font-bold flex justify-between">
+                        <div class="text-xs space-y-1 font-bold flex flex-wrap justify-between gap-2">
                             <div>
                                 <p>CLASS: <span class="underline uppercase">\${histClass}</span></p>
                                 <p>TERM: <span class="underline uppercase">\${histTerm}</span></p>
@@ -2712,33 +2327,35 @@ function renderHistoryView() {
                                 <p>NAME OF TEACHER: <span class="underline uppercase">\${registeredTeacherName}</span></p>
                             </div>
                         </div>
-                        <table class="w-full text-xs border-collapse border border-black mt-2">
-                            <thead>
-                                <tr class="bg-slate-100 text-center font-bold text-[10px]">
-                                    <th class="border border-black p-1.5 w-10">NO.</th>
-                                    <th class="border border-black p-1.5 text-left pl-2">NAME</th>
-                                    <th class="border border-black p-1.5">IND. TEST 1 (30)</th>
-                                    <th class="border border-black p-1.5">GROUP TEST (20)</th>
-                                    <th class="border border-black p-1.5">IND. TEST 2 (30)</th>
-                                    <th class="border border-black p-1.5">PROJECT / HW (20)</th>
-                                    <th class="border border-black p-1.5">TOTAL SBA (100)</th>
-                                    <th class="border border-black p-1.5">50%</th>
-                                    <th class="border border-black p-1.5">EXAMS (100)</th>
-                                    <th class="border border-black p-1.5">50%</th>
-                                    <th class="border border-black p-1.5">OVERALL TOTAL</th>
-                                    <th class="border border-black p-1.5">POS.</th>
-                                    <th class="border border-black p-1.5">GRADE</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                \${rowsHtml}
-                            </tbody>
-                        </table>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-xs border-collapse border border-black mt-2">
+                                <thead>
+                                    <tr class="bg-slate-100 text-center font-bold text-[10px]">
+                                        <th class="border border-black p-1.5 w-10">NO.</th>
+                                        <th class="border border-black p-1.5 text-left pl-2">NAME</th>
+                                        <th class="border border-black p-1.5">IND. TEST 1 (30)</th>
+                                        <th class="border border-black p-1.5">GROUP TEST (20)</th>
+                                        <th class="border border-black p-1.5">IND. TEST 2 (30)</th>
+                                        <th class="border border-black p-1.5">PROJECT / HW (20)</th>
+                                        <th class="border border-black p-1.5">TOTAL SBA (100)</th>
+                                        <th class="border border-black p-1.5">50%</th>
+                                        <th class="border border-black p-1.5">EXAMS (100)</th>
+                                        <th class="border border-black p-1.5">50%</th>
+                                        <th class="border border-black p-1.5">OVERALL TOTAL</th>
+                                        <th class="border border-black p-1.5">POS.</th>
+                                        <th class="border border-black p-1.5">GRADE</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    \${rowsHtml}
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 \`;
             }).join('');
 
-            let individualReportCardsHtml = filtered.map((s) => {
+            const individualReportCardsHtml = filtered.map((s) => {
                 const arrears = parseFloat(s.arrearsFee) || 0;
                 const tuition = parseFloat(s.tuitionFee) || 250;
                 const printing = parseFloat(s.printingFee) || 25;
@@ -2754,22 +2371,18 @@ function renderHistoryView() {
                 const studentGrandTotal =
                     savedSnapshot?.grandTotals?.[s.id] ??
                     liveGrandTotalMap[s.id] ??
-                    computeStudentGrandTotal(s, histYear, histTerm, subjectsToShow);
+                    getReportCardGrandTotal(s, histYear, histTerm, subjectsToShow);
 
-                let subjectsHtml = subjectsToShow.map(subName => {
-                    const sub = (s.subjectsData[histYear] && s.subjectsData[histYear][histTerm] && s.subjectsData[histYear][histTerm][subName]) ? s.subjectsData[histYear][histTerm][subName] : { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
-                    const totalSba = (sub.indTest1 || 0) + (sub.groupTest || 0) + (sub.indTest2 || 0) + (sub.homework || 0);
-                    const sba50 = Number((totalSba * 0.5).toFixed(1));
-                    const exam50 = Number(((sub.exam || 0) * 0.5).toFixed(1));
-                    const total100 = Number((sba50 + exam50).toFixed(1));
-                    const grade = computeGrade(total100);
+                const subjectsHtml = subjectsToShow.map(subName => {
+                    const { classScore50, examsScore50, totalScore100 } = getReportCardSubjectBreakdown(s, histYear, histTerm, subName);
+                    const grade = computeGrade(totalScore100);
                     const subPos = savedSnapshot?.subjectPositions?.[subName]?.[s.id] || liveSubjectPosMap[subName]?.[s.id] || '-';
                     return \`
                         <tr>
                             <td class="border border-black p-1 pl-2 font-medium">\${subName}</td>
-                            <td class="border border-black p-1 text-center">\${sba50}</td>
-                            <td class="border border-black p-1 text-center">\${sub.exam || 0}</td>
-                            <td class="border border-black p-1 text-center font-bold">\${total100}</td>
+                            <td class="border border-black p-1 text-center font-semibold">\${classScore50}</td>
+                            <td class="border border-black p-1 text-center font-semibold">\${examsScore50}</td>
+                            <td class="border border-black p-1 text-center font-black bg-amber-50">\${totalScore100}</td>
                             <td class="border border-black p-1 text-center">\${subPos}</td>
                             <td class="border border-black p-1 text-center">\${grade}</td>
                             <td class="border border-black p-1 pl-2">Satisfactory</td>
@@ -2777,9 +2390,11 @@ function renderHistoryView() {
                     \`;
                 }).join('');
 
+                const studentIdx = studentsData.findIndex(item => item.id === s.id);
+
                 return \`
-                    <div class="report-card-page bg-white p-8 rounded-xl shadow-lg border-2 border-slate-300 max-w-3xl mx-auto space-y-4 text-slate-900 font-sans">
-                        <div class="flex flex-wrap justify-between items-start gap-2 border-b-2 border-black pb-3">
+                    <div class="report-card-page bg-white p-6 md:p-8 pb-12 rounded-xl shadow-lg border-2 border-slate-300 max-w-3xl mx-auto space-y-4 text-slate-900 font-sans">
+                        <div class="flex flex-wrap justify-between items-center gap-2 border-b-2 border-black pb-3">
                             <div class="text-center flex-1 space-y-1">
                                 <h2 class="font-black text-xl tracking-wide">\${schoolProfile.name.toUpperCase()}</h2>
                                 <p class="text-xs font-bold text-slate-700">P. O. BOX 18 16, SHAMA</p>
@@ -2793,100 +2408,102 @@ function renderHistoryView() {
                                 <span class="w-32">NAME OF PUPIL:</span>
                                 <span class="flex-1 underline uppercase">\${s.name}</span>
                             </div>
-                            <div class="flex justify-between border-b border-black pb-1">
+                            <div class="flex flex-wrap justify-between border-b border-black pb-1 gap-2">
                                 <div class="flex flex-1"><span class="w-16">CLASS:</span><span class="underline uppercase">\${s.class}</span></div>
                                 <div class="flex flex-1"><span class="w-28">NO. ON ROLL:</span><span class="underline">\${filtered.length}</span></div>
                             </div>
-                            <div class="flex justify-between border-b border-black pb-1">
+                            <div class="flex flex-wrap justify-between border-b border-black pb-1 gap-2">
                                 <div class="flex flex-1"><span class="w-16">YEAR:</span><span class="underline text-blue-900">\${histYear}</span></div>
                                 <div class="flex flex-1"><span class="w-28">TERM:</span><span class="underline uppercase">\${histTerm}</span></div>
                             </div>
-                            <div class="flex justify-between border-b border-black pb-1">
+                            <div class="flex flex-wrap justify-between border-b border-black pb-1 gap-2">
                                 <div class="flex flex-1"><span class="w-32">POSITION IN CLASS:</span><span class="underline text-blue-950 font-black">\${overallPosDisplay}</span></div>
                                 <div class="flex flex-1"><span class="w-28">ALL SUBJECTS TOTAL:</span><span class="underline text-blue-900 font-black">\${studentGrandTotal}</span></div>
                             </div>
-                            <div class="flex justify-between border-b border-black pb-1">
-                                <div class="flex flex-1"><span class="w-32">RE-OPENING DATE:</span><span class="underline"><input type="text" value="\${s.reopeningDate}" onchange="updateStudentProp(\${studentsData.findIndex(item => item.id === s.id)}, 'reopeningDate', this.value)" class="border-none w-32 bg-transparent text-xs font-bold"></span></div>
+                            <div class="flex flex-wrap justify-between border-b border-black pb-1 gap-2">
+                                <div class="flex flex-1"><span class="w-32">RE-OPENING DATE:</span><span class="underline"><input type="text" value="\${s.reopeningDate}" onchange="updateStudentProp(\${studentIdx}, 'reopeningDate', this.value)" class="border-none w-32 bg-transparent text-xs font-bold"></span></div>
                             </div>
                         </div>
                         <div class="overflow-x-auto">
-                        <table class="w-full text-xs border-collapse border border-black mt-2">
-                            <thead>
-                                <tr class="bg-slate-100 text-center font-bold">
-                                    <th class="border border-black p-1.5 w-40 text-left pl-2">SUBJECT</th>
-                                    <th class="border border-black p-1.5">CLASS SCORE 50%</th>
-                                    <th class="border border-black p-1.5">EXAMS SCORE 50%</th>
-                                    <th class="border border-black p-1.5">TOTAL SCORE 100%</th>
-                                    <th class="border border-black p-1.5">POSITION</th>
-                                    <th class="border border-black p-1.5">GRADE</th>
-                                    <th class="border border-black p-1.5">REMARKS</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                \${subjectsHtml}
-                            </tbody>
-                        </table>
+                            <table class="w-full text-xs border-collapse border border-black mt-2">
+                                <thead>
+                                    <tr class="bg-slate-100 text-center font-bold">
+                                        <th class="border border-black p-1.5 w-40 text-left pl-2">SUBJECT</th>
+                                        <th class="border border-black p-1.5">CLASS SCORE 50%</th>
+                                        <th class="border border-black p-1.5">EXAMS SCORE 50%</th>
+                                        <th class="border border-black p-1.5">TOTAL SCORE 100%</th>
+                                        <th class="border border-black p-1.5">POSITION</th>
+                                        <th class="border border-black p-1.5">GRADE</th>
+                                        <th class="border border-black p-1.5">REMARKS</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    \${subjectsHtml}
+                                </tbody>
+                            </table>
                         </div>
-                        <div class="text-xs space-y-1.5 pt-1 font-semibold">
-                            <div class="flex border-b border-black pb-1">
-                                <span class="w-36">ATTENDANCE MADE:</span>
+                        <div class="text-xs space-y-2 pt-1 font-semibold">
+                            <div class="flex flex-wrap items-center border-b border-black pb-1 gap-2">
+                                <span>ATTENDANCE MADE:</span>
                                 <span class="font-bold text-blue-900 underline">\${s.attendanceMade || 65}</span>
-                                <span class="mx-4">OUT OF TOTAL OF:</span>
+                                <span>OUT OF TOTAL OF:</span>
                                 <span class="font-bold text-blue-900 underline">\${s.attendanceTotal || 70}</span>
-                                <span class="mx-4">PROMOTED TO:</span>
-                                <input type="text" value="\${s.promotedTo}" onchange="updateStudentProp(\${studentsData.findIndex(item => item.id === s.id)}, 'promotedTo', this.value)" class="flex-1 border-b border-black bg-transparent">
+                                <span>PROMOTED TO:</span>
+                                <input type="text" value="\${s.promotedTo}" onchange="updateStudentProp(\${studentIdx}, 'promotedTo', this.value)" class="flex-1 min-w-[120px] border-b border-black bg-transparent">
                             </div>
-                            <div class="flex border-b border-black pb-1">
+                            <div class="flex flex-wrap items-center border-b border-black pb-1 gap-2">
                                 <span class="w-24">CONDUCT:</span>
-                                <input type="text" value="\${s.conduct}" onchange="updateStudentProp(\${studentsData.findIndex(item => item.id === s.id)}, 'conduct', this.value)" class="flex-1 border-b border-black bg-transparent">
+                                <input type="text" value="\${s.conduct}" onchange="updateStudentProp(\${studentIdx}, 'conduct', this.value)" class="flex-1 min-w-[140px] border-b border-black bg-transparent">
                             </div>
-                            <div class="flex border-b border-black pb-1">
+                            <div class="flex flex-wrap items-center border-b border-black pb-1 gap-2">
                                 <span class="w-24">INTEREST:</span>
-                                <input type="text" value="\${s.interest}" onchange="updateStudentProp(\${studentsData.findIndex(item => item.id === s.id)}, 'interest', this.value)" class="flex-1 border-b border-black bg-transparent">
+                                <input type="text" value="\${s.interest}" onchange="updateStudentProp(\${studentIdx}, 'interest', this.value)" class="flex-1 min-w-[140px] border-b border-black bg-transparent">
                             </div>
-                            <div class="flex border-b border-black pb-1">
+                            <div class="flex flex-wrap items-center border-b border-black pb-1 gap-2">
                                 <span class="w-48">CLASS TEACHER'S REMARKS:</span>
-                                <input type="text" value="\${s.teacherRemarks}" onchange="updateStudentProp(\${studentsData.findIndex(item => item.id === s.id)}, 'teacherRemarks', this.value)" class="flex-1 border-b border-black bg-transparent">
+                                <input type="text" value="\${s.teacherRemarks}" onchange="updateStudentProp(\${studentIdx}, 'teacherRemarks', this.value)" class="flex-1 min-w-[160px] border-b border-black bg-transparent">
                             </div>
-                            <div class="flex border-b border-black pb-1">
+                            <div class="flex flex-wrap items-center border-b border-black pb-1 gap-2">
                                 <span class="w-48">HEAD TEACHER'S REMARKS:</span>
-                                <input type="text" value="\${s.headRemarks}" onchange="updateStudentProp(\${studentsData.findIndex(item => item.id === s.id)}, 'headRemarks', this.value)" class="flex-1 border-b border-black bg-transparent">
+                                <input type="text" value="\${s.headRemarks}" onchange="updateStudentProp(\${studentIdx}, 'headRemarks', this.value)" class="flex-1 min-w-[160px] border-b border-black bg-transparent">
                             </div>
                         </div>
-                        <table class="w-full text-xs border-collapse border border-black mt-3">
-                            <thead>
-                                <tr class="bg-blue-50 font-bold">
-                                    <th class="border border-black p-1.5 text-left pl-2">PROFESSIONAL BILLING ACCOUNT LEDGER</th>
-                                    <th class="border border-black p-1.5 text-right pr-3">AMOUNT (GH₵)</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td class="border border-black p-1.5 pl-2 font-bold text-red-700">ARREARS (OLD UNPAID BALANCE):</td>
-                                    <td class="border border-black p-1.5 text-right pr-3 font-semibold text-red-700">\${arrears.toFixed(2)}</td>
-                                </tr>
-                                <tr>
-                                    <td class="border border-black p-1.5 pl-2 font-bold">TUITION FEE FOR NEXT TERM:</td>
-                                    <td class="border border-black p-1.5 text-right pr-3 font-semibold">\${tuition.toFixed(2)}</td>
-                                </tr>
-                                <tr>
-                                    <td class="border border-black p-1.5 pl-2 font-bold">PRINTING FEE FOR NEXT TERM:</td>
-                                    <td class="border border-black p-1.5 text-right pr-3 font-semibold">\${printing.toFixed(2)}</td>
-                                </tr>
-                                <tr>
-                                    <td class="border border-black p-1.5 pl-2 font-bold">P.T.A. DUES FOR NEXT TERM:</td>
-                                    <td class="border border-black p-1.5 text-right pr-3 font-semibold">\${pta.toFixed(2)}</td>
-                                </tr>
-                                <tr>
-                                    <td class="border border-black p-1.5 pl-2 font-bold">OTHER FEES FOR NEXT TERM:</td>
-                                    <td class="border border-black p-1.5 text-right pr-3 font-semibold">\${other.toFixed(2)}</td>
-                                </tr>
-                                <tr class="bg-slate-100 font-black">
-                                    <td class="border border-black p-1.5 pl-2 uppercase">TOTAL BILL BALANCE DUE:</td>
-                                    <td class="border border-black p-1.5 text-right pr-3 text-blue-900">GH₵ \${totalFee.toFixed(2)}</td>
-                                </tr>
-                            </tbody>
-                        </table>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-xs border-collapse border border-black mt-3">
+                                <thead>
+                                    <tr class="bg-blue-50 font-bold">
+                                        <th class="border border-black p-1.5 text-left pl-2">PROFESSIONAL BILLING ACCOUNT LEDGER</th>
+                                        <th class="border border-black p-1.5 text-right pr-3">AMOUNT (GH₵)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td class="border border-black p-1.5 pl-2 font-bold text-red-700">ARREARS (OLD UNPAID BALANCE):</td>
+                                        <td class="border border-black p-1.5 text-right pr-3 font-semibold text-red-700">\${arrears.toFixed(2)}</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="border border-black p-1.5 pl-2 font-bold">TUITION FEE FOR NEXT TERM:</td>
+                                        <td class="border border-black p-1.5 text-right pr-3 font-semibold">\${tuition.toFixed(2)}</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="border border-black p-1.5 pl-2 font-bold">PRINTING FEE FOR NEXT TERM:</td>
+                                        <td class="border border-black p-1.5 text-right pr-3 font-semibold">\${printing.toFixed(2)}</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="border border-black p-1.5 pl-2 font-bold">P.T.A. DUES FOR NEXT TERM:</td>
+                                        <td class="border border-black p-1.5 text-right pr-3 font-semibold">\${pta.toFixed(2)}</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="border border-black p-1.5 pl-2 font-bold">OTHER FEES FOR NEXT TERM:</td>
+                                        <td class="border border-black p-1.5 text-right pr-3 font-semibold">\${other.toFixed(2)}</td>
+                                    </tr>
+                                    <tr class="bg-slate-100 font-black">
+                                        <td class="border border-black p-1.5 pl-2 uppercase">TOTAL BILL BALANCE DUE:</td>
+                                        <td class="border border-black p-1.5 text-right pr-3 text-blue-900">GH₵ \${totalFee.toFixed(2)}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
                         <div class="flex justify-end space-x-3 no-print pt-2">
                             <button onclick="window.print()" class="px-4 py-2 bg-blue-900 text-white text-xs font-semibold rounded-lg">Print Report Card & Bill 🖨️</button>
                         </div>
@@ -2894,13 +2511,11 @@ function renderHistoryView() {
                 \`;
             }).join('');
 
-            container.innerHTML = \`<div class="mb-8"><h3 class="font-bold text-lg text-blue-950 mb-3 border-b pb-2">📋 Master Class Assessment Sheets (\${histClass} - \${histYear} \${histTerm})</h3>\${masterAssessmentSheetsHtml}</div><div><h3 class="font-bold text-lg text-blue-950 mb-3 border-b pb-2">🎓 Individual Report Cards & Billing Accounts</h3>\${individualReportCardsHtml}</div>\`;
+            container.innerHTML = \`<div class="mb-8 space-y-6"><h3 class="font-bold text-lg text-blue-950 mb-3 border-b pb-2">📋 Master Class Assessment Sheets (\${histClass} - \${histYear} \${histTerm})</h3>\${masterAssessmentSheetsHtml}</div><div class="space-y-6 pb-12"><h3 class="font-bold text-lg text-blue-950 mb-3 border-b pb-2">🎓 Individual Report Cards & Billing Accounts</h3>\${individualReportCardsHtml}</div>\`;
         }
 
         function updateStudentProp(index, field, val) {
-            if (index >= 0 && studentsData[index]) {
-                studentsData[index][field] = val;
-            }
+            if (index >= 0 && studentsData[index]) studentsData[index][field] = val;
         }
 
         function renderFeesTable() {
@@ -2930,9 +2545,7 @@ function renderHistoryView() {
                         <td class="p-3"><input type="number" value="\${s.ptaFee}" onchange="updateFeeProp(\${globalIdx}, 'ptaFee', this.value)" class="w-16 p-1 border rounded"></td>
                         <td class="p-3"><input type="number" value="\${s.otherFee}" onchange="updateFeeProp(\${globalIdx}, 'otherFee', this.value)" class="w-16 p-1 border rounded"></td>
                         <td class="p-3 font-black text-blue-900 bg-blue-50">₵ \${total.toFixed(2)}</td>
-                        <td class="p-3 no-print">
-                            <button onclick="viewReceipt(\${globalIdx})" class="px-2 py-1 bg-blue-900 text-white text-xs rounded font-semibold">Receipt</button>
-                        </td>
+                        <td class="p-3 no-print"><button onclick="viewReceipt(\${globalIdx})" class="px-2 py-1 bg-blue-900 text-white text-xs rounded font-semibold">Receipt</button></td>
                     </tr>
                 \`;
             }).join('');
@@ -3101,10 +2714,7 @@ function renderHistoryView() {
                 alert('Please provide announcement text or a photo.');
                 return;
             }
-            
-            if(text) {
-                globalAnnouncementText = text;
-            }
+            if(text) globalAnnouncementText = text;
             
             if(photoInput && photoInput.files && photoInput.files[0]) {
                 const reader = new FileReader();
