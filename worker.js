@@ -1556,9 +1556,7 @@ export default {
             }
         }
 
-        function renderAdminsList() {
-            // Safe fallback if admin list container is not present on this build
-        }
+        function renderAdminsList() {}
 
         function renderClassesList() {
             const container = document.getElementById('classes-list-container');
@@ -2056,49 +2054,10 @@ export default {
             const tbody = document.getElementById('grading-table-body');
             if(!tbody) return;
             if(filteredStudents.length === 0) {
-                        const subjectsToShow = (currentUser && currentUser.role === 'teacher' && currentUser.teacherSubjects && currentUser.teacherSubjects.length > 0)
-                ? currentUser.teacherSubjects
-                : standardSubjects;
-
-            // Compute overall totals and positions for all students in this class
-            const studentTotals = filtered.map(s => {
-                let grandTotal = 0;
-                subjectsToShow.forEach(subject => {
-                    const sub = (s.subjectsData && s.subjectsData[histYear] && s.subjectsData[histYear][histTerm] && s.subjectsData[histYear][histTerm][subject])
-                        ? s.subjectsData[histYear][histTerm][subject]
-                        : { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
-                    const totalSba = (sub.indTest1 || 0) + (sub.groupTest || 0) + (sub.indTest2 || 0) + (sub.homework || 0);
-                    const sba50 = totalSba * 0.5;
-                    const exam50 = (sub.exam || 0) * 0.5;
-                    grandTotal += sba50 + exam50;
-                });
-                return { id: s.id, total: grandTotal };
-            });
-            const sortedTotals = [...studentTotals].sort((a, b) => b.total - a.total);
-            const overallPositionMap = {};
-            sortedTotals.forEach((item, idx) => { overallPositionMap[item.id] = getOrdinal(idx + 1); });
-
-            // Compute per-subject positions
-            const subjectPositionMaps = {};
-            subjectsToShow.forEach(subject => {
-                const subjectScores = filtered.map(s => {
-                    const sub = (s.subjectsData && s.subjectsData[histYear] && s.subjectsData[histYear][histTerm] && s.subjectsData[histYear][histTerm][subject])
-                        ? s.subjectsData[histYear][histTerm][subject]
-                        : { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
-                    const totalSba = (sub.indTest1 || 0) + (sub.groupTest || 0) + (sub.indTest2 || 0) + (sub.homework || 0);
-                    const sba50 = totalSba * 0.5;
-                    const exam50 = (sub.exam || 0) * 0.5;
-                    return { id: s.id, total: sba50 + exam50 };
-                });
-                const sorted = [...subjectScores].sort((a, b) => b.total - a.total);
-                const map = {};
-                sorted.forEach((item, idx) => { map[item.id] = getOrdinal(idx + 1); });
-                subjectPositionMaps[subject] = map;
-            });
-            
                 tbody.innerHTML = \`<tr><td colspan="12" class="p-6 text-center text-slate-400 italic">No students registered in \${selectedClass || 'this class'} yet.</td></tr>\`;
                 return;
             }
+            recomputeClassPositions(selectedClass, year, term, subject);
             tbody.innerHTML = filteredStudents.map((s, idx) => {
                 const globalIdx = studentsData.findIndex(item => item.id === s.id);
                 if(!s.subjectsData) s.subjectsData = {};
@@ -2265,21 +2224,45 @@ export default {
                 return;
             }
 
+            const subjectsToShow = (currentUser && currentUser.role === 'teacher' && currentUser.teacherSubjects && currentUser.teacherSubjects.length > 0)
+                ? currentUser.teacherSubjects
+                : standardSubjects;
+
             recomputeClassPositions(histClass, histYear, histTerm);
+
+            // Compute overall totals and competition positions across the class
+            const overallPositionMap = {};
+            const rankedOverall = assignCompetitionRanks(filtered, st => {
+                let grandTotal = 0;
+                subjectsToShow.forEach(subName => {
+                    const sd = st.subjectsData?.[histYear]?.[histTerm]?.[subName];
+                    grandTotal += computeStudentSubjectTotal(sd);
+                });
+                return Number(grandTotal.toFixed(1));
+            });
+            rankedOverall.forEach(entry => {
+                overallPositionMap[entry.item.id] = entry.rankLabel;
+            });
 
             // Compute per-subject rankings across the class for individual report cards
             const subjectRankMaps = {};
-            standardSubjects.forEach(subName => {
+            const subjectPositionMaps = {};
+            subjectsToShow.forEach(subName => {
                 const rankedSub = assignCompetitionRanks(filtered, st => {
                     const sd = st.subjectsData?.[histYear]?.[histTerm]?.[subName];
                     return computeStudentSubjectTotal(sd);
                 });
                 const map = new Map();
-                rankedSub.forEach(entry => map.set(entry.item.id, entry.rankLabel));
+                const posObj = {};
+                rankedSub.forEach(entry => {
+                    map.set(entry.item.id, entry.rankLabel);
+                    posObj[entry.item.id] = entry.rankLabel;
+                });
                 subjectRankMaps[subName] = map;
+                subjectPositionMaps[subName] = posObj;
             });
 
-            let masterAssessmentSheetsHtml = standardSubjects.map(subject => {
+            let masterAssessmentSheetsHtml = subjectsToShow.map(subject => {
                 let rowsHtml = filtered.map((s, idx) => {
                     const sub = (s.subjectsData[histYear] && s.subjectsData[histYear][histTerm] && s.subjectsData[histYear][histTerm][subject]) ? s.subjectsData[histYear][histTerm][subject] : { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
                     const totalSba = (sub.indTest1 || 0) + (sub.groupTest || 0) + (sub.indTest2 || 0) + (sub.homework || 0);
@@ -2358,14 +2341,14 @@ export default {
                 const other = parseFloat(s.otherFee) || 20;
                 const totalFee = arrears + tuition + printing + pta + other;
 
-                let subjectsHtml = standardSubjects.map(subName => {
+                let subjectsHtml = subjectsToShow.map(subName => {
                     const sub = (s.subjectsData[histYear] && s.subjectsData[histYear][histTerm] && s.subjectsData[histYear][histTerm][subName]) ? s.subjectsData[histYear][histTerm][subName] : { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
                     const totalSba = (sub.indTest1 || 0) + (sub.groupTest || 0) + (sub.indTest2 || 0) + (sub.homework || 0);
-                    const sba50 = totalSba * 0.5;
-                    const exam50 = (sub.exam || 0) * 0.5;
-                    const total100 = sba50 + exam50;
+                    const sba50 = Number((totalSba * 0.5).toFixed(1));
+                    const exam50 = Number(((sub.exam || 0) * 0.5).toFixed(1));
+                    const total100 = Number((sba50 + exam50).toFixed(1));
                     const grade = computeGrade(total100);
-                    const subPos = subjectRankMaps[subName]?.get(s.id) || s.position || '1st';
+                    const subPos = subjectPositionMaps[subName]?.[s.id] || subjectRankMaps[subName]?.get(s.id) || '-';
                     return \`
                         <tr>
                             <td class="border border-black p-1 pl-2 font-medium">\${subName}</td>
@@ -2401,10 +2384,11 @@ export default {
                                 <div class="flex flex-1"><span class="w-28">TERM:</span><span class="underline uppercase">\${histTerm}</span></div>
                             </div>
                             <div class="flex justify-between border-b border-black pb-1">
-                                <div class="flex flex-1"><span class="w-32">POSITION IN CLASS:</span><span class="underline">\${s.position || '1st'}</span></div>
+                                <div class="flex flex-1"><span class="w-32">POSITION IN CLASS:</span><span class="underline">\${overallPositionMap[s.id] || s.position || '1st'} out of \${filtered.length}</span></div>
                                 <div class="flex flex-1"><span class="w-32">RE-OPENING DATE:</span><span class="underline"><input type="text" value="\${s.reopeningDate}" onchange="updateStudentProp(\${studentsData.findIndex(item => item.id === s.id)}, 'reopeningDate', this.value)" class="border-none w-32 bg-transparent text-xs font-bold"></span></div>
                             </div>
                         </div>
+                        <div class="overflow-x-auto">
                         <table class="w-full text-xs border-collapse border border-black mt-2">
                             <thead>
                                 <tr class="bg-slate-100 text-center font-bold">
@@ -2421,6 +2405,7 @@ export default {
                                 \${subjectsHtml}
                             </tbody>
                         </table>
+                        </div>
                         <div class="text-xs space-y-1.5 pt-1 font-semibold">
                             <div class="flex border-b border-black pb-1">
                                 <span class="w-36">ATTENDANCE MADE:</span>
@@ -2492,7 +2477,9 @@ export default {
         }
 
         function updateStudentProp(index, field, val) {
-            studentsData[index][field] = val;
+            if (index >= 0 && studentsData[index]) {
+                studentsData[index][field] = val;
+            }
         }
 
         function renderFeesTable() {
@@ -2739,6 +2726,12 @@ export default {
             document.getElementById('dashboard-motto-display').innerText = \`\${schoolProfile.name}, \${schoolProfile.location} — \${schoolProfile.motto}.\`;
             alert('School profile and branding updated successfully!');
         }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            if (typeof renderExamEditor === 'function') renderExamEditor();
+            if (typeof renderExamHistoryDropdowns === 'function') renderExamHistoryDropdowns();
+            if (typeof renderExamHistoryView === 'function') renderExamHistoryView();
+        });
     </script>
 </body>
 </html>`;
