@@ -2184,14 +2184,13 @@ export default {
             const histClass = document.getElementById('history-class-filter').value || classesData[0];
             const histTerm = document.getElementById('history-term-filter').value || 'Term 1';
             const container = document.getElementById('history-container');
-            const registeredTeacherName = teachersList.length > 0 ? teachersList[0] : (currentUser ? currentUser.name : 'Assigned Teacher');
+                        const registeredTeacherName = teachersList.length > 0 ? teachersList[0] : (currentUser ? currentUser.name : 'Assigned Teacher');
             const filtered = studentsData.filter(s => s.class === histClass);
             
             if(filtered.length === 0) {
-                container.innerHTML = \`<p class="text-slate-500 italic p-4">No student records found for \${histClass} (\${histYear} - \${histTerm}).</p>\`;
+                container.innerHTML = `<p class="text-slate-500 italic p-4">No student records found for ${histClass} (${histYear} - ${histTerm}).</p>`;
                 return;
             }
-
             const subjectsToShow = (currentUser && currentUser.role === 'teacher' && currentUser.teacherSubjects && currentUser.teacherSubjects.length > 0)
                 ? currentUser.teacherSubjects
                 : standardSubjects;
@@ -2228,8 +2227,7 @@ export default {
                 });
                 subjectRankMaps[subName] = map;
                 subjectPositionMaps[subName] = posObj;
-            });
-
+            });                                                   
             let masterAssessmentSheetsHtml = subjectsToShow.map(subject => {
                 let rowsHtml = filtered.map((s, idx) => {
                     const sub = (s.subjectsData[histYear] && s.subjectsData[histYear][histTerm] && s.subjectsData[histYear][histTerm][subject]) ? s.subjectsData[histYear][histTerm][subject] : { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
