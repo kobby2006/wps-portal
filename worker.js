@@ -350,7 +350,14 @@ export default {
                                 <h2 class="text-xl font-bold text-slate-900">Student History & Full Class Assessment Sheets (Year Till Date Archive)</h2>
                                 <p class="text-xs text-slate-500">View official master class assessment sheets and individual end-of-term report cards archived by year and term.</p>
                             </div>
-                            <button onclick="window.print()" class="px-4 py-2 bg-slate-800 text-white text-xs font-semibold rounded-lg hover:bg-slate-700 no-print">Print All Records</button>
+                            <div class="flex flex-wrap gap-2 no-print">
+                                <button type="button" onclick="finalizeAndSaveAllPositions()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-lg shadow transition">
+                                    🏆 Calculate & Save All Positions
+                                </button>
+                                <button type="button" onclick="window.print()" class="px-4 py-2 bg-slate-800 text-white text-xs font-semibold rounded-lg hover:bg-slate-700">
+                                    Print All Records
+                                </button>
+                            </div>
                         </div>
                         <div class="flex flex-wrap gap-4 pt-2 border-t items-center">
                             <div>
@@ -836,6 +843,7 @@ export default {
         let storedGeminiKey = "";
         let examHistoryList = [];
         let examDraft = { meta: {}, groupBySection: false, questions: [] };
+        let savedPositionsStore = {}; // Key: "year|class|term" -> { overallPositions: { [studentId]: string }, grandTotals: { [studentId]: number }, subjectPositions: { [subject]: { [studentId]: string } } }
 
         let lmsResources = [
             {
@@ -864,7 +872,6 @@ export default {
             'GHANAIAN LANGUAGE'
         ];
 
-        // Stories & Articles with Comprehension Quizzes
         const storiesData = [
             {
                 title: "Kofi and the Magic Mango Tree",
@@ -898,7 +905,6 @@ export default {
             }
         ];
 
-        // Class + Subject Learning Resources
         const learningResources = [
             { className: "Basic 4", subject: "Mathematics", title: "Place Value & Expanded Form Guide", type: "Lesson Note", summary: "Break numbers into thousands, hundreds, tens, and ones using place-value charts and counting sticks." },
             { className: "Basic 4", subject: "Science", title: "Parts of a Flowering Plant", type: "Activity Sheet", summary: "Identify roots, stem, leaves, and flowers and explain how each part supports plant growth." },
@@ -917,6 +923,72 @@ export default {
         }
         function getAllowedSubjects() {
             return [];
+        }
+
+        function getPositionKey(year, className, term) {
+            return \`\${year || '2026'}|\${className || 'Basic 4'}|\${term || 'Term 1'}\`;
+        }
+
+        function loadLocalPositionsStore() {
+            try {
+                const raw = localStorage.getItem('wps_saved_positions');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed === 'object') {
+                        savedPositionsStore = parsed;
+                    }
+                }
+            } catch (e) {}
+        }
+
+        function persistLocalPositionsStore() {
+            try {
+                localStorage.setItem('wps_saved_positions', JSON.stringify(savedPositionsStore));
+            } catch (e) {}
+        }
+
+        async function syncPositionsToDatabase(year, className, term, snapshot, classStudents) {
+            const key = getPositionKey(year, className, term);
+            savedPositionsStore[key] = snapshot;
+            persistLocalPositionsStore();
+
+            // Persist to school_settings JSON/state if available
+            try {
+                await supabaseClient.from('school_settings').upsert({
+                    id: 1,
+                    portal_locked: portalLocked,
+                    announcement_text: globalAnnouncementText,
+                    announcement_img: globalAnnouncementImgUrl,
+                    gemini_api_key: storedGeminiKey,
+                    gallery_photos: galleryPhotos,
+                    classes_list: classesData,
+                    saved_positions: savedPositionsStore
+                });
+            } catch (e) {
+                console.log('school_settings position sync note:', e);
+            }
+
+            // Also update each student row in Supabase so positions stay attached to students
+            for (const s of classStudents) {
+                try {
+                    const updatePayload = {
+                        subjectsData: s.subjectsData,
+                        overallPosition: s.overallPosition,
+                        grandTotal: s.grandTotal
+                    };
+                    const { error } = await supabaseClient.from('students').update(updatePayload).eq('id', s.id);
+                    if (error) {
+                        // Fallback if snake_case columns are used in table
+                        await supabaseClient.from('students').update({
+                            subjects_data: s.subjectsData,
+                            overall_position: s.overallPosition,
+                            grand_total: s.grandTotal
+                        }).eq('id', s.id);
+                    }
+                } catch (err) {
+                    console.log('Student row position sync note:', err);
+                }
+            }
         }
 
         function loadLocalExamArchive() {
@@ -1004,7 +1076,7 @@ export default {
             renderExamHistoryView();
         }
 
-        // Speech Synthesis Controls (Listen / Pause / Resume / Stop / Speed)
+        // Speech Synthesis Controls
         function getSelectedSpeechRate() {
             const el = document.getElementById('speech-speed');
             const rate = el ? parseFloat(el.value) : 0.95;
@@ -1082,7 +1154,6 @@ export default {
             if (btn) btn.textContent = "🔊 Listen to Story";
         }
 
-        // Story Modal & Quiz Functions
         function renderStoriesList() {
             const grid = document.getElementById('stories-cards-grid');
             const filterVal = document.getElementById('story-level-filter')?.value || 'ALL';
@@ -1165,7 +1236,6 @@ export default {
             renderStoryModal();
         }
 
-        // Class + Subject Learning Resources Filter
         function renderResourceClassDropdown() {
             const select = document.getElementById('resource-class-select');
             if (!select) return;
@@ -1204,12 +1274,10 @@ export default {
             \`).join('');
         }
 
-        function renderLMSDocuments() {
-            // Hook for additional LMS document cards if rendered dynamically
-        }
+        function renderLMSDocuments() {}
 
-        // Load cloud settings instantly on startup
         window.addEventListener('DOMContentLoaded', async () => {
+            loadLocalPositionsStore();
             loadLocalExamArchive();
             await fetchCloudSettings();
             renderGalleryGrids();
@@ -1234,6 +1302,10 @@ export default {
                     }
                     if(data.classes_list && Array.isArray(data.classes_list) && data.classes_list.length > 0) {
                         classesData = data.classes_list;
+                    }
+                    if(data.saved_positions && typeof data.saved_positions === 'object') {
+                        savedPositionsStore = { ...savedPositionsStore, ...data.saved_positions };
+                        persistLocalPositionsStore();
                     }
                 }
             } catch(err) {
@@ -1272,7 +1344,8 @@ export default {
                     announcement_img: globalAnnouncementImgUrl,
                     gemini_api_key: storedGeminiKey,
                     gallery_photos: galleryPhotos,
-                    classes_list: classesData
+                    classes_list: classesData,
+                    saved_positions: savedPositionsStore
                 });
                 if(error) {
                     const { error: fallbackErr } = await supabaseClient.from('school_settings').upsert({
@@ -1403,7 +1476,9 @@ export default {
                         name: s.name || s.student_name || 'Unknown Student',
                         class: s.class || s.class_name || 'Basic 4',
                         gender: s.gender || 'Male',
-                        subjectsData: s.subjectsData || {},
+                        subjectsData: s.subjectsData || s.subjects_data || {},
+                        overallPosition: s.overallPosition || s.overall_position || '',
+                        grandTotal: s.grandTotal ?? s.grand_total ?? 0,
                         arrearsFee: s.arrearsFee ?? 0.00,
                         tuitionFee: s.tuitionFee ?? 250.00,
                         printingFee: s.printingFee ?? 25.00,
@@ -1501,6 +1576,7 @@ export default {
             }
 
             if (tabId === 'history') {
+                if (typeof fetchCloudSettings === 'function') await fetchCloudSettings();
                 if (typeof fetchStudentsFromSupabase === 'function') await fetchStudentsFromSupabase();
                 if (typeof renderHistoryClassDropdown === 'function') renderHistoryClassDropdown();
                 if (typeof renderHistoryView === 'function') renderHistoryView();
@@ -1981,13 +2057,23 @@ export default {
 
         function computeStudentSubjectTotal(sub) {
             if (!sub) return 0;
-            const totalSba100 = (parseFloat(sub.indTest1) || 0) +
+            const totalSba100 =
+                (parseFloat(sub.indTest1) || 0) +
                 (parseFloat(sub.groupTest) || 0) +
                 (parseFloat(sub.indTest2) || 0) +
                 (parseFloat(sub.homework) || 0);
             const sba50 = Number((totalSba100 * 0.5).toFixed(1));
             const exam50 = Number(((parseFloat(sub.exam) || 0) * 0.5).toFixed(1));
             return Number((sba50 + exam50).toFixed(1));
+        }
+
+        function computeStudentGrandTotal(student, year, term, subjectsList = standardSubjects) {
+            if (!student || !student.subjectsData?.[year]?.[term]) return 0;
+            const termBucket = student.subjectsData[year][term];
+            const sum = subjectsList.reduce((acc, subName) => {
+                return acc + computeStudentSubjectTotal(termBucket[subName]);
+            }, 0);
+            return Number(sum.toFixed(1));
         }
 
         function assignCompetitionRanks(items, getScore) {
@@ -2015,36 +2101,40 @@ export default {
             return scored;
         }
 
+        function computeSubjectPositionsForClass(selectedClass, year, term, subject) {
+            const classStudents = studentsData.filter(s => s.class === selectedClass);
+            const rankMap = new Map();
+            if (classStudents.length === 0 || !subject) return rankMap;
+
+            const ranked = assignCompetitionRanks(classStudents, s => {
+                const sub = s.subjectsData?.[year]?.[term]?.[subject];
+                return computeStudentSubjectTotal(sub);
+            });
+
+            ranked.forEach(entry => {
+                rankMap.set(entry.item.id, entry.rankLabel);
+            });
+            return rankMap;
+        }
+
         function recomputeClassPositions(selectedClass, year, term, subjectFilter = null) {
             const classStudents = studentsData.filter(s => s.class === selectedClass);
             if (classStudents.length === 0) return [];
 
             const activeSubject = subjectFilter || document.getElementById('grading-subject-filter')?.value;
+            const subMap = activeSubject ? computeSubjectPositionsForClass(selectedClass, year, term, activeSubject) : new Map();
 
             classStudents.forEach(s => {
                 const termBucket = s.subjectsData?.[year]?.[term] || {};
                 const sub = activeSubject ? termBucket[activeSubject] : null;
                 s.subjectTotal = sub ? computeStudentSubjectTotal(sub) : 0;
-
-                let studentOverallTotal = 0;
-                Object.keys(termBucket).forEach(subName => {
-                    studentOverallTotal += computeStudentSubjectTotal(termBucket[subName]);
-                });
-                s.overallTotal = Number(studentOverallTotal.toFixed(1));
+                s.overallTotal = computeStudentGrandTotal(s, year, term, standardSubjects);
+                if (activeSubject) {
+                    s.position = subMap.get(s.id) || '-';
+                }
             });
 
-            const hasAnySubjectScore = classStudents.some(s => (s.subjectTotal || 0) > 0);
-            const ranked = assignCompetitionRanks(
-                classStudents,
-                s => hasAnySubjectScore ? (s.subjectTotal || 0) : (s.overallTotal || 0)
-            );
-
-            ranked.forEach(entry => {
-                entry.item.position = entry.rankLabel;
-                entry.item.rankNumber = entry.rankNumber;
-            });
-
-            return ranked.map(entry => entry.item);
+            return classStudents;
         }
 
         function renderGradingTable(orderedStudents = null) {
@@ -2062,7 +2152,7 @@ export default {
                 tbody.innerHTML = \`<tr><td colspan="12" class="p-6 text-center text-slate-400 italic">No students registered in \${selectedClass || 'this class'} yet.</td></tr>\`;
                 return;
             }
-            recomputeClassPositions(selectedClass, year, term, subject);
+            const subRankMap = computeSubjectPositionsForClass(selectedClass, year, term, subject);
             tbody.innerHTML = filteredStudents.map((s, idx) => {
                 const globalIdx = studentsData.findIndex(item => item.id === s.id);
                 if(!s.subjectsData) s.subjectsData = {};
@@ -2077,7 +2167,7 @@ export default {
                 const exam50 = ((parseFloat(sub.exam) || 0) * 0.5).toFixed(1);
                 const overallTotal = (parseFloat(sba50) + parseFloat(exam50)).toFixed(1);
                 const grade = computeGrade(overallTotal);
-                const posText = s.position || \`\${idx + 1}\${getOrdinal(idx + 1)}\`;
+                const posText = subRankMap.get(s.id) || s.position || \`\${idx + 1}\${getOrdinal(idx + 1)}\`;
                 return \`
                     <tr>
                         <td class="p-2.5 font-medium">\${idx + 1}. \${s.name}</td>
@@ -2146,7 +2236,15 @@ export default {
             const sortCheckbox = document.getElementById('sort-by-rank-on-refresh');
             const shouldSort = sortCheckbox ? sortCheckbox.checked : true;
 
-            const rankedClassStudents = recomputeClassPositions(selectedClass, year, term, subject);
+            const classStudents = studentsData.filter(s => s.class === selectedClass);
+            const rankedEntries = assignCompetitionRanks(classStudents, s =>
+                computeStudentSubjectTotal(s.subjectsData?.[year]?.[term]?.[subject])
+            );
+            const rankedClassStudents = rankedEntries.map(entry => {
+                entry.item.position = entry.rankLabel;
+                return entry.item;
+            });
+
             if (shouldSort && rankedClassStudents.length > 0) {
                 const orderedIds = rankedClassStudents.map(s => s.id);
                 const rankOrderMap = new Map(orderedIds.map((id, i) => [id, i]));
@@ -2169,12 +2267,15 @@ export default {
             const subject = document.getElementById('grading-subject-filter').value;
             const selectedClass = document.getElementById('grading-class-filter')?.value || classesData[0];
 
-            classesData.forEach(cls => {
-                recomputeClassPositions(cls, year, term, cls === selectedClass ? subject : null);
-            });
+            const subRankMap = computeSubjectPositionsForClass(selectedClass, year, term, subject);
+            studentsData
+                .filter(s => s.class === selectedClass)
+                .forEach(s => {
+                    s.position = subRankMap.get(s.id) || '-';
+                });
 
             renderGradingTable();
-            alert('Grades, totals, and class positions successfully computed!');
+            alert('Grades, totals, and subject positions successfully computed!');
         }
 
         function getOrdinal(n) {
@@ -2193,14 +2294,15 @@ export default {
             content += "No.\\tNAME\\tInd.Test 1(30)\\tGroup Test(20)\\tInd.Test 2(30)\\tHomework(20)\\tTotal SBA(100)\\t50% SBA\\tExams(100)\\t50% Exam\\tOverall Total\\tGrade\\tPosition\\n";
             content += "----------------------------------------------------------------------------------------------------------------------------------\\n";
             
-            recomputeClassPositions(className, year, term, subject);
+            const subRankMap = computeSubjectPositionsForClass(className, year, term, subject);
             studentsData.filter(s => s.class === className).forEach((s, idx) => {
                 const sub = (s.subjectsData[year] && s.subjectsData[year][term] && s.subjectsData[year][term][subject]) ? s.subjectsData[year][term][subject] : { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
                 const totalSba = (sub.indTest1 || 0) + (sub.groupTest || 0) + (sub.indTest2 || 0) + (sub.homework || 0);
                 const sba50 = totalSba * 0.5;
                 const exam50 = (sub.exam || 0) * 0.5;
                 const total = sba50 + exam50;
-                content += \`\${idx + 1}\\t\${s.name}\\t\${sub.indTest1}\\t\${sub.groupTest}\\t\${sub.indTest2}\\t\${sub.homework}\\t\${totalSba}\\t\${sba50}\\t\${sub.exam}\\t\${exam50}\\t\${total}\\t\${computeGrade(total)}\\t\${s.position || 'Pending'}\\n\`;
+                const pos = subRankMap.get(s.id) || s.position || 'Pending';
+                content += \`\${idx + 1}\\t\${s.name}\\t\${sub.indTest1}\\t\${sub.groupTest}\\t\${sub.indTest2}\\t\${sub.homework}\\t\${totalSba}\\t\${sba50}\\t\${sub.exam}\\t\${exam50}\\t\${total}\\t\${computeGrade(total)}\\t\${pos}\\n\`;
             });
             const blob = new Blob([content], { type: format === 'pdf' ? 'application/pdf' : 'application/msword' });
             const url = URL.createObjectURL(blob);
@@ -2211,11 +2313,67 @@ export default {
             alert(\`Assessment sheet downloaded as \${format.toUpperCase()}!\`);
         }
 
+        async function finalizeAndSaveAllPositions() {
+            const histYear = document.getElementById('history-year-filter')?.value || '2026';
+            const histClass = document.getElementById('history-class-filter')?.value || classesData[0];
+            const histTerm = document.getElementById('history-term-filter')?.value || 'Term 1';
+
+            const classStudents = studentsData.filter(s => s.class === histClass);
+            if (classStudents.length === 0) {
+                alert(\`No students found in \${histClass} for \${histTerm} \${histYear}.\`);
+                return;
+            }
+
+            const subjectsToShow = (currentUser && currentUser.role === 'teacher' && currentUser.teacherSubjects && currentUser.teacherSubjects.length > 0)
+                ? currentUser.teacherSubjects
+                : standardSubjects;
+
+            const rankedOverall = assignCompetitionRanks(classStudents, st =>
+                computeStudentGrandTotal(st, histYear, histTerm, subjectsToShow)
+            );
+
+            const overallPositions = {};
+            const grandTotals = {};
+            rankedOverall.forEach(entry => {
+                const label = \`\${entry.rankLabel} out of \${classStudents.length}\`;
+                overallPositions[entry.item.id] = label;
+                grandTotals[entry.item.id] = entry.score;
+                entry.item.overallPosition = label;
+                entry.item.grandTotal = entry.score;
+            });
+
+            const subjectPositions = {};
+            subjectsToShow.forEach(subName => {
+                const rankedSub = assignCompetitionRanks(classStudents, st =>
+                    computeStudentSubjectTotal(st.subjectsData?.[histYear]?.[histTerm]?.[subName])
+                );
+                const subObj = {};
+                rankedSub.forEach(entry => {
+                    subObj[entry.item.id] = entry.rankLabel;
+                });
+                subjectPositions[subName] = subObj;
+            });
+
+            const snapshot = {
+                year: histYear,
+                className: histClass,
+                term: histTerm,
+                updatedAt: new Date().toISOString(),
+                overallPositions,
+                grandTotals,
+                subjectPositions
+            };
+
+            await syncPositionsToDatabase(histYear, histClass, histTerm, snapshot, classStudents);
+            renderHistoryView();
+            alert(\`All positions for \${histClass} (\${histTerm} \${histYear}) have been calculated from total marks across all subjects and saved to the portal & database!\`);
+        }
+
         function finalizeReports() {
             if(studentsData.length === 0) { alert('No student reports to finalize.'); return; }
-            alert('Full class assessment sheets and individual report cards successfully finalized and archived to Student History!');
             switchTab('history');
             renderHistoryView();
+            alert('Assessment sheets opened in Student History. Click "Calculate & Save All Positions" on any report sheet or card to compute and save final positions.');
         }
 
         function renderHistoryView() {
@@ -2234,37 +2392,37 @@ export default {
                 ? currentUser.teacherSubjects
                 : standardSubjects;
 
-            recomputeClassPositions(histClass, histYear, histTerm);
+            const posKey = getPositionKey(histYear, histClass, histTerm);
+            const savedSnapshot = savedPositionsStore[posKey] || null;
 
-            const overallPositionMap = {};
-            const rankedOverall = assignCompetitionRanks(filtered, st => {
-                let grandTotal = 0;
-                subjectsToShow.forEach(subName => {
-                    const sd = st.subjectsData?.[histYear]?.[histTerm]?.[subName];
-                    grandTotal += computeStudentSubjectTotal(sd);
-                });
-                return Number(grandTotal.toFixed(1));
-            });
+            // Live calculation fallback if not yet saved, or saved values if already finalized by Admin
+            const rankedOverall = assignCompetitionRanks(filtered, st =>
+                computeStudentGrandTotal(st, histYear, histTerm, subjectsToShow)
+            );
+            const liveOverallMap = {};
+            const liveGrandTotalMap = {};
             rankedOverall.forEach(entry => {
-                overallPositionMap[entry.item.id] = entry.rankLabel;
+                liveOverallMap[entry.item.id] = \`\${entry.rankLabel} out of \${filtered.length}\`;
+                liveGrandTotalMap[entry.item.id] = entry.score;
             });
 
-            const subjectRankMaps = {};
-            const subjectPositionMaps = {};
+            const liveSubjectPosMap = {};
             subjectsToShow.forEach(subName => {
-                const rankedSub = assignCompetitionRanks(filtered, st => {
-                    const sd = st.subjectsData?.[histYear]?.[histTerm]?.[subName];
-                    return computeStudentSubjectTotal(sd);
-                });
-                const map = new Map();
-                const posObj = {};
+                const rankedSub = assignCompetitionRanks(filtered, st =>
+                    computeStudentSubjectTotal(st.subjectsData?.[histYear]?.[histTerm]?.[subName])
+                );
+                const subObj = {};
                 rankedSub.forEach(entry => {
-                    map.set(entry.item.id, entry.rankLabel);
-                    posObj[entry.item.id] = entry.rankLabel;
+                    subObj[entry.item.id] = entry.rankLabel;
                 });
-                subjectRankMaps[subName] = map;
-                subjectPositionMaps[subName] = posObj;
+                liveSubjectPosMap[subName] = subObj;
             });
+
+            const positionActionButtonHtml = \`
+                <button type="button" onclick="finalizeAndSaveAllPositions()" class="no-print px-3.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-lg shadow transition">
+                    🏆 Calculate & Save Positions
+                </button>
+            \`;
 
             let masterAssessmentSheetsHtml = subjectsToShow.map(subject => {
                 let rowsHtml = filtered.map((s, idx) => {
@@ -2273,6 +2431,7 @@ export default {
                     const sba50 = totalSba * 0.5;
                     const exam50 = (sub.exam || 0) * 0.5;
                     const total100 = sba50 + exam50;
+                    const subPos = savedSnapshot?.subjectPositions?.[subject]?.[s.id] || liveSubjectPosMap[subject]?.[s.id] || '-';
                     return \`
                         <tr>
                             <td class="border border-black p-1 text-center font-bold">\${idx + 1}</td>
@@ -2286,6 +2445,7 @@ export default {
                             <td class="border border-black p-1 text-center">\${sub.exam || 0}</td>
                             <td class="border border-black p-1 text-center font-semibold bg-blue-50">\${exam50}</td>
                             <td class="border border-black p-1 text-center font-black bg-amber-50">\${total100}</td>
+                            <td class="border border-black p-1 text-center font-bold">\${subPos}</td>
                             <td class="border border-black p-1 text-center font-bold">\${computeGrade(total100)}</td>
                         </tr>
                     \`;
@@ -2293,10 +2453,13 @@ export default {
 
                 return \`
                     <div class="assessment-print-page bg-white p-8 rounded-xl shadow-lg border-2 border-slate-300 max-w-4xl mx-auto space-y-4 text-slate-900 font-sans">
-                        <div class="text-center space-y-1 border-b-2 border-black pb-3">
-                            <h2 class="font-black text-xl tracking-wide">\${schoolProfile.name.toUpperCase()}</h2>
-                            <p class="text-xs font-bold text-slate-700">SCHOOL BASED ASSESSMENT AT BASIC EDUCATIONAL LEVEL</p>
-                            <p class="text-xs font-bold text-slate-700 uppercase">TERMLY RECORDINGS FOR PRIMARY AND JUNIOR HIGH SCHOOLS</p>
+                        <div class="flex flex-wrap justify-between items-start gap-2 border-b-2 border-black pb-3">
+                            <div class="text-center flex-1 space-y-1">
+                                <h2 class="font-black text-xl tracking-wide">\${schoolProfile.name.toUpperCase()}</h2>
+                                <p class="text-xs font-bold text-slate-700">SCHOOL BASED ASSESSMENT AT BASIC EDUCATIONAL LEVEL</p>
+                                <p class="text-xs font-bold text-slate-700 uppercase">TERMLY RECORDINGS FOR PRIMARY AND JUNIOR HIGH SCHOOLS</p>
+                            </div>
+                            \${positionActionButtonHtml}
                         </div>
                         <div class="text-xs space-y-1 font-bold flex justify-between">
                             <div>
@@ -2326,6 +2489,7 @@ export default {
                                     <th class="border border-black p-1.5">EXAMS (100)</th>
                                     <th class="border border-black p-1.5">50%</th>
                                     <th class="border border-black p-1.5">OVERALL TOTAL</th>
+                                    <th class="border border-black p-1.5">POS.</th>
                                     <th class="border border-black p-1.5">GRADE</th>
                                 </tr>
                             </thead>
@@ -2345,6 +2509,16 @@ export default {
                 const other = parseFloat(s.otherFee) || 20;
                 const totalFee = arrears + tuition + printing + pta + other;
 
+                const overallPosDisplay =
+                    savedSnapshot?.overallPositions?.[s.id] ||
+                    s.overallPosition ||
+                    liveOverallMap[s.id] ||
+                    \`1st out of \${filtered.length}\`;
+                const studentGrandTotal =
+                    savedSnapshot?.grandTotals?.[s.id] ??
+                    liveGrandTotalMap[s.id] ??
+                    computeStudentGrandTotal(s, histYear, histTerm, subjectsToShow);
+
                 let subjectsHtml = subjectsToShow.map(subName => {
                     const sub = (s.subjectsData[histYear] && s.subjectsData[histYear][histTerm] && s.subjectsData[histYear][histTerm][subName]) ? s.subjectsData[histYear][histTerm][subName] : { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
                     const totalSba = (sub.indTest1 || 0) + (sub.groupTest || 0) + (sub.indTest2 || 0) + (sub.homework || 0);
@@ -2352,7 +2526,7 @@ export default {
                     const exam50 = Number(((sub.exam || 0) * 0.5).toFixed(1));
                     const total100 = Number((sba50 + exam50).toFixed(1));
                     const grade = computeGrade(total100);
-                    const subPos = subjectPositionMaps[subName]?.[s.id] || subjectRankMaps[subName]?.get(s.id) || '-';
+                    const subPos = savedSnapshot?.subjectPositions?.[subName]?.[s.id] || liveSubjectPosMap[subName]?.[s.id] || '-';
                     return \`
                         <tr>
                             <td class="border border-black p-1 pl-2 font-medium">\${subName}</td>
@@ -2368,11 +2542,14 @@ export default {
 
                 return \`
                     <div class="report-card-page bg-white p-8 rounded-xl shadow-lg border-2 border-slate-300 max-w-3xl mx-auto space-y-4 text-slate-900 font-sans">
-                        <div class="text-center space-y-1 border-b-2 border-black pb-3">
-                            <h2 class="font-black text-xl tracking-wide">\${schoolProfile.name.toUpperCase()}</h2>
-                            <p class="text-xs font-bold text-slate-700">P. O. BOX 18 16, SHAMA</p>
-                            <p class="text-xs font-bold text-slate-700">ASSORKO - ESSAMAN</p>
-                            <h3 class="font-extrabold text-sm tracking-widest pt-1 uppercase underline">END OF TERM REPORT CARD (\${histYear})</h3>
+                        <div class="flex flex-wrap justify-between items-start gap-2 border-b-2 border-black pb-3">
+                            <div class="text-center flex-1 space-y-1">
+                                <h2 class="font-black text-xl tracking-wide">\${schoolProfile.name.toUpperCase()}</h2>
+                                <p class="text-xs font-bold text-slate-700">P. O. BOX 18 16, SHAMA</p>
+                                <p class="text-xs font-bold text-slate-700">ASSORKO - ESSAMAN</p>
+                                <h3 class="font-extrabold text-sm tracking-widest pt-1 uppercase underline">END OF TERM REPORT CARD (\${histYear})</h3>
+                            </div>
+                            \${positionActionButtonHtml}
                         </div>
                         <div class="text-xs space-y-1.5 font-bold">
                             <div class="flex border-b border-black pb-1">
@@ -2388,7 +2565,10 @@ export default {
                                 <div class="flex flex-1"><span class="w-28">TERM:</span><span class="underline uppercase">\${histTerm}</span></div>
                             </div>
                             <div class="flex justify-between border-b border-black pb-1">
-                                <div class="flex flex-1"><span class="w-32">POSITION IN CLASS:</span><span class="underline">\${overallPositionMap[s.id] || s.position || '1st'} out of \${filtered.length}</span></div>
+                                <div class="flex flex-1"><span class="w-32">POSITION IN CLASS:</span><span class="underline text-blue-950 font-black">\${overallPosDisplay}</span></div>
+                                <div class="flex flex-1"><span class="w-28">ALL SUBJECTS TOTAL:</span><span class="underline text-blue-900 font-black">\${studentGrandTotal}</span></div>
+                            </div>
+                            <div class="flex justify-between border-b border-black pb-1">
                                 <div class="flex flex-1"><span class="w-32">RE-OPENING DATE:</span><span class="underline"><input type="text" value="\${s.reopeningDate}" onchange="updateStudentProp(\${studentsData.findIndex(item => item.id === s.id)}, 'reopeningDate', this.value)" class="border-none w-32 bg-transparent text-xs font-bold"></span></div>
                             </div>
                         </div>
