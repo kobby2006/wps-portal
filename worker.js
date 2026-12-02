@@ -287,14 +287,14 @@ export default {
                             <div>
                                 <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Select Subject</label>
                                 <select id="grading-subject-filter" onchange="renderGradingTable()" class="p-2.5 border rounded-xl w-full text-sm bg-slate-50 font-medium">
-                                    <option value="Mathematics">Mathematics</option>
-                                    <option value="English Language">English Language</option>
-                                    <option value="Integrated Science">Integrated Science</option>
-                                    <option value="History">History</option>
-                                    <option value="Computing">Computing</option>
-                                    <option value="Creative Arts">Creative Arts</option>
-                                    <option value="Ghanaian Language">Ghanaian Language</option>
-                                    <option value="RME">RME</option>
+                                    <option value="MATHEMATICS">MATHEMATICS</option>
+                                    <option value="ENGLISH LANGUAGE">ENGLISH LANGUAGE</option>
+                                    <option value="SCIENCE">SCIENCE</option>
+                                    <option value="HISTORY">HISTORY</option>
+                                    <option value="COMPUTING">COMPUTING</option>
+                                    <option value="CREATIVE ARTS">CREATIVE ARTS</option>
+                                    <option value="GHANAIAN LANGUAGE">GHANAIAN LANGUAGE</option>
+                                    <option value="R. M. E.">R. M. E.</option>
                                 </select>
                             </div>
                         </div>
@@ -858,6 +858,83 @@ export default {
             'GHANAIAN LANGUAGE'
         ];
 
+        function normalizeSubjectKey(name) {
+            const clean = String(name || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+            if (clean === 'INTEGRATEDSCIENCE' || clean === 'SCIENCE') return 'SCIENCE';
+            if (clean === 'RME') return 'R. M. E.';
+            if (clean === 'ENGLISHTEXT' || clean === 'ENGLISH' || clean === 'ENGLISHTEXTBOOK' || clean === 'ENGLISHLANGUAGE') return 'ENGLISH LANGUAGE';
+            if (clean === 'MATHS' || clean === 'MATHEMATICS') return 'MATHEMATICS';
+            if (clean === 'CREATIVEARTS') return 'CREATIVE ARTS';
+            if (clean === 'GHANAIANLANGUAGE') return 'GHANAIAN LANGUAGE';
+            return String(name || '').trim().toUpperCase();
+        }
+
+        function getSubjectsForClass(className) {
+            return standardSubjects;
+        }
+
+        function getStudentSubjectRecord(student, year, term, subjectName) {
+            const bucket = student?.subjectsData?.[year]?.[term];
+            if (!bucket || typeof bucket !== 'object') return null;
+            if (bucket[subjectName]) return bucket[subjectName];
+            const targetKey = normalizeSubjectKey(subjectName);
+            for (const [k, v] of Object.entries(bucket)) {
+                if (normalizeSubjectKey(k) === targetKey) return v;
+            }
+            return null;
+        }
+
+        function hasAnySubjectScore(sub) {
+            if (!sub) return false;
+            return (
+                (parseFloat(sub.indTest1) || 0) > 0 ||
+                (parseFloat(sub.groupTest) || 0) > 0 ||
+                (parseFloat(sub.indTest2) || 0) > 0 ||
+                (parseFloat(sub.homework) || 0) > 0 ||
+                (parseFloat(sub.exam) || 0) > 0
+            );
+        }
+
+        function computeSubjectTotal100(sub) {
+            if (!sub) return 0;
+            const totalSba =
+                (parseFloat(sub.indTest1) || 0) +
+                (parseFloat(sub.groupTest) || 0) +
+                (parseFloat(sub.indTest2) || 0) +
+                (parseFloat(sub.homework) || 0);
+            const exam = parseFloat(sub.exam) || 0;
+            return (totalSba * 0.5) + (exam * 0.5);
+        }
+
+        function getSubjectPositionsMap(classStudents, year, term, subjectName) {
+            const posMap = new Map();
+            if (!Array.isArray(classStudents) || classStudents.length === 0) return posMap;
+
+            const entries = classStudents.map(stu => {
+                const sub = getStudentSubjectRecord(stu, year, term, subjectName);
+                const entered = hasAnySubjectScore(sub);
+                const total100 = computeSubjectTotal100(sub);
+                return { id: stu.id, total100, entered };
+            });
+
+            const anyEntered = entries.some(e => e.entered);
+            if (!anyEntered) {
+                entries.forEach(e => posMap.set(e.id, 'Pending'));
+                return posMap;
+            }
+
+            const sorted = [...entries].sort((a, b) => b.total100 - a.total100);
+            sorted.forEach((item, idx) => {
+                if (!item.entered && item.total100 === 0) {
+                    posMap.set(item.id, 'Pending');
+                } else {
+                    posMap.set(item.id, `${idx + 1}${getOrdinal(idx + 1)}`);
+                }
+            });
+
+            return posMap;
+        }
+
         // Stories & Articles with Comprehension Quizzes
         const storiesData = [
             {
@@ -1179,7 +1256,6 @@ export default {
                     classes_list: classesData
                 });
                 if(error) {
-                    // Fallback if classes_list column does not exist yet in Supabase table
                     const { error: fallbackErr } = await supabaseClient.from('school_settings').upsert({
                         id: 1,
                         portal_locked: portalLocked,
@@ -1343,130 +1419,126 @@ export default {
         function logout() { stopSpeech(); location.reload(); }
 
         async function switchTab(tabId) {
-    const allTabs = [
-        'dashboard', 'assessment', 'strengths', 'history', 'lms',
-        'resource-hub', 'english-library', 'ai-copilot', 'attendance',
-        'timetable', 'fees', 'classes', 'students', 'teachers',
-        'admins', 'announcements', 'gallery', 'admin-themes',
-        'teacher-gallery', 'teacher-announcements', 'profile',
-        'exam-editor', 'exam-history'
-    ];
+            const allTabs = [
+                'dashboard', 'assessment', 'strengths', 'history', 'lms',
+                'resource-hub', 'english-library', 'ai-copilot', 'attendance',
+                'timetable', 'fees', 'classes', 'students', 'teachers',
+                'admins', 'announcements', 'gallery', 'admin-themes',
+                'teacher-gallery', 'teacher-announcements', 'profile',
+                'exam-editor', 'exam-history'
+            ];
 
-    if (tabId !== 'english-library' && typeof stopStoryAudio === 'function') {
-        stopStoryAudio();
-    }
+            if (tabId !== 'english-library' && typeof stopStoryAudio === 'function') {
+                stopStoryAudio();
+            }
 
-    allTabs.forEach(t => {
-        const el = document.getElementById(`tab-${t}`);
-        if (el) el.classList.add('hidden');
-    });
+            allTabs.forEach(t => {
+                const el = document.getElementById(\`tab-\${t}\`);
+                if (el) el.classList.add('hidden');
+            });
 
-    const active = document.getElementById(`tab-${tabId}`);
-    if (active) active.classList.remove('hidden');
+            const active = document.getElementById(\`tab-\${tabId}\`);
+            if (active) active.classList.remove('hidden');
 
-    if (tabId === 'dashboard' && typeof renderCharts === 'function') {
-        renderCharts();
-    }
+            if (tabId === 'dashboard' && typeof renderCharts === 'function') {
+                renderCharts();
+            }
 
-    if (tabId === 'announcements') {
-        const ta = document.getElementById('announcement-text');
-        if (ta) ta.value = globalAnnouncementText;
-    }
+            if (tabId === 'announcements') {
+                const ta = document.getElementById('announcement-text');
+                if (ta) ta.value = globalAnnouncementText;
+            }
 
-    if (tabId === 'assessment') {
-        if (typeof renderClassesDropdown === 'function') renderClassesDropdown();
-        if (typeof renderClassesList === 'function') renderClassesList();
-        if (typeof onGradingClassChange === 'function') onGradingClassChange();
-        if (typeof renderGradingTable === 'function') renderGradingTable();
-        if (typeof restrictTeacherDropdowns === 'function') restrictTeacherDropdowns();
-    }
+            if (tabId === 'assessment') {
+                if (typeof renderClassesDropdown === 'function') renderClassesDropdown();
+                if (typeof renderClassesList === 'function') renderClassesList();
+                if (typeof onGradingClassChange === 'function') onGradingClassChange();
+                if (typeof renderGradingTable === 'function') renderGradingTable();
+                if (typeof restrictTeacherDropdowns === 'function') restrictTeacherDropdowns();
+            }
 
-    if (tabId === 'strengths') {
-        if (typeof initStrengthsDropdown === 'function') initStrengthsDropdown();
-        if (typeof renderStudentStrengthsView === 'function') renderStudentStrengthsView();
-    }
+            if (tabId === 'strengths') {
+                if (typeof initStrengthsDropdown === 'function') initStrengthsDropdown();
+                if (typeof renderStudentStrengthsView === 'function') renderStudentStrengthsView();
+            }
 
-    if (tabId === 'fees') {
-        if (typeof renderFeeClassDropdown === 'function') renderFeeClassDropdown();
-        if (typeof renderFeesTable === 'function') renderFeesTable();
-        if (typeof restrictTeacherDropdowns === 'function') restrictTeacherDropdowns();
-    }
+            if (tabId === 'fees') {
+                if (typeof renderFeeClassDropdown === 'function') renderFeeClassDropdown();
+                if (typeof renderFeesTable === 'function') renderFeesTable();
+                if (typeof restrictTeacherDropdowns === 'function') restrictTeacherDropdowns();
+            }
 
-    if (tabId === 'attendance') {
-        if (typeof renderAttendanceClassDropdown === 'function') renderAttendanceClassDropdown();
-        if (typeof renderAttendanceRegister === 'function') renderAttendanceRegister();
-        if (typeof restrictTeacherDropdowns === 'function') restrictTeacherDropdowns();
-    }
+            if (tabId === 'attendance') {
+                if (typeof renderAttendanceClassDropdown === 'function') renderAttendanceClassDropdown();
+                if (typeof renderAttendanceRegister === 'function') renderAttendanceRegister();
+                if (typeof restrictTeacherDropdowns === 'function') restrictTeacherDropdowns();
+            }
 
-    if (tabId === 'students') {
-        if (typeof fetchStudentsFromSupabase === 'function') await fetchStudentsFromSupabase();
-        if (typeof renderDiscardDropdown === 'function') renderDiscardDropdown();
-        if (typeof renderEditStudentClassDropdown === 'function') renderEditStudentClassDropdown();
-        if (typeof renderEditStudentsTable === 'function') renderEditStudentsTable();
-    }
+            if (tabId === 'students') {
+                if (typeof fetchStudentsFromSupabase === 'function') await fetchStudentsFromSupabase();
+                if (typeof renderDiscardDropdown === 'function') renderDiscardDropdown();
+                if (typeof renderEditStudentClassDropdown === 'function') renderEditStudentClassDropdown();
+                if (typeof renderEditStudentsTable === 'function') renderEditStudentsTable();
+            }
 
-    if (tabId === 'history') {
-        if (typeof fetchStudentsFromSupabase === 'function') await fetchStudentsFromSupabase();
-        if (typeof renderHistoryClassDropdown === 'function') renderHistoryClassDropdown();
-        if (typeof renderHistoryView === 'function') renderHistoryView();
-        if (typeof restrictTeacherDropdowns === 'function') restrictTeacherDropdowns();
-    }
+            if (tabId === 'history') {
+                if (typeof fetchStudentsFromSupabase === 'function') await fetchStudentsFromSupabase();
+                if (typeof renderHistoryClassDropdown === 'function') renderHistoryClassDropdown();
+                if (typeof renderHistoryView === 'function') renderHistoryView();
+                if (typeof restrictTeacherDropdowns === 'function') restrictTeacherDropdowns();
+            }
 
-    if (tabId === 'lms') {
-        if (typeof renderStoriesList === 'function') renderStoriesList();
-        if (typeof renderResourceClassDropdown === 'function') renderResourceClassDropdown();
-        if (typeof renderFilteredResources === 'function') renderFilteredResources();
-        if (typeof renderLMSResources === 'function') renderLMSResources();
-        if (typeof renderLMSDocuments === 'function') renderLMSDocuments();
-    }
+            if (tabId === 'lms') {
+                if (typeof renderStoriesList === 'function') renderStoriesList();
+                if (typeof renderResourceClassDropdown === 'function') renderResourceClassDropdown();
+                if (typeof renderFilteredResources === 'function') renderFilteredResources();
+                if (typeof renderLMSResources === 'function') renderLMSResources();
+                if (typeof renderLMSDocuments === 'function') renderLMSDocuments();
+            }
 
-    if (tabId === 'resource-hub' && typeof onGesClassChange === 'function') {
-        onGesClassChange();
-    }
+            if (tabId === 'resource-hub' && typeof onGesClassChange === 'function') {
+                onGesClassChange();
+            }
 
-    if (tabId === 'english-library' && typeof initEnglishLibrary === 'function') {
-        initEnglishLibrary();
-    }
+            if (tabId === 'english-library' && typeof initEnglishLibrary === 'function') {
+                initEnglishLibrary();
+            }
 
-    if (tabId === 'teachers') {
-        if (typeof renderTeacherCheckboxes === 'function') renderTeacherCheckboxes();
-        if (typeof fetchTeachersFromSupabase === 'function') await fetchTeachersFromSupabase();
-    }
+            if (tabId === 'teachers') {
+                if (typeof renderTeacherCheckboxes === 'function') renderTeacherCheckboxes();
+                if (typeof fetchTeachersFromSupabase === 'function') await fetchTeachersFromSupabase();
+            }
 
-    if (tabId === 'admins' && typeof fetchAdminsFromSupabase === 'function') {
-        await fetchAdminsFromSupabase();
-    }
+            if (tabId === 'admins' && typeof fetchAdminsFromSupabase === 'function') {
+                await fetchAdminsFromSupabase();
+            }
 
-    if (tabId === 'gallery' || tabId === 'teacher-gallery') {
-        if (typeof renderGalleryGrids === 'function') renderGalleryGrids();
-    }
+            if (tabId === 'gallery' || tabId === 'teacher-gallery') {
+                if (typeof renderGalleryGrids === 'function') renderGalleryGrids();
+            }
 
-    if (tabId === 'teacher-announcements') {
-        const td = document.getElementById('teacher-announcement-display');
-        if (td) td.innerText = globalAnnouncementText;
-        const imgPrev = document.getElementById('teacher-announcement-img-preview');
-        const imgDisp = document.getElementById('teacher-announcement-image-display');
-        if (globalAnnouncementImgUrl) {
-            if (imgPrev) imgPrev.src = globalAnnouncementImgUrl;
-            if (imgDisp) imgDisp.classList.remove('hidden');
-        } else if (imgDisp) {
-            imgDisp.classList.add('hidden');
-        }
-    }
+            if (tabId === 'teacher-announcements') {
+                const td = document.getElementById('teacher-announcement-display');
+                if (td) td.innerText = globalAnnouncementText;
+                const imgPrev = document.getElementById('teacher-announcement-img-preview');
+                const imgDisp = document.getElementById('teacher-announcement-image-display');
+                if (globalAnnouncementImgUrl) {
+                    if (imgPrev) imgPrev.src = globalAnnouncementImgUrl;
+                    if (imgDisp) imgDisp.classList.remove('hidden');
+                } else if (imgDisp) {
+                    imgDisp.classList.add('hidden');
+                }
+            }
 
-    if (tabId === 'exam-editor') {
-        if (typeof renderExamEditorDropdowns === 'function') renderExamEditorDropdowns();
-        if (typeof renderExamEditor === 'function') renderExamEditor();
-    }
+            if (tabId === 'exam-editor') {
+                if (typeof renderExamEditorDropdowns === 'function') renderExamEditorDropdowns();
+                if (typeof renderExamEditor === 'function') renderExamEditor();
+            }
 
-    if (tabId === 'exam-history') {
-        if (typeof renderExamHistoryDropdowns === 'function') renderExamHistoryDropdowns();
-        if (typeof renderExamHistoryView === 'function') renderExamHistoryView();
-    }
-}
-
-        function renderAdminsList() {
-            // Safe fallback if admin list container is not present on this build
+            if (tabId === 'exam-history') {
+                if (typeof renderExamHistoryDropdowns === 'function') renderExamHistoryDropdowns();
+                if (typeof renderExamHistoryView === 'function') renderExamHistoryView();
+            }
         }
 
         function renderClassesList() {
@@ -1570,8 +1642,8 @@ export default {
 
             const isOAuth = storedGeminiKey.startsWith('AQ.');
             const url = isOAuth 
-                ? 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent'
-: `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${storedGeminiKey}`;
+                ? 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent'
+                : \`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=\${storedGeminiKey}\`;
             const headers = { 'Content-Type': 'application/json' };
             if (isOAuth) {
                 headers['Authorization'] = \`Bearer \${storedGeminiKey}\`;
@@ -1665,26 +1737,6 @@ export default {
                 histFilter.innerHTML = options.map(c => \`<option value="\${c}">\${c}</option>\`).join('');
                 if (options.includes(currentHistVal)) histFilter.value = currentHistVal;
             }
-        }
-
-        function renderGradingSubjectOptions() {
-            const allowedSubjects = getAllowedSubjects();
-            const select = document.getElementById('grading-subject-filter');
-            if (!select) return;
-
-            const options = [
-                'Mathematics',
-                'English Language',
-                'Integrated Science',
-                'History',
-                'Computing',
-                'Creative Arts',
-                'Ghanaian Language',
-                'RME'
-            ].filter(s => allowedSubjects.length === 0 || allowedSubjects.includes(s));
-
-            select.innerHTML = options.map(s => \`<option value="\${s}">\${s}</option>\`).join('');
-            if (options.length) select.value = options[0];
         }
 
         function renderEditStudentClassDropdown() {
@@ -1883,6 +1935,42 @@ export default {
             renderGradingTable();
         }
 
+        function recomputeClassPositions(selectedClass, year, term) {
+            const targetClass = selectedClass || (document.getElementById('grading-class-filter')?.value || classesData[0]);
+            const targetYear = year || (document.getElementById('grading-year-filter')?.value || '2026');
+            const targetTerm = term || (document.getElementById('grading-term-filter')?.value || 'Term 1');
+
+            const classStudents = studentsData.filter(s => s.class === targetClass);
+            if (classStudents.length === 0) return;
+
+            const classSubjects = getSubjectsForClass(targetClass);
+            let anyScoreEntered = false;
+
+            classStudents.forEach(s => {
+                let studentOverallTotal = 0;
+                classSubjects.forEach(subName => {
+                    const sub = getStudentSubjectRecord(s, targetYear, targetTerm, subName);
+                    if (sub) {
+                        if (hasAnySubjectScore(sub)) anyScoreEntered = true;
+                        studentOverallTotal += computeSubjectTotal100(sub);
+                    }
+                });
+                s.overallTotal = studentOverallTotal;
+            });
+
+            if (!anyScoreEntered) {
+                classStudents.forEach(s => {
+                    s.position = 'Pending';
+                });
+                return;
+            }
+
+            const ranked = [...classStudents].sort((a, b) => (b.overallTotal || 0) - (a.overallTotal || 0));
+            ranked.forEach((s, idx) => {
+                s.position = \`\${idx + 1}\${getOrdinal(idx + 1)}\`;
+            });
+        }
+
         function renderGradingTable() {
             const year = document.getElementById('grading-year-filter').value || '2026';
             const selectGrading = document.getElementById('grading-class-filter');
@@ -1902,9 +1990,9 @@ export default {
                 if(!s.subjectsData[year][term]) s.subjectsData[year][term] = {};
                 if(!s.subjectsData[year][term][subject]) s.subjectsData[year][term][subject] = { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
                 const sub = s.subjectsData[year][term][subject];
-                const totalSba100 = (sub.indTest1 || 0) + (sub.groupTest || 0) + (sub.indTest2 || 0) + (sub.homework || 0);
+                const totalSba100 = (parseFloat(sub.indTest1) || 0) + (parseFloat(sub.groupTest) || 0) + (parseFloat(sub.indTest2) || 0) + (parseFloat(sub.homework) || 0);
                 const sba50 = (totalSba100 * 0.5).toFixed(1);
-                const exam50 = ((sub.exam || 0) * 0.5).toFixed(1);
+                const exam50 = ((parseFloat(sub.exam) || 0) * 0.5).toFixed(1);
                 const overallTotal = (parseFloat(sba50) + parseFloat(exam50)).toFixed(1);
                 const grade = computeGrade(overallTotal);
                 return \`
@@ -1926,98 +2014,67 @@ export default {
             }).join('');
         }
 
-        function recomputeClassPositions(selectedClass, year, term) {
-    const classStudents = studentsData.filter(s => s.class === selectedClass);
-    if (classStudents.length === 0) return;
+        function updateAssessmentScore(index, year, term, subject, field, val, maxLimit) {
+            if (!studentsData[index]) return;
 
-    const classSubjects = typeof getSubjectsForClass === 'function'
-        ? getSubjectsForClass(selectedClass)
-        : Object.keys((classStudents[0]?.subjectsData?.[year]?.[term]) || {});
-
-    classStudents.forEach(s => {
-        let studentOverallTotal = 0;
-        const termBucket = s.subjectsData?.[year]?.[term] || {};
-        classSubjects.forEach(subName => {
-            const sub = termBucket[subName];
-            if (sub) {
-                const totalSba100 = (sub.indTest1 || 0) + (sub.groupTest || 0) + (sub.indTest2 || 0) + (sub.homework || 0);
-                const sba50 = totalSba100 * 0.5;
-                const exam50 = (sub.exam || 0) * 0.5;
-                studentOverallTotal += (sba50 + exam50);
+            let num = parseFloat(val);
+            if (!Number.isFinite(num) || num < 0) num = 0;
+            if (num > maxLimit) {
+                alert(\`Maximum allowed score for this assessment is \${maxLimit}\`);
+                num = maxLimit;
             }
-        });
-        s.overallTotal = studentOverallTotal;
-    });
 
-    const ranked = [...classStudents].sort((a, b) => (b.overallTotal || 0) - (a.overallTotal || 0));
-    ranked.forEach((s, idx) => {
-        s.position = `${idx + 1}${getOrdinal(idx + 1)}`;
-    });
-}
+            if (!studentsData[index].subjectsData) studentsData[index].subjectsData = {};
+            if (!studentsData[index].subjectsData[year]) studentsData[index].subjectsData[year] = {};
+            if (!studentsData[index].subjectsData[year][term]) studentsData[index].subjectsData[year][term] = {};
+            if (!studentsData[index].subjectsData[year][term][subject]) {
+                studentsData[index].subjectsData[year][term][subject] = {
+                    indTest1: 0,
+                    groupTest: 0,
+                    indTest2: 0,
+                    homework: 0,
+                    exam: 0
+                };
+            }
 
-function updateAssessmentScore(index, year, term, subject, field, val, maxLimit) {
-    if (!studentsData[index]) return;
+            studentsData[index].subjectsData[year][term][subject][field] = num;
+            recomputeClassPositions(studentsData[index].class, year, term);
+            renderGradingTable();
+        }
 
-    let num = parseFloat(val) || 0;
-    if (num < 0) num = 0;
-    if (num > maxLimit) {
-        alert(`Maximum allowed score for this assessment is ${maxLimit}`);
-        num = maxLimit;
-    }
-
-    if (!studentsData[index].subjectsData[year]) studentsData[index].subjectsData[year] = {};
-    if (!studentsData[index].subjectsData[year][term]) studentsData[index].subjectsData[year][term] = {};
-    if (!studentsData[index].subjectsData[year][term][subject]) {
-        studentsData[index].subjectsData[year][term][subject] = {
-            indTest1: 0,
-            groupTest: 0,
-            indTest2: 0,
-            homework: 0,
-            exam: 0
-        };
-    }
-
-    studentsData[index].subjectsData[year][term][subject][field] = num;
-    recomputeClassPositions(studentsData[index].class, year, term);
-    renderGradingTable();
-}
-
-function computeGrade(total) {
-    const t = parseFloat(total);
-    if (t >= 80) return '1 (A)';
-    if (t >= 70) return '2 (B)';
-    if (t >= 60) return '3 (C)';
-    if (t >= 50) return '4 (D)';
-    if (t >= 40) return '5 (E)';
-    return '9 (F)';
-                  }
+        function computeGrade(total) {
+            const t = parseFloat(total);
+            if (t >= 80) return '1 (A)';
+            if (t >= 70) return '2 (B)';
+            if (t >= 60) return '3 (C)';
+            if (t >= 50) return '4 (D)';
+            if (t >= 40) return '5 (E)';
+            return '9 (F)';
+        }
                   
         function refreshSubmittedScores() {
+            const year = document.getElementById('grading-year-filter').value || '2026';
+            const selectGrading = document.getElementById('grading-class-filter');
+            const selectedClass = selectGrading ? selectGrading.value : classesData[0];
+            const term = document.getElementById('grading-term-filter').value;
+            recomputeClassPositions(selectedClass, year, term);
             renderGradingTable();
             alert('Grading table refreshed successfully.');
         }
 
         function calculateGrades() {
-            if(studentsData.length === 0) { alert('No students to grade.'); return; }
+            const selectGrading = document.getElementById('grading-class-filter');
+            const selectedClass = selectGrading ? selectGrading.value : classesData[0];
+            const classStudents = studentsData.filter(s => s.class === selectedClass);
+            if (classStudents.length === 0) {
+                alert('No students to grade in this class.');
+                return;
+            }
             const year = document.getElementById('grading-year-filter').value || '2026';
             const term = document.getElementById('grading-term-filter').value;
-            studentsData.forEach(s => {
-                let studentOverallTotal = 0;
-                if(s.subjectsData[year] && s.subjectsData[year][term]) {
-                    Object.keys(s.subjectsData[year][term]).forEach(subName => {
-                        const sub = s.subjectsData[year][term][subName];
-                        const totalSba100 = (sub.indTest1 || 0) + (sub.groupTest || 0) + (sub.indTest2 || 0) + (sub.homework || 0);
-                        const sba50 = totalSba100 * 0.5;
-                        const exam50 = (sub.exam || 0) * 0.5;
-                        studentOverallTotal += (sba50 + exam50);
-                    });
-                }
-                s.overallTotal = studentOverallTotal;
-            });
-            studentsData.sort((a,b) => (b.overallTotal || 0) - (a.overallTotal || 0));
-            studentsData.forEach((s, idx) => s.position = \`\${idx + 1}\${getOrdinal(idx + 1)}\`);
+            recomputeClassPositions(selectedClass, year, term);
             renderGradingTable();
-            alert('Grades, totals, and ordinal positions successfully computed!');
+            alert(\`Grades, totals, and ordinal positions successfully computed for \${selectedClass}!\`);
         }
 
         function getOrdinal(n) {
@@ -2037,12 +2094,12 @@ function computeGrade(total) {
             content += "----------------------------------------------------------------------------------------------------------------------------------\\n";
             
             studentsData.filter(s => s.class === className).forEach((s, idx) => {
-                const sub = (s.subjectsData[year] && s.subjectsData[year][term] && s.subjectsData[year][term][subject]) ? s.subjectsData[year][term][subject] : { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
-                const totalSba = (sub.indTest1 || 0) + (sub.groupTest || 0) + (sub.indTest2 || 0) + (sub.homework || 0);
+                const sub = getStudentSubjectRecord(s, year, term, subject) || { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
+                const totalSba = (parseFloat(sub.indTest1) || 0) + (parseFloat(sub.groupTest) || 0) + (parseFloat(sub.indTest2) || 0) + (parseFloat(sub.homework) || 0);
                 const sba50 = totalSba * 0.5;
-                const exam50 = (sub.exam || 0) * 0.5;
+                const exam50 = (parseFloat(sub.exam) || 0) * 0.5;
                 const total = sba50 + exam50;
-                content += \`\${idx + 1}\\t\${s.name}\\t\${sub.indTest1}\\t\${sub.groupTest}\\t\${sub.indTest2}\\t\${sub.homework}\\t\${totalSba}\\t\${sba50}\\t\${sub.exam}\\t\${exam50}\\t\${total}\\t\${computeGrade(total)}\\n\`;
+                content += \`\${idx + 1}\\t\${s.name}\\t\${sub.indTest1 || 0}\\t\${sub.groupTest || 0}\\t\${sub.indTest2 || 0}\\t\${sub.homework || 0}\\t\${totalSba}\\t\${sba50}\\t\${sub.exam || 0}\\t\${exam50}\\t\${total}\\t\${computeGrade(total)}\\n\`;
             });
             const blob = new Blob([content], { type: format === 'pdf' ? 'application/pdf' : 'application/msword' });
             const url = URL.createObjectURL(blob);
@@ -2055,6 +2112,10 @@ function computeGrade(total) {
 
         function finalizeReports() {
             if(studentsData.length === 0) { alert('No student reports to finalize.'); return; }
+            const year = document.getElementById('grading-year-filter')?.value || '2026';
+            const className = document.getElementById('grading-class-filter')?.value || classesData[0];
+            const term = document.getElementById('grading-term-filter')?.value || 'Term 1';
+            recomputeClassPositions(className, year, term);
             alert('Full class assessment sheets and individual report cards successfully finalized and archived to Student History!');
             switchTab('history');
             renderHistoryView();
@@ -2073,12 +2134,20 @@ function computeGrade(total) {
                 return;
             }
 
-            let masterAssessmentSheetsHtml = standardSubjects.map(subject => {
+            recomputeClassPositions(histClass, histYear, histTerm);
+
+            const classSubjects = getSubjectsForClass(histClass);
+            const subjectPositionMaps = {};
+            classSubjects.forEach(subName => {
+                subjectPositionMaps[subName] = getSubjectPositionsMap(filtered, histYear, histTerm, subName);
+            });
+
+            let masterAssessmentSheetsHtml = classSubjects.map(subject => {
                 let rowsHtml = filtered.map((s, idx) => {
-                    const sub = (s.subjectsData[histYear] && s.subjectsData[histYear][histTerm] && s.subjectsData[histYear][histTerm][subject]) ? s.subjectsData[histYear][histTerm][subject] : { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
-                    const totalSba = (sub.indTest1 || 0) + (sub.groupTest || 0) + (sub.indTest2 || 0) + (sub.homework || 0);
+                    const sub = getStudentSubjectRecord(s, histYear, histTerm, subject) || { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
+                    const totalSba = (parseFloat(sub.indTest1) || 0) + (parseFloat(sub.groupTest) || 0) + (parseFloat(sub.indTest2) || 0) + (parseFloat(sub.homework) || 0);
                     const sba50 = totalSba * 0.5;
-                    const exam50 = (sub.exam || 0) * 0.5;
+                    const exam50 = (parseFloat(sub.exam) || 0) * 0.5;
                     const total100 = sba50 + exam50;
                     return \`
                         <tr>
@@ -2151,21 +2220,23 @@ function computeGrade(total) {
                 const pta = parseFloat(s.ptaFee) || 5;
                 const other = parseFloat(s.otherFee) || 20;
                 const totalFee = arrears + tuition + printing + pta + other;
+                const overallClassPos = s.position || 'Pending';
 
-                let subjectsHtml = standardSubjects.map(subName => {
-                    const sub = (s.subjectsData[histYear] && s.subjectsData[histYear][histTerm] && s.subjectsData[histYear][histTerm][subName]) ? s.subjectsData[histYear][histTerm][subName] : { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
-                    const totalSba = (sub.indTest1 || 0) + (sub.groupTest || 0) + (sub.indTest2 || 0) + (sub.homework || 0);
+                let subjectsHtml = classSubjects.map(subName => {
+                    const sub = getStudentSubjectRecord(s, histYear, histTerm, subName) || { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
+                    const totalSba = (parseFloat(sub.indTest1) || 0) + (parseFloat(sub.groupTest) || 0) + (parseFloat(sub.indTest2) || 0) + (parseFloat(sub.homework) || 0);
                     const sba50 = totalSba * 0.5;
-                    const exam50 = (sub.exam || 0) * 0.5;
+                    const exam50 = (parseFloat(sub.exam) || 0) * 0.5;
                     const total100 = sba50 + exam50;
                     const grade = computeGrade(total100);
+                    const subPos = subjectPositionMaps[subName]?.get(s.id) || 'Pending';
                     return \`
                         <tr>
                             <td class="border border-black p-1 pl-2 font-medium">\${subName}</td>
                             <td class="border border-black p-1 text-center">\${sba50}</td>
                             <td class="border border-black p-1 text-center">\${sub.exam || 0}</td>
                             <td class="border border-black p-1 text-center font-bold">\${total100}</td>
-                            <td class="border border-black p-1 text-center">\${s.position || '1st'}</td>
+                            <td class="border border-black p-1 text-center">\${subPos}</td>
                             <td class="border border-black p-1 text-center">\${grade}</td>
                             <td class="border border-black p-1 pl-2">Satisfactory</td>
                         </tr>
@@ -2194,7 +2265,7 @@ function computeGrade(total) {
                                 <div class="flex flex-1"><span class="w-28">TERM:</span><span class="underline uppercase">\${histTerm}</span></div>
                             </div>
                             <div class="flex justify-between border-b border-black pb-1">
-                                <div class="flex flex-1"><span class="w-32">POSITION IN CLASS:</span><span class="underline">\${s.position || '1st'}</span></div>
+                                <div class="flex flex-1"><span class="w-32">POSITION IN CLASS:</span><span class="underline">\${overallClassPos}</span></div>
                                 <div class="flex flex-1"><span class="w-32">RE-OPENING DATE:</span><span class="underline"><input type="text" value="\${s.reopeningDate}" onchange="updateStudentProp(\${studentsData.findIndex(item => item.id === s.id)}, 'reopeningDate', this.value)" class="border-none w-32 bg-transparent text-xs font-bold"></span></div>
                             </div>
                         </div>
