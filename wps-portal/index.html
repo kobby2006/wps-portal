@@ -5590,6 +5590,35 @@
             if (!item) return;
             exportExamDoc(item);
         }
+                function loadArchivedExamToEditor(examId) {
+            const item = examHistoryList.find(e => e.id === examId);
+            if (!item) return;
+            examDraft = {
+                meta: JSON.parse(JSON.stringify(item.meta || createDefaultExamDraft().meta)),
+                groupBySection: Boolean(item.groupBySection),
+                questions: JSON.parse(JSON.stringify(item.questions || []))
+            };
+            persistExamDraft();
+            closeExamArchiveModal();
+            switchTab('exam-editor');
+        }
+
+        function deleteArchivedExam(examId) {
+            const idx = examHistoryList.findIndex(e => e.id === examId);
+            if (idx === -1) return;
+            if (!confirm('Delete this archived examination paper?')) return;
+            examHistoryList.splice(idx, 1);
+            localStorage.setItem(EXAM_HISTORY_STORAGE_KEY, JSON.stringify(examHistoryList));
+            if (activeModalExamId === examId) closeExamArchiveModal();
+            renderExamHistoryDropdowns();
+            renderExamHistoryView();
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            renderExamEditor();
+            renderExamHistoryDropdowns();
+            renderExamHistoryView();
+        });
     </script>
 </body>
 </html>
