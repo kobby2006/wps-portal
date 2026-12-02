@@ -1861,30 +1861,72 @@ export default {
             }).join('');
         }
 
-        function updateAssessmentScore(index, year, term, subject, field, val, maxLimit) {
-            let num = parseFloat(val) || 0;
-            if(num > maxLimit) {
-                alert(\`Maximum allowed score for this assessment is \${maxLimit}\`);
-                num = maxLimit;
+        function recomputeClassPositions(selectedClass, year, term) {
+    const classStudents = studentsData.filter(s => s.class === selectedClass);
+    if (classStudents.length === 0) return;
+
+    const classSubjects = typeof getSubjectsForClass === 'function'
+        ? getSubjectsForClass(selectedClass)
+        : Object.keys((classStudents[0]?.subjectsData?.[year]?.[term]) || {});
+
+    classStudents.forEach(s => {
+        let studentOverallTotal = 0;
+        const termBucket = s.subjectsData?.[year]?.[term] || {};
+        classSubjects.forEach(subName => {
+            const sub = termBucket[subName];
+            if (sub) {
+                const totalSba100 = (sub.indTest1 || 0) + (sub.groupTest || 0) + (sub.indTest2 || 0) + (sub.homework || 0);
+                const sba50 = totalSba100 * 0.5;
+                const exam50 = (sub.exam || 0) * 0.5;
+                studentOverallTotal += (sba50 + exam50);
             }
-            if(!studentsData[index].subjectsData[year]) studentsData[index].subjectsData[year] = {};
-            if(!studentsData[index].subjectsData[year][term]) studentsData[index].subjectsData[year][term] = {};
-            if(!studentsData[index].subjectsData[year][term][subject]) studentsData[index].subjectsData[year][term][subject] = { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
-            
-            studentsData[index].subjectsData[year][term][subject][field] = num;
-            renderGradingTable();
-        }
+        });
+        s.overallTotal = studentOverallTotal;
+    });
 
-        function computeGrade(total) {
-            const t = parseFloat(total);
-            if(t >= 80) return '1 (A)';
-            if(t >= 70) return '2 (B)';
-            if(t >= 60) return '3 (C)';
-            if(t >= 50) return '4 (D)';
-            if(t >= 40) return '5 (E)';
-            return '9 (F)';
-        }
+    const ranked = [...classStudents].sort((a, b) => (b.overallTotal || 0) - (a.overallTotal || 0));
+    ranked.forEach((s, idx) => {
+        s.position = `${idx + 1}${getOrdinal(idx + 1)}`;
+    });
+}
 
+function updateAssessmentScore(index, year, term, subject, field, val, maxLimit) {
+    if (!studentsData[index]) return;
+
+    let num = parseFloat(val) || 0;
+    if (num < 0) num = 0;
+    if (num > maxLimit) {
+        alert(`Maximum allowed score for this assessment is ${maxLimit}`);
+        num = maxLimit;
+    }
+
+    if (!studentsData[index].subjectsData[year]) studentsData[index].subjectsData[year] = {};
+    if (!studentsData[index].subjectsData[year][term]) studentsData[index].subjectsData[year][term] = {};
+    if (!studentsData[index].subjectsData[year][term][subject]) {
+        studentsData[index].subjectsData[year][term][subject] = {
+            indTest1: 0,
+            groupTest: 0,
+            indTest2: 0,
+            homework: 0,
+            exam: 0
+        };
+    }
+
+    studentsData[index].subjectsData[year][term][subject][field] = num;
+    recomputeClassPositions(studentsData[index].class, year, term);
+    renderGradingTable();
+}
+
+function computeGrade(total) {
+    const t = parseFloat(total);
+    if (t >= 80) return '1 (A)';
+    if (t >= 70) return '2 (B)';
+    if (t >= 60) return '3 (C)';
+    if (t >= 50) return '4 (D)';
+    if (t >= 40) return '5 (E)';
+    return '9 (F)';
+                  }
+                  
         function refreshSubmittedScores() {
             renderGradingTable();
             alert('Grading table refreshed successfully.');
