@@ -1204,6 +1204,10 @@ export default {
             \`).join('');
         }
 
+        function renderLMSDocuments() {
+            // Hook for additional LMS document cards if rendered dynamically
+        }
+
         // Load cloud settings instantly on startup
         window.addEventListener('DOMContentLoaded', async () => {
             loadLocalExamArchive();
@@ -1660,9 +1664,10 @@ export default {
             }
 
             const isOAuth = storedGeminiKey.startsWith('AQ.');
+            const modelName = 'gemini-2.5-flash';
             const url = isOAuth 
-                ? 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent'
-                : \`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=\${storedGeminiKey}\`;
+                ? \`https://generativelanguage.googleapis.com/v1beta/models/\${modelName}:generateContent\`
+                : \`https://generativelanguage.googleapis.com/v1beta/models/\${modelName}:generateContent?key=\${storedGeminiKey}\`;
             const headers = { 'Content-Type': 'application/json' };
             if (isOAuth) {
                 headers['Authorization'] = \`Bearer \${storedGeminiKey}\`;
@@ -1678,7 +1683,7 @@ export default {
                 });
                 const data = await response.json();
                 if(data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts[0].text) {
-                    responseContent.innerHTML = data.candidates[0].content.parts[0].text;
+                    responseContent.innerText = data.candidates[0].content.parts[0].text;
                 } else if(data.error) {
                     responseContent.innerHTML = \`<span class="text-red-700 font-bold">API Error: \${data.error.message || 'Invalid API Key or quota exceeded.'}</span>\`;
                 } else {
@@ -2042,7 +2047,7 @@ export default {
             return ranked.map(entry => entry.item);
         }
 
-                function renderGradingTable(orderedStudents = null) {
+        function renderGradingTable(orderedStudents = null) {
             const year = document.getElementById('grading-year-filter').value || '2026';
             const selectGrading = document.getElementById('grading-class-filter');
             const selectedClass = selectGrading ? selectGrading.value : classesData[0];
@@ -2054,11 +2059,11 @@ export default {
             const tbody = document.getElementById('grading-table-body');
             if(!tbody) return;
             if(filteredStudents.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="12" class="p-6 text-center text-slate-400 italic">No students registered in ${selectedClass || 'this class'} yet.</td></tr>`;
+                tbody.innerHTML = \`<tr><td colspan="12" class="p-6 text-center text-slate-400 italic">No students registered in \${selectedClass || 'this class'} yet.</td></tr>\`;
                 return;
             }
             recomputeClassPositions(selectedClass, year, term, subject);
-                        tbody.innerHTML = filteredStudents.map((s, idx) => {
+            tbody.innerHTML = filteredStudents.map((s, idx) => {
                 const globalIdx = studentsData.findIndex(item => item.id === s.id);
                 if(!s.subjectsData) s.subjectsData = {};
                 if(!s.subjectsData[year]) s.subjectsData[year] = {};
@@ -2091,7 +2096,8 @@ export default {
                 \`;
             }).join('');
         }
-                function updateAssessmentScore(index, year, term, subject, field, val, maxLimit, shouldRerender = true) {
+
+        function updateAssessmentScore(index, year, term, subject, field, val, maxLimit, shouldRerender = true) {
             if (!studentsData[index]) return;
 
             let num = parseFloat(val);
@@ -2217,11 +2223,11 @@ export default {
             const histClass = document.getElementById('history-class-filter').value || classesData[0];
             const histTerm = document.getElementById('history-term-filter').value || 'Term 1';
             const container = document.getElementById('history-container');
-                        const registeredTeacherName = teachersList.length > 0 ? teachersList[0] : (currentUser ? currentUser.name : 'Assigned Teacher');
+            const registeredTeacherName = teachersList.length > 0 ? teachersList[0] : (currentUser ? currentUser.name : 'Assigned Teacher');
             const filtered = studentsData.filter(s => s.class === histClass);
             
             if(filtered.length === 0) {
-                container.innerHTML = `<p class="text-slate-500 italic p-4">No student records found for ${histClass} (${histYear} - ${histTerm}).</p>`;
+                container.innerHTML = \`<p class="text-slate-500 italic p-4">No student records found for \${histClass} (\${histYear} - \${histTerm}).</p>\`;
                 return;
             }
             const subjectsToShow = (currentUser && currentUser.role === 'teacher' && currentUser.teacherSubjects && currentUser.teacherSubjects.length > 0)
@@ -2230,7 +2236,6 @@ export default {
 
             recomputeClassPositions(histClass, histYear, histTerm);
 
-            // Compute overall totals and competition positions across the class
             const overallPositionMap = {};
             const rankedOverall = assignCompetitionRanks(filtered, st => {
                 let grandTotal = 0;
@@ -2244,7 +2249,6 @@ export default {
                 overallPositionMap[entry.item.id] = entry.rankLabel;
             });
 
-            // Compute per-subject rankings across the class for individual report cards
             const subjectRankMaps = {};
             const subjectPositionMaps = {};
             subjectsToShow.forEach(subName => {
@@ -2260,7 +2264,8 @@ export default {
                 });
                 subjectRankMaps[subName] = map;
                 subjectPositionMaps[subName] = posObj;
-            });                                                   
+            });
+
             let masterAssessmentSheetsHtml = subjectsToShow.map(subject => {
                 let rowsHtml = filtered.map((s, idx) => {
                     const sub = (s.subjectsData[histYear] && s.subjectsData[histYear][histTerm] && s.subjectsData[histYear][histTerm][subject]) ? s.subjectsData[histYear][histTerm][subject] : { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
