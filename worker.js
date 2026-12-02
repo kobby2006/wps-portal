@@ -2053,43 +2053,7 @@ export default {
                 : studentsData.filter(s => s.class === selectedClass);
             const tbody = document.getElementById('grading-table-body');
             if(!tbody) return;
-            if(filteredStudents.length === 0) {
-                tbody.innerHTML = \`<tr><td colspan="12" class="p-6 text-center text-slate-400 italic">No students registered in \${selectedClass || 'this class'} yet.</td></tr>\`;
-                return;
-            }
-            recomputeClassPositions(selectedClass, year, term, subject);
-            tbody.innerHTML = filteredStudents.map((s, idx) => {
-                const globalIdx = studentsData.findIndex(item => item.id === s.id);
-                if(!s.subjectsData) s.subjectsData = {};
-                if(!s.subjectsData[year]) s.subjectsData[year] = {};
-                if(!s.subjectsData[year][term]) s.subjectsData[year][term] = {};
-                if(!s.subjectsData[year][term][subject]) s.subjectsData[year][term][subject] = { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
-                const sub = s.subjectsData[year][term][subject];
-                const totalSba100 = (parseFloat(sub.indTest1) || 0) + (parseFloat(sub.groupTest) || 0) + (parseFloat(sub.indTest2) || 0) + (parseFloat(sub.homework) || 0);
-                const sba50 = (totalSba100 * 0.5).toFixed(1);
-                const exam50 = ((parseFloat(sub.exam) || 0) * 0.5).toFixed(1);
-                const overallTotal = (parseFloat(sba50) + parseFloat(exam50)).toFixed(1);
-                const grade = computeGrade(overallTotal);
-                const posText = s.position || \`\${idx + 1}\${getOrdinal(idx + 1)}\`;
-                return \`
-                    <tr>
-                        <td class="p-2.5 font-medium">\${idx + 1}. \${s.name}</td>
-                        <td class="p-2.5 text-center"><input type="number" min="0" max="30" value="\${sub.indTest1}" oninput="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'indTest1', this.value, 30, false)" onchange="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'indTest1', this.value, 30, true)" class="w-16 p-1 border rounded text-center font-semibold" placeholder="30"></td>
-                        <td class="p-2.5 text-center"><input type="number" min="0" max="20" value="\${sub.groupTest}" oninput="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'groupTest', this.value, 20, false)" onchange="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'groupTest', this.value, 20, true)" class="w-16 p-1 border rounded text-center font-semibold" placeholder="20"></td>
-                        <td class="p-2.5 text-center"><input type="number" min="0" max="30" value="\${sub.indTest2}" oninput="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'indTest2', this.value, 30, false)" onchange="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'indTest2', this.value, 30, true)" class="w-16 p-1 border rounded text-center font-semibold" placeholder="30"></td>
-                        <td class="p-2.5 text-center"><input type="number" min="0" max="20" value="\${sub.homework}" oninput="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'homework', this.value, 20, false)" onchange="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'homework', this.value, 20, true)" class="w-16 p-1 border rounded text-center font-semibold" placeholder="20"></td>
-                        <td class="p-2.5 text-center font-bold bg-blue-50">\${totalSba100}</td>
-                        <td class="p-2.5 text-center font-semibold bg-blue-100 text-blue-900">\${sba50}</td>
-                        <td class="p-2.5 text-center"><input type="number" min="0" max="100" value="\${sub.exam}" oninput="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'exam', this.value, 100, false)" onchange="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'exam', this.value, 100, true)" class="w-16 p-1 border rounded text-center font-semibold" placeholder="100"></td>
-                        <td class="p-2.5 text-center font-semibold bg-blue-100 text-blue-900">\${exam50}</td>
-                        <td class="p-2.5 text-center font-black bg-amber-50 text-amber-950">\${overallTotal}</td>
-                        <td class="p-2.5 text-center"><span class="px-2 py-0.5 bg-amber-100 text-amber-900 rounded font-bold text-xs">\${grade}</span></td>
-                        <td class="p-2.5 text-center"><span class="px-2 py-0.5 bg-blue-100 text-blue-900 rounded font-bold text-xs">\${posText}</span></td>
-                    </tr>
-                \`;
-            }).join('');
-        }
-
+                        if(filteredStudents.length === 0) {
         function updateAssessmentScore(index, year, term, subject, field, val, maxLimit, shouldRerender = true) {
             if (!studentsData[index]) return;
 
