@@ -259,7 +259,7 @@ export default {
                                 <h2 class="text-xl font-bold text-slate-900">Termly SBA & Exam Assessment Capture</h2>
                                 <p id="assessment-mode-description" class="text-xs text-slate-500">Basic 1-3: One Class Teacher Mode. Basic 4-JHS: Subject Teaching Mode.</p>
                             </div>
-                            <button onclick="calculateGrades()" class="px-5 py-2.5 bg-blue-900 text-white font-semibold rounded-xl hover:bg-blue-800 transition shadow">Compute Totals & Grades</button>
+                            <button type="button" onclick="computeAndTransferToReports()" class="px-5 py-2.5 bg-blue-900 text-white font-semibold rounded-xl hover:bg-blue-800 transition shadow">Compute, Rank & Transfer to Report Cards</button>
                         </div>
                         
                         <div class="grid grid-cols-1 md:grid-cols-4 gap-4 pt-2 border-t">
@@ -325,16 +325,16 @@ export default {
                         </div>
                     </div>
                     <div class="flex justify-start">
-                        <button onclick="refreshSubmittedScores()" class="px-5 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold rounded-xl text-xs transition flex items-center gap-2 shadow">
+                        <button type="button" onclick="refreshSubmittedScores()" class="px-5 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold rounded-xl text-xs transition flex items-center gap-2 shadow">
                             🔄 Refresh / Edit Submitted Scores for this Class & Term
                         </button>
                     </div>
                     <div class="flex flex-wrap justify-between items-center gap-3 pt-2">
                         <div class="flex gap-2">
-                            <button onclick="exportAssessmentSheet('pdf')" class="px-4 py-2 bg-slate-800 text-white text-xs font-semibold rounded-lg hover:bg-slate-700">Download Assessment PDF 📄</button>
-                            <button onclick="exportAssessmentSheet('doc')" class="px-4 py-2 bg-blue-800 text-white text-xs font-semibold rounded-lg hover:bg-blue-700">Download Assessment Word 📝</button>
+                            <button type="button" onclick="exportAssessmentSheet('pdf')" class="px-4 py-2 bg-slate-800 text-white text-xs font-semibold rounded-lg hover:bg-slate-700">Download Assessment PDF 📄</button>
+                            <button type="button" onclick="exportAssessmentSheet('doc')" class="px-4 py-2 bg-blue-800 text-white text-xs font-semibold rounded-lg hover:bg-blue-700">Download Assessment Word 📝</button>
                         </div>
-                        <button onclick="finalizeReports()" class="px-6 py-3 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl shadow-lg transition">Finalize & Save Assessment Sheet to Site ➔</button>
+                        <button type="button" onclick="finalizeReports()" class="px-6 py-3 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl shadow-lg transition">Finalize & Transfer All to Report Cards ➔</button>
                     </div>
                 </section>
 
@@ -373,7 +373,7 @@ export default {
                         </div>
                     </div>
                     <div id="history-container" class="space-y-8">
-                        <p class="text-slate-500 italic p-4">No finalized assessment sheets or reports found. Click "Finalize & Save Assessment Sheet" from the SBA grading tab.</p>
+                        <p class="text-slate-500 italic p-4">No finalized assessment sheets or reports found. Click "Finalize & Transfer All to Report Cards" from the SBA grading tab.</p>
                     </div>
                 </section>
 
@@ -912,27 +912,61 @@ export default {
 
             const entries = classStudents.map(stu => {
                 const sub = getStudentSubjectRecord(stu, year, term, subjectName);
-                const entered = hasAnySubjectScore(sub);
                 const total100 = computeSubjectTotal100(sub);
-                return { id: stu.id, total100, entered };
+                const hasScore = hasAnySubjectScore(sub) || total100 > 0;
+                return { id: stu.id, total100, hasScore };
             });
 
-            const anyEntered = entries.some(e => e.entered);
-            if (!anyEntered) {
+            const ranked = entries
+                .filter(e => e.hasScore)
+                .sort((a, b) => b.total100 - a.total100);
+
+            if (ranked.length === 0) {
                 entries.forEach(e => posMap.set(e.id, 'Pending'));
                 return posMap;
             }
 
-            const sorted = [...entries].sort((a, b) => b.total100 - a.total100);
-            sorted.forEach((item, idx) => {
-                if (!item.entered && item.total100 === 0) {
-                    posMap.set(item.id, 'Pending');
-                } else {
-                    posMap.set(item.id, `${idx + 1}${getOrdinal(idx + 1)}`);
-                }
+            ranked.forEach((item, idx) => {
+                posMap.set(item.id, \`\${idx + 1}\${getOrdinal(idx + 1)}\`);
+            });
+
+            entries.forEach(e => {
+                if (!posMap.has(e.id)) posMap.set(e.id, 'Pending');
             });
 
             return posMap;
+        }
+
+        function syncVisibleGradingInputsToModel(year, term, subject) {
+            const rows = document.querySelectorAll('#grading-table-body tr[data-student-id]');
+            rows.forEach(row => {
+                const studentId = row.getAttribute('data-student-id');
+                const student = studentsData.find(s => String(s.id) === String(studentId));
+                if (!student) return;
+
+                const readClamped = (field, maxLimit) => {
+                    const input = row.querySelector(\`[data-field="\${field}"]\`);
+                    if (!input) return 0;
+                    let num = parseFloat(input.value);
+                    if (!Number.isFinite(num) || num < 0) num = 0;
+                    if (num > maxLimit) num = maxLimit;
+                    input.value = num;
+                    return num;
+                };
+
+                if (!student.subjectsData) student.subjectsData = {};
+                if (!student.subjectsData[year]) student.subjectsData[year] = {};
+                if (!student.subjectsData[year][term]) student.subjectsData[year][term] = {};
+
+                const canonicalSubject = normalizeSubjectKey(subject);
+                student.subjectsData[year][term][canonicalSubject] = {
+                    indTest1: readClamped('indTest1', 30),
+                    groupTest: readClamped('groupTest', 20),
+                    indTest2: readClamped('indTest2', 30),
+                    homework: readClamped('homework', 20),
+                    exam: readClamped('exam', 100)
+                };
+            });
         }
 
         // Stories & Articles with Comprehension Quizzes
@@ -1077,19 +1111,19 @@ export default {
             const list = storiesData.filter(s => filterVal === 'ALL' || s.level === filterVal);
             grid.innerHTML = list.map((story) => {
                 const realIdx = storiesData.indexOf(story);
-                return `
+                return \`
                     <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 flex flex-col justify-between space-y-3 shadow-sm">
                         <div class="space-y-1.5">
-                            <span class="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-900">${story.level}</span>
-                            <h4 class="font-bold text-sm text-slate-900">${story.title}</h4>
-                            <p class="text-xs text-slate-600">${story.summary}</p>
+                            <span class="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-900">\${story.level}</span>
+                            <h4 class="font-bold text-sm text-slate-900">\${story.title}</h4>
+                            <p class="text-xs text-slate-600">\${story.summary}</p>
                         </div>
                         <div class="flex items-center justify-between pt-2 border-t gap-2">
-                            <button type="button" onclick="speakPlainText(${JSON.stringify(story.title + '. ' + story.body)})" class="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold rounded-lg">🔊 Audio</button>
-                            <button type="button" onclick="openStoryModal(${realIdx})" class="px-4 py-1.5 bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold rounded-lg">Read Full Story & Quiz</button>
+                            <button type="button" onclick="speakPlainText(\${JSON.stringify(story.title + '. ' + story.body)})" class="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold rounded-lg">🔊 Audio</button>
+                            <button type="button" onclick="openStoryModal(\${realIdx})" class="px-4 py-1.5 bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold rounded-lg">Read Full Story & Quiz</button>
                         </div>
                     </div>
-                `;
+                \`;
             }).join('');
         }
 
@@ -1111,21 +1145,21 @@ export default {
 
             document.getElementById('modal-story-meta').textContent = story.level;
             document.getElementById('modal-story-title').textContent = story.title;
-            document.getElementById('modal-story-body').innerHTML = `<p>${story.body}</p>`;
+            document.getElementById('modal-story-body').innerHTML = \`<p>\${story.body}</p>\`;
             document.getElementById('modal-quiz-result').textContent = '';
 
             const quizContainer = document.getElementById('modal-quiz-questions');
-            quizContainer.innerHTML = story.quiz.map((item, qIdx) => `
+            quizContainer.innerHTML = story.quiz.map((item, qIdx) => \`
                 <div class="p-3 rounded-xl bg-slate-50 border space-y-1.5">
-                    <p class="font-semibold text-slate-800">${qIdx + 1}. ${item.q}</p>
-                    ${item.options.map((opt, oIdx) => `
+                    <p class="font-semibold text-slate-800">\${qIdx + 1}. \${item.q}</p>
+                    \${item.options.map((opt, oIdx) => \`
                         <label class="flex items-center space-x-2 text-xs text-slate-700 cursor-pointer">
-                            <input type="radio" name="story-q-${qIdx}" value="${oIdx}">
-                            <span>${opt}</span>
+                            <input type="radio" name="story-q-\${qIdx}" value="\${oIdx}">
+                            <span>\${opt}</span>
                         </label>
-                    `).join('')}
+                    \`).join('')}
                 </div>
-            `).join('');
+            \`).join('');
         }
 
         function gradeStoryQuiz() {
@@ -1156,7 +1190,7 @@ export default {
             const select = document.getElementById('resource-class-select');
             if (!select) return;
             const prev = select.value;
-            select.innerHTML = ['ALL', ...classesData].map(c => `<option value="${c}">${c === 'ALL' ? 'All Classes' : c}</option>`).join('');
+            select.innerHTML = ['ALL', ...classesData].map(c => \`<option value="\${c}">\${c === 'ALL' ? 'All Classes' : c}</option>\`).join('');
             if (prev) select.value = prev;
         }
 
@@ -1177,17 +1211,17 @@ export default {
                 return;
             }
 
-            container.innerHTML = matches.map(res => `
+            container.innerHTML = matches.map(res => \`
                 <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 shadow-sm space-y-2">
                     <div class="flex justify-between items-center text-xs font-bold text-blue-900">
-                        <span>${res.className} • ${res.subject}</span>
-                        <span class="bg-blue-100 px-2 py-0.5 rounded">${res.type}</span>
+                        <span>\${res.className} • \${res.subject}</span>
+                        <span class="bg-blue-100 px-2 py-0.5 rounded">\${res.type}</span>
                     </div>
-                    <h4 class="font-bold text-sm text-slate-900">${res.title}</h4>
-                    <p class="text-xs text-slate-600">${res.summary}</p>
-                    <button type="button" onclick="speakPlainText(${JSON.stringify(res.className + ' ' + res.subject + ': ' + res.title + '. ' + res.summary)})" class="px-3 py-1 bg-blue-900 text-white text-xs font-bold rounded-lg hover:bg-blue-800">🔊 Listen to Summary</button>
+                    <h4 class="font-bold text-sm text-slate-900">\${res.title}</h4>
+                    <p class="text-xs text-slate-600">\${res.summary}</p>
+                    <button type="button" onclick="speakPlainText(\${JSON.stringify(res.className + ' ' + res.subject + ': ' + res.title + '. ' + res.summary)})" class="px-3 py-1 bg-blue-900 text-white text-xs font-bold rounded-lg hover:bg-blue-800">🔊 Listen to Summary</button>
                 </div>
-            `).join('');
+            \`).join('');
         }
 
         // Load cloud settings instantly on startup
@@ -1482,7 +1516,6 @@ export default {
             }
 
             if (tabId === 'history') {
-                if (typeof fetchStudentsFromSupabase === 'function') await fetchStudentsFromSupabase();
                 if (typeof renderHistoryClassDropdown === 'function') renderHistoryClassDropdown();
                 if (typeof renderHistoryView === 'function') renderHistoryView();
                 if (typeof restrictTeacherDropdowns === 'function') restrictTeacherDropdowns();
@@ -1944,30 +1977,41 @@ export default {
             if (classStudents.length === 0) return;
 
             const classSubjects = getSubjectsForClass(targetClass);
-            let anyScoreEntered = false;
+            const rollCount = classStudents.length;
 
             classStudents.forEach(s => {
                 let studentOverallTotal = 0;
+                let hasAny = false;
                 classSubjects.forEach(subName => {
                     const sub = getStudentSubjectRecord(s, targetYear, targetTerm, subName);
                     if (sub) {
-                        if (hasAnySubjectScore(sub)) anyScoreEntered = true;
+                        if (hasAnySubjectScore(sub)) hasAny = true;
                         studentOverallTotal += computeSubjectTotal100(sub);
                     }
                 });
                 s.overallTotal = studentOverallTotal;
+                s.hasAnyTermScore = hasAny || studentOverallTotal > 0;
             });
 
-            if (!anyScoreEntered) {
+            const ranked = classStudents
+                .filter(s => s.hasAnyTermScore)
+                .sort((a, b) => (b.overallTotal || 0) - (a.overallTotal || 0));
+
+            if (ranked.length === 0) {
                 classStudents.forEach(s => {
                     s.position = 'Pending';
                 });
                 return;
             }
 
-            const ranked = [...classStudents].sort((a, b) => (b.overallTotal || 0) - (a.overallTotal || 0));
             ranked.forEach((s, idx) => {
-                s.position = \`\${idx + 1}\${getOrdinal(idx + 1)}\`;
+                s.position = \`\${idx + 1}\${getOrdinal(idx + 1)} out of \${rollCount}\`;
+            });
+
+            classStudents.forEach(s => {
+                if (!s.hasAnyTermScore) {
+                    s.position = 'Pending';
+                }
             });
         }
 
@@ -1984,31 +2028,37 @@ export default {
                 tbody.innerHTML = \`<tr><td colspan="12" class="p-6 text-center text-slate-400 italic">No students registered in \${selectedClass || 'this class'} yet.</td></tr>\`;
                 return;
             }
+            const subjectPosMap = getSubjectPositionsMap(filteredStudents, year, term, subject);
             tbody.innerHTML = filteredStudents.map((s, idx) => {
                 const globalIdx = studentsData.findIndex(item => item.id === s.id);
+                if(!s.subjectsData) s.subjectsData = {};
                 if(!s.subjectsData[year]) s.subjectsData[year] = {};
                 if(!s.subjectsData[year][term]) s.subjectsData[year][term] = {};
-                if(!s.subjectsData[year][term][subject]) s.subjectsData[year][term][subject] = { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
-                const sub = s.subjectsData[year][term][subject];
+                const existingSub = getStudentSubjectRecord(s, year, term, subject);
+                const sub = existingSub || { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
+                if (!existingSub) {
+                    s.subjectsData[year][term][normalizeSubjectKey(subject)] = sub;
+                }
                 const totalSba100 = (parseFloat(sub.indTest1) || 0) + (parseFloat(sub.groupTest) || 0) + (parseFloat(sub.indTest2) || 0) + (parseFloat(sub.homework) || 0);
                 const sba50 = (totalSba100 * 0.5).toFixed(1);
                 const exam50 = ((parseFloat(sub.exam) || 0) * 0.5).toFixed(1);
                 const overallTotal = (parseFloat(sba50) + parseFloat(exam50)).toFixed(1);
                 const grade = computeGrade(overallTotal);
+                const subPos = subjectPosMap.get(s.id) || 'Pending';
                 return \`
-                    <tr>
+                    <tr data-student-id="\${s.id}">
                         <td class="p-2.5 font-medium">\${idx + 1}. \${s.name}</td>
-                        <td class="p-2.5 text-center"><input type="number" value="\${sub.indTest1}" onchange="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'indTest1', this.value, 30)" class="w-16 p-1 border rounded text-center font-semibold" placeholder="30"></td>
-                        <td class="p-2.5 text-center"><input type="number" value="\${sub.groupTest}" onchange="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'groupTest', this.value, 20)" class="w-16 p-1 border rounded text-center font-semibold" placeholder="20"></td>
-                        <td class="p-2.5 text-center"><input type="number" value="\${sub.indTest2}" onchange="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'indTest2', this.value, 30)" class="w-16 p-1 border rounded text-center font-semibold" placeholder="30"></td>
-                        <td class="p-2.5 text-center"><input type="number" value="\${sub.homework}" onchange="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'homework', this.value, 20)" class="w-16 p-1 border rounded text-center font-semibold" placeholder="20"></td>
+                        <td class="p-2.5 text-center"><input type="number" data-field="indTest1" value="\${sub.indTest1}" oninput="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'indTest1', this.value, 30)" onchange="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'indTest1', this.value, 30)" class="w-16 p-1 border rounded text-center font-semibold" placeholder="30"></td>
+                        <td class="p-2.5 text-center"><input type="number" data-field="groupTest" value="\${sub.groupTest}" oninput="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'groupTest', this.value, 20)" onchange="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'groupTest', this.value, 20)" class="w-16 p-1 border rounded text-center font-semibold" placeholder="20"></td>
+                        <td class="p-2.5 text-center"><input type="number" data-field="indTest2" value="\${sub.indTest2}" oninput="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'indTest2', this.value, 30)" onchange="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'indTest2', this.value, 30)" class="w-16 p-1 border rounded text-center font-semibold" placeholder="30"></td>
+                        <td class="p-2.5 text-center"><input type="number" data-field="homework" value="\${sub.homework}" oninput="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'homework', this.value, 20)" onchange="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'homework', this.value, 20)" class="w-16 p-1 border rounded text-center font-semibold" placeholder="20"></td>
                         <td class="p-2.5 text-center font-bold bg-blue-50">\${totalSba100}</td>
                         <td class="p-2.5 text-center font-semibold bg-blue-100 text-blue-900">\${sba50}</td>
-                        <td class="p-2.5 text-center"><input type="number" value="\${sub.exam}" onchange="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'exam', this.value, 100)" class="w-16 p-1 border rounded text-center font-semibold" placeholder="100"></td>
+                        <td class="p-2.5 text-center"><input type="number" data-field="exam" value="\${sub.exam}" oninput="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'exam', this.value, 100)" onchange="updateAssessmentScore(\${globalIdx}, '\${year}', '\${term}', '\${subject}', 'exam', this.value, 100)" class="w-16 p-1 border rounded text-center font-semibold" placeholder="100"></td>
                         <td class="p-2.5 text-center font-semibold bg-blue-100 text-blue-900">\${exam50}</td>
                         <td class="p-2.5 text-center font-black bg-amber-50 text-amber-950">\${overallTotal}</td>
                         <td class="p-2.5 text-center"><span class="px-2 py-0.5 bg-amber-100 text-amber-900 rounded font-bold text-xs">\${grade}</span></td>
-                        <td class="p-2.5 text-center"><span class="px-2 py-0.5 bg-blue-100 text-blue-900 rounded font-semibold text-xs">\${s.position || 'Pending'}</span></td>
+                        <td class="p-2.5 text-center"><span class="px-2 py-0.5 bg-blue-100 text-blue-900 rounded font-semibold text-xs">\${subPos}</span></td>
                     </tr>
                 \`;
             }).join('');
@@ -2020,26 +2070,25 @@ export default {
             let num = parseFloat(val);
             if (!Number.isFinite(num) || num < 0) num = 0;
             if (num > maxLimit) {
-                alert(\`Maximum allowed score for this assessment is \${maxLimit}\`);
                 num = maxLimit;
             }
 
             if (!studentsData[index].subjectsData) studentsData[index].subjectsData = {};
             if (!studentsData[index].subjectsData[year]) studentsData[index].subjectsData[year] = {};
             if (!studentsData[index].subjectsData[year][term]) studentsData[index].subjectsData[year][term] = {};
-            if (!studentsData[index].subjectsData[year][term][subject]) {
-                studentsData[index].subjectsData[year][term][subject] = {
-                    indTest1: 0,
-                    groupTest: 0,
-                    indTest2: 0,
-                    homework: 0,
-                    exam: 0
-                };
-            }
 
-            studentsData[index].subjectsData[year][term][subject][field] = num;
+            const canonicalSubject = normalizeSubjectKey(subject);
+            const currentRec = getStudentSubjectRecord(studentsData[index], year, term, subject) || {
+                indTest1: 0,
+                groupTest: 0,
+                indTest2: 0,
+                homework: 0,
+                exam: 0
+            };
+            currentRec[field] = num;
+            studentsData[index].subjectsData[year][term][canonicalSubject] = currentRec;
+
             recomputeClassPositions(studentsData[index].class, year, term);
-            renderGradingTable();
         }
 
         function computeGrade(total) {
@@ -2057,6 +2106,8 @@ export default {
             const selectGrading = document.getElementById('grading-class-filter');
             const selectedClass = selectGrading ? selectGrading.value : classesData[0];
             const term = document.getElementById('grading-term-filter').value;
+            const subject = document.getElementById('grading-subject-filter').value;
+            syncVisibleGradingInputsToModel(year, term, subject);
             recomputeClassPositions(selectedClass, year, term);
             renderGradingTable();
             alert('Grading table refreshed successfully.');
@@ -2072,9 +2123,37 @@ export default {
             }
             const year = document.getElementById('grading-year-filter').value || '2026';
             const term = document.getElementById('grading-term-filter').value;
+            const subject = document.getElementById('grading-subject-filter').value;
+            syncVisibleGradingInputsToModel(year, term, subject);
             recomputeClassPositions(selectedClass, year, term);
             renderGradingTable();
-            alert(\`Grades, totals, and ordinal positions successfully computed for \${selectedClass}!\`);
+        }
+
+        function computeAndTransferToReports() {
+            const selectGrading = document.getElementById('grading-class-filter');
+            const selectedClass = selectGrading ? selectGrading.value : classesData[0];
+            const classStudents = studentsData.filter(s => s.class === selectedClass);
+            if (classStudents.length === 0) {
+                alert('No students to grade in this class.');
+                return;
+            }
+            const year = document.getElementById('grading-year-filter').value || '2026';
+            const term = document.getElementById('grading-term-filter').value;
+            const subject = document.getElementById('grading-subject-filter').value;
+
+            syncVisibleGradingInputsToModel(year, term, subject);
+            recomputeClassPositions(selectedClass, year, term);
+            renderGradingTable();
+
+            const histYear = document.getElementById('history-year-filter');
+            const histClass = document.getElementById('history-class-filter');
+            const histTerm = document.getElementById('history-term-filter');
+            if (histYear) histYear.value = year;
+            if (histClass) histClass.value = selectedClass;
+            if (histTerm) histTerm.value = term;
+
+            switchTab('history');
+            renderHistoryView();
         }
 
         function getOrdinal(n) {
@@ -2087,6 +2166,7 @@ export default {
             const subject = document.getElementById('grading-subject-filter').value;
             const term = document.getElementById('grading-term-filter').value;
             const className = document.getElementById('grading-class-filter').value;
+            syncVisibleGradingInputsToModel(year, term, subject);
             const registeredTeacherName = teachersList.length > 0 ? teachersList[0] : (currentUser ? currentUser.name : 'Assigned Teacher');
             
             let content = \`\${schoolProfile.name.toUpperCase()}\\nSCHOOL BASED ASSESSMENT AT BASIC EDUCATIONAL LEVEL\\nTERMELY SCORING FOR PRIMARY AND JUNIOR HIGH SCHOOLS\\nYear: \${year} | Class: \${className} | Subject: \${subject} | Term: \${term} | Teacher: \${registeredTeacherName}\\n\\n\`;
@@ -2115,8 +2195,17 @@ export default {
             const year = document.getElementById('grading-year-filter')?.value || '2026';
             const className = document.getElementById('grading-class-filter')?.value || classesData[0];
             const term = document.getElementById('grading-term-filter')?.value || 'Term 1';
+            const subject = document.getElementById('grading-subject-filter')?.value || 'MATHEMATICS';
+            syncVisibleGradingInputsToModel(year, term, subject);
             recomputeClassPositions(className, year, term);
-            alert('Full class assessment sheets and individual report cards successfully finalized and archived to Student History!');
+
+            const histYear = document.getElementById('history-year-filter');
+            const histClass = document.getElementById('history-class-filter');
+            const histTerm = document.getElementById('history-term-filter');
+            if (histYear) histYear.value = year;
+            if (histClass) histClass.value = className;
+            if (histTerm) histTerm.value = term;
+
             switchTab('history');
             renderHistoryView();
         }
