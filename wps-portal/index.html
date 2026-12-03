@@ -6077,6 +6077,29 @@
             renderExamHistoryDropdowns();
             renderExamHistoryView();
         }
+            function deleteArchivedExam(archiveId) {
+            const idx = examHistoryArchive.findIndex(a => a.id === archiveId);
+            if (idx === -1) return;
+            if (!confirm('Are you sure you want to delete this archived exam?')) return;
+            examHistoryArchive.splice(idx, 1);
+            persistExamHistoryArchive();
+            renderExamHistoryDropdowns();
+            renderExamHistoryView();
+        }
+
+        function printDocument(orientation) {
+            // Remove any previous dynamic print orientation style
+            const oldStyle = document.getElementById('dynamic-print-orientation');
+            if (oldStyle) oldStyle.remove();
+
+            // Inject @page orientation rule ('landscape' for SBA, 'portrait' for Report Card)
+            const style = document.createElement('style');
+            style.id = 'dynamic-print-orientation';
+            style.innerHTML = `@media print { @page { size: A4 ${orientation}; margin: 8mm; } }`;
+            document.head.appendChild(style);
+
+            window.print();
+        }
     </script>
 </body>
 </html>
