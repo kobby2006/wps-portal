@@ -14,36 +14,133 @@
             --accent: #991b1b;
         }
         @media print {
-            .no-print { display: none !important; }
-            body { background: white; color: black; }
-            .assessment-print-page { page-break-after: always; border: 2px solid black !important; padding: 20px !important; margin: 0 !important; }
-            .report-card-page { page-break-after: always; border: 2px solid black !important; padding: 15px !important; margin: 0 !important; }
-            body.printing-flashcards * { visibility: hidden; }
-            body.printing-flashcards #flashcards-print-sheet,
-            body.printing-flashcards #flashcards-print-sheet * { visibility: visible; }
-            body.printing-flashcards #flashcards-print-sheet {
-                position: fixed;
-                left: 0;
-                top: 0;
-                width: 100%;
-                display: grid !important;
-                grid-template-columns: repeat(2, 1fr);
-                gap: 16px;
-                padding: 15mm;
-                background: white;
-            }
-            .flashcard-print-box {
-                border: 2px dashed #1e3a8a;
-                border-radius: 12px;
-                padding: 16px;
-                page-break-inside: avoid;
-                min-height: 180px;
-                display: flex;
-                flex-direction: column;
-                justify-content: space-between;
-            }
-        }
+    /* 1. Hide navigation, buttons, and filter cards */
+    .no-print,
+    aside,
+    nav,
+    header,
+    button,
+    select,
+    input[type="checkbox"] {
+        display: none !important;
+    }
 
+    /* 2. Remove background colors, shadows, and extra outer padding */
+    body,
+    html,
+    #app-container,
+    main {
+        background: #ffffff !important;
+        color: #000000 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        overflow: visible !important;
+    }
+
+    .container,
+    .main-content,
+    .card {
+        box-shadow: none !important;
+        border: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    /* 3. SBA Table: Compact rows so all student names fit cleanly */
+    table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        font-size: 11px !important;
+        page-break-inside: auto !important;
+    }
+
+    thead {
+        display: table-header-group !important;
+    }
+
+    tr {
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+    }
+
+    th,
+    td {
+        padding: 4px 6px !important;
+    }
+
+    td input {
+        border: none !important;
+        background: transparent !important;
+        padding: 0 !important;
+        width: 100% !important;
+        text-align: center !important;
+        font-size: 11px !important;
+    }
+
+    /* 4. Assessment Sheets & Report Cards: One per page cleanly */
+    .assessment-print-page {
+        page-break-after: always;
+        break-after: page;
+        border: 2px solid black !important;
+        padding: 20px !important;
+        margin: 0 !important;
+    }
+
+    .report-card-page,
+    .report-card,
+    .report-sheet {
+        page-break-after: always !important;
+        break-after: page !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+        border: 2px solid black !important;
+        padding: 15px !important;
+        margin: 0 auto !important;
+        width: 100% !important;
+    }
+
+    .assessment-print-page:last-child,
+    .report-card-page:last-child,
+    .report-card:last-child,
+    .report-sheet:last-child {
+        page-break-after: auto !important;
+        break-after: auto !important;
+    }
+
+    /* 5. Flashcards Print Layout */
+    body.printing-flashcards * {
+        visibility: hidden;
+    }
+    body.printing-flashcards #flashcards-print-sheet,
+    body.printing-flashcards #flashcards-print-sheet * {
+        visibility: visible;
+    }
+    body.printing-flashcards #flashcards-print-sheet {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 16px;
+        padding: 15mm;
+        background: white;
+    }
+    .flashcard-print-box {
+        border: 2px dashed #1e3a8a;
+        border-radius: 12px;
+        padding: 16px;
+        page-break-inside: avoid;
+        min-height: 180px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+        }
+        
         /* 3D Flip Card Styling */
         .flashcard-scene {
             perspective: 1000px;
