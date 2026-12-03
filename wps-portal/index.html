@@ -934,7 +934,7 @@
 
                 <!-- TAB: STUDENT HISTORY & SUBMITTED ASSESSMENT SHEETS -->
                 <section id="tab-history" class="hidden space-y-6">
-                    <div class="bg-white p-6 rounded-2xl shadow border border-slate-100 space-y-4">
+                    <div class="bg-white p-6 rounded-2xl shadow border border-slate-100 space-y-4 no-print">
                         <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                             <div>
                                 <h2 class="text-xl font-bold text-slate-900">Student History &amp; Full Class Assessment Sheets (Year Archive)</h2>
@@ -944,7 +944,8 @@
                                 <button type="button" id="admin-compute-positions-btn" onclick="computeAndSaveClassPositions()" class="hidden px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-black rounded-xl shadow-md transition flex items-center gap-1.5">
                                     Compute All Positions &amp; Totals (1st – Last)
                                 </button>
-                                <button type="button" onclick="window.print()" class="px-4 py-2.5 bg-slate-800 text-white text-xs font-semibold rounded-xl hover:bg-slate-700">Print All Records</button>
+                                <button type="button" onclick="printDocument('landscape')" class="px-4 py-2.5 bg-blue-900 text-white text-xs font-semibold rounded-xl hover:bg-blue-800">Print Assessment Sheet (Landscape)</button>
+                                <button type="button" onclick="printDocument('portrait')" class="px-4 py-2.5 bg-slate-800 text-white text-xs font-semibold rounded-xl hover:bg-slate-700">Print Report Cards (Portrait)</button>
                             </div>
                         </div>
 
@@ -979,7 +980,7 @@
                         <p class="text-slate-500 italic p-4">No finalized assessment sheets or reports found. Click "Finalize &amp; Save Assessment Sheet" from the SBA grading tab.</p>
                     </div>
                 </section>
-
+                
                 <!-- TAB: LMS & TEACHER TRAINING HUB -->
                 <section id="tab-lms" class="hidden space-y-6">
                     <div class="bg-white p-6 rounded-2xl shadow border border-slate-100 space-y-6">
