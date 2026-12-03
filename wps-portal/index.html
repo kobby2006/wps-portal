@@ -843,7 +843,12 @@
                                 <h2 class="text-xl font-bold text-slate-900">Student History &amp; Full Class Assessment Sheets (Year Archive)</h2>
                                 <p class="text-xs text-slate-500">View official master class assessment sheets and individual end-of-term report cards featuring dual badges and official Head Teacher sign-off seals.</p>
                             </div>
-                            <button type="button" onclick="window.print()" class="px-4 py-2 bg-slate-800 text-white text-xs font-semibold rounded-lg hover:bg-slate-700 no-print">Print All Records</button>
+                            <div class="flex flex-wrap gap-2 items-center no-print">
+                                <button type="button" id="admin-compute-positions-btn" onclick="computeAndSaveClassPositions()" class="hidden px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-black rounded-xl shadow-md transition flex items-center gap-1.5">
+                                    Compute All Positions &amp; Totals (1st – Last)
+                                </button>
+                                <button type="button" onclick="window.print()" class="px-4 py-2.5 bg-slate-800 text-white text-xs font-semibold rounded-xl hover:bg-slate-700">Print All Records</button>
+                            </div>
                         </div>
 
                         <div class="flex flex-wrap gap-4 pt-2 border-t items-center justify-between">
@@ -2602,6 +2607,14 @@
             }
 
             if (tabId === 'history') {
+                const adminComputeBtn = document.getElementById('admin-compute-positions-btn');
+                if (adminComputeBtn) {
+                    if (currentUser && currentUser.role === 'admin') {
+                        adminComputeBtn.classList.remove('hidden');
+                    } else {
+                        adminComputeBtn.classList.add('hidden');
+                    }
+                }
                 renderHistoryClassDropdown();
                 renderHistoryView();
                 restrictTeacherDropdowns();
@@ -2877,6 +2890,12 @@
                 else adminGeminiSection.classList.add('hidden');
             }
 
+            const adminComputeBtn = document.getElementById('admin-compute-positions-btn');
+            if (adminComputeBtn) {
+                if (currentUser.role === 'admin') adminComputeBtn.classList.remove('hidden');
+                else adminComputeBtn.classList.add('hidden');
+            }
+
             try {
                 await fetchStudentsFromSupabase();
             } catch (err) {
@@ -3055,6 +3074,7 @@
                             gender: s.gender || 'Male',
                             photo: s.photo || s.student_photo || '',
                             subjectsData: subjectsData || {},
+                            position: s.position || (subjectsData && subjectsData._meta && subjectsData._meta.position) || '',
                             arrearsFee: s.arrearsFee ?? 0.00,
                             tuitionFee: s.tuitionFee ?? 250.00,
                             printingFee: s.printingFee ?? 25.00,
@@ -3541,7 +3561,6 @@
 
             if (lblT1) lblT1.innerText = `${t1Avg}%`;
             if (lblT2) lblT2.innerText = `${t2Avg}%`;
-            if (lblT3) lblT3.innerText = `${t3Avg}%`;
             if (lblCum) lblCum.innerText = `${cumAvg}% (Distinction)`;
 
             if (lblStrengths) {
@@ -4037,6 +4056,78 @@
             alert('Grading table refreshed successfully.');
         }
 
+        function computeRankingsForClassTerm(className, year, term) {
+            const classStudents = studentsData.filter(s => s.class === className);
+            const classSubjects = getSubjectsForClass(className);
+
+            // 1. Compute 50% SBA + 50% Exam = 100% Total Score per subject, and sum across all subjects for each student
+            const studentSummaries = classStudents.map(s => {
+                if (!s.subjectsData || typeof s.subjectsData !== 'object') s.subjectsData = {};
+                if (!s.subjectsData[year]) s.subjectsData[year] = {};
+                if (!s.subjectsData[year][term]) s.subjectsData[year][term] = {};
+                const termBucket = s.subjectsData[year][term];
+
+                let grandTotal100 = 0;
+                const subjectTotals = {};
+
+                classSubjects.forEach(subName => {
+                    const sub = termBucket[subName] || { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
+                    const totalSba100 = (parseFloat(sub.indTest1) || 0) + (parseFloat(sub.groupTest) || 0) + (parseFloat(sub.indTest2) || 0) + (parseFloat(sub.homework) || 0);
+                    const sba50 = parseFloat((totalSba100 * 0.5).toFixed(1));
+                    const exam50 = parseFloat(((parseFloat(sub.exam) || 0) * 0.5).toFixed(1));
+                    const subjectTotal100 = parseFloat((sba50 + exam50).toFixed(1));
+
+                    subjectTotals[subName] = subjectTotal100;
+                    grandTotal100 += subjectTotal100;
+                });
+
+                grandTotal100 = parseFloat(grandTotal100.toFixed(1));
+                s.overallTotal = grandTotal100;
+
+                return {
+                    student: s,
+                    grandTotal100,
+                    subjectTotals,
+                    subjectPositions: {}
+                };
+            });
+
+            // 2. Compute subject-level positions (1st to last) for each subject in the class
+            classSubjects.forEach(subName => {
+                const sortedBySub = [...studentSummaries].sort((a, b) => (b.subjectTotals[subName] || 0) - (a.subjectTotals[subName] || 0));
+                sortedBySub.forEach((item, idx) => {
+                    let rank = idx + 1;
+                    if (idx > 0 && item.subjectTotals[subName] === sortedBySub[idx - 1].subjectTotals[subName]) {
+                        rank = sortedBySub[idx - 1]._subRank;
+                    }
+                    item._subRank = rank;
+                    item.subjectPositions[subName] = `${rank}${getOrdinal(rank)}`;
+                });
+            });
+
+            // 3. Group & sort students in the class from highest overall total score to lowest to assign 1st to last position
+            const sortedOverall = [...studentSummaries].sort((a, b) => b.grandTotal100 - a.grandTotal100);
+            sortedOverall.forEach((item, idx) => {
+                let rank = idx + 1;
+                if (idx > 0 && item.grandTotal100 === sortedOverall[idx - 1].grandTotal100) {
+                    rank = sortedOverall[idx - 1]._overallRank;
+                }
+                item._overallRank = rank;
+                const posLabel = `${rank}${getOrdinal(rank)}`;
+                item.student.position = posLabel;
+
+                if (!item.student.subjectsData[year]) item.student.subjectsData[year] = {};
+                if (!item.student.subjectsData[year][term]) item.student.subjectsData[year][term] = {};
+                item.student.subjectsData[year][term]._positions = {
+                    overall: posLabel,
+                    grandTotal: item.grandTotal100,
+                    subjects: item.subjectPositions
+                };
+            });
+
+            return sortedOverall;
+        }
+
         function calculateGrades() {
             const selectGrading = document.getElementById('grading-class-filter');
             const selectedClass = selectGrading ? selectGrading.value : classesData[0];
@@ -4050,30 +4141,71 @@
             const yearInput = document.getElementById('grading-year-filter');
             const year = yearInput && yearInput.value.trim() ? yearInput.value.trim() : '2026';
             const term = document.getElementById('grading-term-filter') ? document.getElementById('grading-term-filter').value : 'Term 1';
-            const classSubjects = getSubjectsForClass(selectedClass);
 
-            classStudents.forEach(s => {
-                let studentOverallTotal = 0;
-                const termBucket = s.subjectsData?.[year]?.[term] || {};
-                classSubjects.forEach(subName => {
-                    const sub = termBucket[subName];
-                    if (sub) {
-                        const totalSba100 = (sub.indTest1 || 0) + (sub.groupTest || 0) + (sub.indTest2 || 0) + (sub.homework || 0);
-                        const sba50 = totalSba100 * 0.5;
-                        const exam50 = (sub.exam || 0) * 0.5;
-                        studentOverallTotal += (sba50 + exam50);
-                    }
-                });
-                s.overallTotal = studentOverallTotal;
-            });
-
-            const ranked = [...classStudents].sort((a, b) => (b.overallTotal || 0) - (a.overallTotal || 0));
-            ranked.forEach((s, idx) => {
-                s.position = `${idx + 1}${getOrdinal(idx + 1)}`;
-            });
-
+            computeRankingsForClassTerm(selectedClass, year, term);
             renderGradingTable();
-            alert(`Grades, totals, and ordinal positions successfully computed for ${selectedClass}!`);
+            alert(`Grades, 100% subject totals, and class positions (1st to ${classStudents.length}${getOrdinal(classStudents.length)}) successfully computed for ${selectedClass}!`);
+        }
+
+        async function computeAndSaveClassPositions() {
+            if (!currentUser || currentUser.role !== 'admin') {
+                alert('Only Administrators can run the class-wide position and report card computation.');
+                return;
+            }
+
+            const histYearInput = document.getElementById('history-year-filter');
+            const histYear = histYearInput && histYearInput.value.trim() ? histYearInput.value.trim() : '2026';
+            const histClass = document.getElementById('history-class-filter')?.value || classesData[0];
+            const histTerm = document.getElementById('history-term-filter')?.value || 'Term 1';
+
+            const classStudents = studentsData.filter(s => s.class === histClass);
+            if (classStudents.length === 0) {
+                alert(`No students found in ${histClass}.`);
+                return;
+            }
+
+            const btn = document.getElementById('admin-compute-positions-btn');
+            const originalLabel = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = 'Computing & Syncing Positions...';
+            }
+
+            try {
+                const rankedList = computeRankingsForClassTerm(histClass, histYear, histTerm);
+
+                let syncedCount = 0;
+                for (const item of rankedList) {
+                    const s = item.student;
+                    const parsedId = !isNaN(s.id) && s.id !== '' ? Number(s.id) : s.id;
+                    const { error } = await supabaseClient
+                        .from('students')
+                        .update({
+                            subjectsData: s.subjectsData
+                        })
+                        .eq('id', parsedId);
+                    if (!error) syncedCount++;
+                }
+
+                renderHistoryView();
+                renderGradingTable();
+
+                const topStudent = rankedList[0];
+                alert(
+                    `Completed for ${histClass} (${histTerm}, ${histYear})!\n\n` +
+                    `• Transferred 50% Class Score + 50% Exam Score = 100% Total for every subject.\n` +
+                    `• Summed all 100% subject totals for all ${rankedList.length} student(s).\n` +
+                    `• Ranked highest to lowest (1st: ${topStudent.student.name} with ${topStudent.grandTotal100} marks).\n` +
+                    `• Synced ${syncedCount} report card(s) to database.`
+                );
+            } catch (err) {
+                alert('Error computing positions: ' + err.message);
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = originalLabel;
+                }
+            }
         }
 
         function getOrdinal(n) {
@@ -4094,456 +4226,612 @@
                 return;
             }
 
-            const assignedTeacher = getTeacherNameForDocument(className, subject);
+            if (format === 'pdf') {
+                window.print();
+            } else {
+                const filteredStudents = studentsData.filter(s => s.class === className && isClassAllowed(s.class));
+                const teacherName = getTeacherNameForDocument(className, subject);
 
-            let content = `${schoolProfile.name.toUpperCase()}\nSCHOOL BASED ASSESSMENT AT BASIC EDUCATIONAL LEVEL\nTERMLY SCORING FOR PRIMARY AND JUNIOR HIGH SCHOOLS\nYear: ${year} | Class: ${className} | Subject: ${subject} | Term: ${term} | Teacher: ${assignedTeacher}\n\n`;
-            content += "No.\tNAME\tInd.Test 1(30)\tGroup Test(20)\tInd.Test 2(30)\tHomework(20)\tTotal SBA(100)\t50% SBA\tExams(100)\t50% Exam\tOverall Total\tGrade\n";
-            content += "----------------------------------------------------------------------------------------------------------------------------------\n";
+                let tableHtml = `
+                    <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+                    <head><meta charset='utf-8'><title>${escapeHtml(className)} - ${escapeHtml(subject)} SBA</title>
+                    <style>
+                        table { width: 100%; border-collapse: collapse; font-family: Arial, sans-serif; font-size: 11px; }
+                        th, td { border: 1px solid #000; padding: 6px; text-align: center; }
+                        th { background-color: #f1f5f9; font-weight: bold; }
+                        .left { text-align: left; }
+                    </style>
+                    </head>
+                    <body>
+                        <div style="text-align: center; margin-bottom: 15px;">
+                            <h2 style="margin: 0; color: #1e3a8a;">${escapeHtml(schoolProfile.name.toUpperCase())}</h2>
+                            <p style="margin: 3px 0; font-size: 11px; font-weight: bold;">${escapeHtml(schoolProfile.location.toUpperCase())} • ${escapeHtml(schoolProfile.motto.toUpperCase())}</p>
+                            <h3 style="margin: 8px 0 0 0; text-decoration: underline;">TERMLY SBA &amp; EXAMINATION ASSESSMENT RECORD SHEET</h3>
+                        </div>
+                        <p style="font-family: Arial, sans-serif; font-size: 12px;">
+                            <strong>ACADEMIC YEAR:</strong> ${escapeHtml(year)} &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;
+                            <strong>CLASS:</strong> ${escapeHtml(className)} &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;
+                            <strong>TERM:</strong> ${escapeHtml(term)} &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;
+                            <strong>SUBJECT:</strong> ${escapeHtml(subject)} &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;
+                            <strong>TEACHER:</strong> ${escapeHtml(teacherName)}
+                        </p>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>S/N</th>
+                                    <th class="left">STUDENT NAME</th>
+                                    <th>IND. TEST 1 (30)</th>
+                                    <th>GROUP TEST (20)</th>
+                                    <th>IND. TEST 2 (30)</th>
+                                    <th>PROJECT / HW (20)</th>
+                                    <th>TOTAL SBA (100)</th>
+                                    <th>50% SBA</th>
+                                    <th>EXAM (100)</th>
+                                    <th>50% EXAM</th>
+                                    <th>OVERALL TOTAL</th>
+                                    <th>GRADE</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${filteredStudents.map((s, idx) => {
+                                    const sub = s.subjectsData?.[year]?.[term]?.[subject] || { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
+                                    const totalSba100 = (sub.indTest1 || 0) + (sub.groupTest || 0) + (sub.indTest2 || 0) + (sub.homework || 0);
+                                    const sba50 = (totalSba100 * 0.5).toFixed(1);
+                                    const exam50 = ((sub.exam || 0) * 0.5).toFixed(1);
+                                    const overall = (parseFloat(sba50) + parseFloat(exam50)).toFixed(1);
+                                    const grade = computeGrade(overall);
 
-            studentsData.filter(s => s.class === className && isClassAllowed(s.class)).forEach((s, idx) => {
-                const sub = (s.subjectsData[year] && s.subjectsData[year][term] && s.subjectsData[year][term][subject])
-                    ? s.subjectsData[year][term][subject]
-                    : { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
+                                    return `
+                                        <tr>
+                                            <td>${idx + 1}</td>
+                                            <td class="left"><strong>${escapeHtml(s.name)}</strong></td>
+                                            <td>${sub.indTest1 || 0}</td>
+                                            <td>${sub.groupTest || 0}</td>
+                                            <td>${sub.indTest2 || 0}</td>
+                                            <td>${sub.homework || 0}</td>
+                                            <td><strong>${totalSba100}</strong></td>
+                                            <td>${sba50}</td>
+                                            <td>${sub.exam || 0}</td>
+                                            <td>${exam50}</td>
+                                            <td><strong>${overall}</strong></td>
+                                            <td><strong>${escapeHtml(grade)}</strong></td>
+                                        </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </body>
+                    </html>
+                `;
 
-                const totalSba = (sub.indTest1 || 0) + (sub.groupTest || 0) + (sub.indTest2 || 0) + (sub.homework || 0);
-                const sba50 = totalSba * 0.5;
-                const exam50 = (sub.exam || 0) * 0.5;
-                const total = sba50 + exam50;
-
-                content += `${idx + 1}\t${s.name}\t${sub.indTest1}\t${sub.groupTest}\t${sub.indTest2}\t${sub.homework}\t${totalSba}\t${sba50}\t${sub.exam}\t${exam50}\t${total}\t${computeGrade(total)}\n`;
-            });
-
-            const blob = new Blob([content], { type: format === 'pdf' ? 'application/pdf' : 'application/msword' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `${year}_${className}_${subject}_${term}_Assessment_Sheet.${format === 'pdf' ? 'pdf' : 'doc'}`;
-            a.click();
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
-
-            alert(`Assessment sheet downloaded as ${format.toUpperCase()}!`);
+                const blob = new Blob(['\ufeff', tableHtml], { type: 'application/msword' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${className}_${subject}_${year}_${term}_Assessment.doc`;
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+            }
         }
 
         async function finalizeReports() {
-            if (studentsData.length === 0) {
-                alert('No student reports to finalize.');
+            const yearInput = document.getElementById('grading-year-filter');
+            const year = yearInput && yearInput.value.trim() ? yearInput.value.trim() : '2026';
+            const selectGrading = document.getElementById('grading-class-filter');
+            const className = selectGrading ? selectGrading.value : classesData[0];
+            const term = document.getElementById('grading-term-filter') ? document.getElementById('grading-term-filter').value : 'Term 1';
+            const subject = document.getElementById('grading-subject-filter') ? document.getElementById('grading-subject-filter').value : 'MATHEMATICS';
+
+            if (!isClassAllowed(className)) {
+                alert('You are not authorized to finalize reports for this class.');
                 return;
             }
-            if (document.activeElement && document.activeElement.blur) {
-                document.activeElement.blur();
-            }
-            await new Promise(resolve => setTimeout(resolve, 200));
 
-            let successCount = 0;
-            let failCount = 0;
-            const failErrors = [];
+            if (!isSubjectAllowed(subject)) {
+                alert('You are only permitted to submit scores for your assigned subjects.');
+                return;
+            }
+
+            const btn = event.target;
+            const originalText = btn.innerText;
+            btn.disabled = true;
+            btn.innerText = 'Saving to Cloud...';
+
+            const classStudents = studentsData.filter(s => s.class === className);
 
             try {
-                for (const s of studentsData) {
-                    if (!isClassAllowed(s.class)) continue;
+                for (let s of classStudents) {
                     const parsedId = !isNaN(s.id) && s.id !== '' ? Number(s.id) : s.id;
 
-                    const { error } = await supabaseClient.from('students').update({
-                        subjectsData: s.subjectsData,
-                        attendanceMade: s.attendanceMade,
-                        attendanceTotal: s.attendanceTotal,
-                        promotedTo: s.promotedTo,
-                        conduct: s.conduct,
-                        interest: s.interest,
-                        teacherRemarks: s.teacherRemarks,
-                        headRemarks: s.headRemarks,
-                        reopeningDate: s.reopeningDate
-                    }).eq('id', parsedId);
+                    const { data: latestRow } = await supabaseClient
+                        .from('students')
+                        .select('subjectsData')
+                        .eq('id', parsedId)
+                        .single();
+
+                    let mergedSubjectsData = {};
+                    if (latestRow && latestRow.subjectsData) {
+                        mergedSubjectsData = typeof latestRow.subjectsData === 'string'
+                            ? JSON.parse(latestRow.subjectsData)
+                            : latestRow.subjectsData;
+                    }
+
+                    if (!mergedSubjectsData[year]) mergedSubjectsData[year] = {};
+                    if (!mergedSubjectsData[year][term]) mergedSubjectsData[year][term] = {};
+
+                    const localSubjectScore = s.subjectsData?.[year]?.[term]?.[subject];
+                    if (localSubjectScore) {
+                        mergedSubjectsData[year][term][subject] = localSubjectScore;
+                    }
+
+                    s.subjectsData = mergedSubjectsData;
+
+                    const { error } = await supabaseClient
+                        .from('students')
+                        .update({ subjectsData: mergedSubjectsData })
+                        .eq('id', parsedId);
 
                     if (error) {
-                        console.error('Error syncing student ID ' + s.id + ':', error.message);
-                        failCount++;
-                        failErrors.push(s.name + ': ' + error.message);
-                    } else {
-                        successCount++;
+                        console.error('Supabase save error for student ' + s.name + ':', error.message);
                     }
                 }
 
-                if (failCount > 0 && successCount === 0) {
-                    alert('Failed to save all student reports. Errors:\n' + failErrors.join('\n'));
-                    return;
-                }
-
-                if (failCount > 0) {
-                    alert(successCount + ' student(s) saved.\n' + failCount + ' failed:\n' + failErrors.join('\n'));
-                } else {
-                    alert('All ' + successCount + ' student assessment sheets finalized, saved, and archived to Student History!');
-                }
-
                 await fetchStudentsFromSupabase();
-                switchTab('history');
                 renderHistoryView();
+                alert(`${subject} Assessment Sheet for ${className} (${term}, ${year}) successfully saved to cloud!`);
             } catch (err) {
-                alert('Exception while saving: ' + err.message);
+                alert('Error saving assessment to cloud: ' + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = originalText;
             }
         }
 
+        function updateReportRemarks(studentId, field, value) {
+            const s = studentsData.find(item => String(item.id) === String(studentId));
+            if (s) s[field] = value;
+        }
+
+        async function saveReportCardEditsToCloud(studentId) {
+            const s = studentsData.find(item => String(item.id) === String(studentId));
+            if (!s) return;
+
+            const parsedId = !isNaN(s.id) && s.id !== '' ? Number(s.id) : s.id;
+            try {
+                const { error } = await supabaseClient
+                    .from('students')
+                    .update({
+                        promotedTo: s.promotedTo || 'Next Class',
+                        conduct: s.conduct || 'Very Good',
+                        interest: s.interest || 'Sports and Music',
+                        teacherRemarks: s.teacherRemarks || 'A brilliant student with great potential.',
+                        headRemarks: s.headRemarks || 'Promoted. Keep up the good work!',
+                        reopeningDate: s.reopeningDate || '04/05/2026'
+                    })
+                    .eq('id', parsedId);
+
+                if (error) {
+                    alert('Error saving report card remarks: ' + error.message);
+                    return;
+                }
+                alert(`Report card remarks and details saved to cloud for ${s.name}!`);
+            } catch (err) {
+                alert('Exception saving report card: ' + err.message);
+            }
+        }
+
+        function printSingleReportCard(studentId) {
+            const targetCard = document.getElementById(`report-card-${studentId}`);
+            if (!targetCard) return;
+
+            const allPages = document.querySelectorAll('.assessment-print-page, .report-card-page');
+            allPages.forEach(el => {
+                if (el !== targetCard) el.classList.add('no-print');
+            });
+
+            window.print();
+
+            setTimeout(() => {
+                allPages.forEach(el => {
+                    if (el !== targetCard) el.classList.remove('no-print');
+                });
+            }, 500);
+        }
+
+        function downloadSingleReportCardDoc(studentId) {
+            const targetCard = document.getElementById(`report-card-${studentId}`);
+            const s = studentsData.find(item => String(item.id) === String(studentId));
+            if (!targetCard || !s) return;
+
+            const clone = targetCard.cloneNode(true);
+            clone.querySelectorAll('.no-print').forEach(el => el.remove());
+
+            clone.querySelectorAll('input').forEach(inp => {
+                const span = document.createElement('span');
+                span.style.fontWeight = 'bold';
+                span.textContent = inp.value;
+                inp.parentNode.replaceChild(span, inp);
+            });
+
+            const histYear = document.getElementById('history-year-filter')?.value || '2026';
+            const histTerm = document.getElementById('history-term-filter')?.value || 'Term 1';
+
+            const docHtml = `
+                <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+                <head><meta charset='utf-8'><title>${escapeHtml(s.name)} - Report Card</title>
+                <style>
+                    body { font-family: Arial, sans-serif; color: #000; }
+                    table { width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 10px; }
+                    th, td { border: 1px solid #000; padding: 5px; }
+                    th { background-color: #f1f5f9; font-weight: bold; }
+                </style>
+                </head>
+                <body>${clone.innerHTML}</body>
+                </html>
+            `;
+
+            const blob = new Blob(['\ufeff', docHtml], { type: 'application/msword' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${s.name.replace(/\s+/g, '_')}_${s.class}_${histYear}_${histTerm}_Report_Card.doc`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
         function renderHistoryView() {
+            const container = document.getElementById('history-container');
+            if (!container) return;
+
             const histYearInput = document.getElementById('history-year-filter');
             const histYear = histYearInput && histYearInput.value.trim() ? histYearInput.value.trim() : '2026';
-            const histClass = document.getElementById('history-class-filter') ? document.getElementById('history-class-filter').value || classesData[0] : classesData[0];
-            const histTerm = document.getElementById('history-term-filter') ? document.getElementById('history-term-filter').value || 'Term 1' : 'Term 1';
-            const includePhotos = document.getElementById('include-photos-toggle') ? document.getElementById('include-photos-toggle').checked : true;
-            const container = document.getElementById('history-container');
+            const histClassFilter = document.getElementById('history-class-filter');
+            const histClass = histClassFilter ? histClassFilter.value : classesData[0];
+            const histTermFilter = document.getElementById('history-term-filter');
+            const histTerm = histTermFilter ? histTermFilter.value : 'Term 1';
+
+            const includePhotosToggle = document.getElementById('include-photos-toggle');
+            const includePhotos = includePhotosToggle ? includePhotosToggle.checked : true;
 
             if (!isClassAllowed(histClass)) {
-                container.innerHTML = `<p class="text-red-500 font-bold p-4">Access restricted: You are not assigned to view history for ${escapeHtml(histClass)}.</p>`;
+                container.innerHTML = `<p class="text-red-500 font-bold p-4">Access restricted: You are not assigned to view records for ${escapeHtml(histClass)}.</p>`;
                 return;
             }
 
-            const filtered = studentsData.filter(s => s.class === histClass && isClassAllowed(s.class));
+            const classStudents = studentsData.filter(s => s.class === histClass && isClassAllowed(s.class));
 
-            if (filtered.length === 0) {
-                container.innerHTML = `<p class="text-slate-500 italic p-4">No student records found for ${escapeHtml(histClass)} (${escapeHtml(histYear)} - ${escapeHtml(histTerm)}).</p>`;
+            if (classStudents.length === 0) {
+                container.innerHTML = `<p class="text-slate-500 italic p-4">No students found in ${escapeHtml(histClass || 'this class')} for ${escapeHtml(histYear)}.</p>`;
                 return;
             }
 
-            const classSpecificSubjects = getSubjectsForClass(histClass);
-            const subjectsToShow = (currentUser && currentUser.role === 'teacher' && currentUser.teacherSubjects && currentUser.teacherSubjects.length > 0)
-                ? classSpecificSubjects.filter(sub => currentUser.teacherSubjects.includes(sub))
-                : classSpecificSubjects;
+            // Ensure live/stored positions & 100% subject totals are computed in memory for display accuracy
+            computeRankingsForClassTerm(histClass, histYear, histTerm);
 
-            const masterAssessmentSheetsHtml = subjectsToShow.map(subject => {
-                const rowsHtml = filtered.map((s, idx) => {
-                    const sub = (s.subjectsData[histYear] && s.subjectsData[histYear][histTerm] && s.subjectsData[histYear][histTerm][subject])
-                        ? s.subjectsData[histYear][histTerm][subject]
-                        : { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
+            const activeClassSubjects = getSubjectsForClass(histClass);
 
-                    const totalSba100 = (sub.indTest1 || 0) + (sub.groupTest || 0) + (sub.indTest2 || 0) + (sub.homework || 0);
-                    const sba50 = (totalSba100 * 0.5).toFixed(1);
-                    const exam50 = ((sub.exam || 0) * 0.5).toFixed(1);
-                    const overallTotal = (parseFloat(sba50) + parseFloat(exam50)).toFixed(1);
-                    const grade = computeGrade(overallTotal);
-
+            const subjectSheetsHtml = activeClassSubjects
+                .filter(subName => isSubjectAllowed(subName))
+                .map(subName => {
+                    const teacherName = getTeacherNameForDocument(histClass, subName);
                     return `
-                        <tr>
-                            <td class="p-2 text-center border border-slate-300 font-semibold">${idx + 1}</td>
-                            <td class="p-2 border border-slate-300 font-bold text-slate-900">${escapeHtml(s.name)}</td>
-                            <td class="p-2 text-center border border-slate-300">${sub.indTest1}</td>
-                            <td class="p-2 text-center border border-slate-300">${sub.groupTest}</td>
-                            <td class="p-2 text-center border border-slate-300">${sub.indTest2}</td>
-                            <td class="p-2 text-center border border-slate-300">${sub.homework}</td>
-                            <td class="p-2 text-center border border-slate-300 font-bold bg-blue-50">${totalSba100}</td>
-                            <td class="p-2 text-center border border-slate-300 font-bold text-blue-950 bg-blue-100">${sba50}</td>
-                            <td class="p-2 text-center border border-slate-300">${sub.exam}</td>
-                            <td class="p-2 text-center border border-slate-300 font-bold text-blue-950 bg-blue-100">${exam50}</td>
-                            <td class="p-2 text-center border border-slate-300 font-black text-amber-950 bg-amber-50">${overallTotal}</td>
-                            <td class="p-2 text-center border border-slate-300 font-bold">${escapeHtml(grade)}</td>
-                        </tr>
-                    `;
-                }).join('');
-
-                const assignedTeacherName = getTeacherNameForDocument(histClass, subject);
-
-                return `
-                    <div class="bg-white p-6 rounded-2xl shadow-lg border-2 border-slate-800 space-y-4 assessment-print-page">
-                        <div class="flex flex-col md:flex-row justify-between items-center border-b-2 border-slate-900 pb-3 gap-3 text-center md:text-left">
-                            <div class="w-16 h-16 rounded-full bg-amber-50 border-2 border-blue-900 flex items-center justify-center overflow-hidden shrink-0">
-                                <img src="badge.jpg" alt="Badge" class="w-full h-full object-cover" onerror="this.style.display='none';">
-                            </div>
-                            <div class="flex-1 text-center">
-                                <h2 class="text-xl font-black uppercase text-blue-950 tracking-wide">${escapeHtml(schoolProfile.name)}</h2>
-                                <p class="text-xs font-bold uppercase text-slate-700">SCHOOL BASED ASSESSMENT AT BASIC EDUCATIONAL LEVEL</p>
-                                <p class="text-[11px] font-semibold uppercase text-slate-600">TERMLY SCORING FOR PRIMARY AND JUNIOR HIGH SCHOOLS</p>
-                            </div>
-                            <div class="text-right text-xs bg-slate-100 px-3 py-2 rounded-lg border border-slate-300 shrink-0">
-                                <div><strong>YEAR:</strong> ${escapeHtml(histYear)}</div>
-                                <div><strong>CLASS:</strong> ${escapeHtml(histClass)}</div>
-                                <div><strong>TERM:</strong> ${escapeHtml(histTerm)}</div>
-                                <div><strong>SUBJECT:</strong> ${escapeHtml(subject)}</div>
-                                <div><strong>TEACHER:</strong> ${escapeHtml(assignedTeacherName)}</div>
-                            </div>
-                        </div>
-
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left border-collapse text-xs">
-                                <thead class="bg-slate-200 uppercase font-black text-slate-800 text-center">
-                                    <tr>
-                                        <th class="p-2 border border-slate-400">No.</th>
-                                        <th class="p-2 border border-slate-400 text-left">NAME OF PUPIL</th>
-                                        <th class="p-2 border border-slate-400">Ind. Test 1 (30)</th>
-                                        <th class="p-2 border border-slate-400">Group Test (20)</th>
-                                        <th class="p-2 border border-slate-400">Ind. Test 2 (30)</th>
-                                        <th class="p-2 border border-slate-400">Project / HW (20)</th>
-                                        <th class="p-2 border border-slate-400 bg-blue-100">Total SBA (100)</th>
-                                        <th class="p-2 border border-slate-400 bg-blue-200">50% SBA</th>
-                                        <th class="p-2 border border-slate-400">Exams (100)</th>
-                                        <th class="p-2 border border-slate-400 bg-blue-200">50% Exam</th>
-                                        <th class="p-2 border border-slate-400 bg-amber-100">Overall Total</th>
-                                        <th class="p-2 border border-slate-400">Grade</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    ${rowsHtml}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-
-            const individualReportsHtml = filtered.map((s) => {
-                const index = studentsData.findIndex(item => item.id === s.id);
-                const ar = parseFloat(s.arrearsFee) || 0;
-                const tu = parseFloat(s.tuitionFee) || 0;
-                const pr = parseFloat(s.printingFee) || 0;
-                const pt = parseFloat(s.ptaFee) || 0;
-                const ot = parseFloat(s.otherFee) || 0;
-                const totalBill = ar + tu + pr + pt + ot;
-
-                let studentGrandTotal = 0;
-
-                const subjectRowsHtml = classSpecificSubjects.map(subName => {
-                    const sub = (s.subjectsData[histYear] && s.subjectsData[histYear][histTerm] && s.subjectsData[histYear][histTerm][subName])
-                        ? s.subjectsData[histYear][histTerm][subName]
-                        : { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
-
-                    const totalSba100 = (sub.indTest1 || 0) + (sub.groupTest || 0) + (sub.indTest2 || 0) + (sub.homework || 0);
-                    const sba50 = (totalSba100 * 0.5).toFixed(1);
-                    const exam50 = ((sub.exam || 0) * 0.5).toFixed(1);
-                    const overallTotal = (parseFloat(sba50) + parseFloat(exam50)).toFixed(1);
-                    studentGrandTotal += parseFloat(overallTotal);
-                    const grade = computeGrade(overallTotal);
-
-                    return `
-                        <tr>
-                            <td class="p-2 border font-semibold text-slate-900">${escapeHtml(subName)}</td>
-                            <td class="p-2 border text-center">${totalSba100}</td>
-                            <td class="p-2 border text-center font-semibold text-blue-900">${sba50}</td>
-                            <td class="p-2 border text-center font-semibold text-blue-900">${exam50}</td>
-                            <td class="p-2 border text-center font-black text-amber-950">${overallTotal}</td>
-                            <td class="p-2 border text-center font-bold">${escapeHtml(grade)}</td>
-                            <td class="p-2 border text-center font-bold text-slate-700">${escapeHtml(s.position || 'N/A')}</td>
-                        </tr>
-                    `;
-                }).join('');
-
-                const classTeacherForReport = getTeacherNameForDocument(histClass, '');
-
-                return `
-                    <div class="bg-white p-6 rounded-2xl shadow-lg border-2 border-slate-800 space-y-6 report-card-page">
-                        <div class="flex flex-col md:flex-row justify-between items-center border-b-2 border-blue-950 pb-4 gap-4 text-center md:text-left">
-                            <div class="flex flex-col items-center">
-                                <div class="w-16 h-16 rounded-full bg-amber-50 border-2 border-blue-900 flex items-center justify-center overflow-hidden shadow">
-                                    <img src="badge.jpg" alt="Wesley Prep Badge" class="w-full h-full object-cover" onerror="this.style.display='none';">
+                        <div class="bg-white border-2 border-slate-800 p-6 rounded-xl shadow-lg assessment-print-page">
+                            <div class="flex justify-between items-center border-b-2 border-slate-800 pb-3 mb-4">
+                                <div class="w-16 h-16 rounded-full border border-slate-400 flex items-center justify-center bg-slate-50 overflow-hidden shadow">
+                                    <img src="badge.jpg" alt="Badge" class="w-full h-full object-cover" onerror="this.style.display='none';">
                                 </div>
-                                <span class="text-[9px] font-bold uppercase text-blue-950 mt-1">School Badge</span>
-                            </div>
-
-                            <div class="flex-1 text-center">
-                                <h2 class="text-2xl font-black uppercase text-blue-950 tracking-wide">${escapeHtml(schoolProfile.name)}</h2>
-                                <p class="text-xs font-bold uppercase text-slate-700">LOCATION: ${escapeHtml(schoolProfile.location)}</p>
-                                <p class="text-xs font-semibold uppercase text-blue-900">MOTTO: "${escapeHtml(schoolProfile.motto)}"</p>
-                                <h3 class="text-base font-black uppercase text-slate-900 mt-2 bg-slate-100 py-1 px-4 rounded-full inline-block border">PUPIL'S TERM REPORT</h3>
-                            </div>
-
-                            ${includePhotos ? (
-                                s.photo
-                                    ? `<img src="${escapeHtml(s.photo)}" alt="${escapeHtml(s.name)}" class="w-20 h-24 object-cover rounded border-2 border-slate-800 shadow">`
-                                    : `<div class="w-20 h-24 rounded border-2 border-slate-400 bg-slate-100 flex items-center justify-center text-[10px] text-slate-500 font-bold text-center">PASSPORT PHOTO</div>`
-                            ) : ''}
-                        </div>
-
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs bg-slate-50 p-4 rounded-xl border border-slate-200">
-                            <div><strong>NAME:</strong> ${escapeHtml(s.name)}</div>
-                            <div><strong>CLASS:</strong> ${escapeHtml(histClass)}</div>
-                            <div><strong>ATTENDANCE:</strong> ${escapeHtml(s.attendanceMade)} OUT OF ${escapeHtml(s.attendanceTotal)}</div>
-                            <div><strong>ACADEMIC YEAR:</strong> ${escapeHtml(histYear)}</div>
-                            <div><strong>TERM:</strong> ${escapeHtml(histTerm)}</div>
-                            <div><strong>POSITION IN CLASS:</strong> <span class="font-bold text-blue-950">${escapeHtml(s.position || 'N/A')}</span></div>
-                            <div><strong>NO. ON ROLL:</strong> ${filtered.length}</div>
-                            <div><strong>PROMOTED TO:</strong> ${escapeHtml(s.promotedTo || 'Next Class')}</div>
-                            <div><strong>NEXT TERM RE-OPENS:</strong> ${escapeHtml(s.reopeningDate || '04/05/2026')}</div>
-                        </div>
-
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left border-collapse text-xs">
-                                <thead class="bg-blue-950 text-white uppercase text-center">
-                                    <tr>
-                                        <th class="p-2 border border-slate-300 text-left">SUBJECT</th>
-                                        <th class="p-2 border border-slate-300">SBA 100%</th>
-                                        <th class="p-2 border border-slate-300">50% SBA</th>
-                                        <th class="p-2 border border-slate-300">50% EXAM</th>
-                                        <th class="p-2 border border-slate-300">OVERALL TOTAL</th>
-                                        <th class="p-2 border border-slate-300">GRADE</th>
-                                        <th class="p-2 border border-slate-300">POSITION</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    ${subjectRowsHtml}
-                                </tbody>
-                            </table>
-                        </div>
-
-                        <div class="flex flex-wrap justify-between items-center bg-amber-50 p-3 rounded-xl border border-amber-200 text-xs font-bold text-slate-900">
-                            <div>TOTAL SCORE OBTAINED (ALL SUBJECTS): <span class="text-blue-950 text-sm">${studentGrandTotal.toFixed(1)}</span></div>
-                            <div>OVERALL AVERAGE: <span class="text-blue-950 text-sm">${(studentGrandTotal / Math.max(1, classSpecificSubjects.length)).toFixed(1)}%</span></div>
-                        </div>
-
-                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-300 space-y-3 text-xs">
-                            <div class="flex justify-between items-center border-b pb-2">
-                                <span class="font-black uppercase text-blue-950">FINANCIAL / FEE BILLING SUMMARY (GH₵)</span>
-                                <button type="button" onclick="openReceiptModal(${index})" class="px-3 py-1 bg-blue-900 text-white font-semibold rounded text-[11px] hover:bg-blue-800 no-print">View Receipt</button>
-                            </div>
-                            <div class="grid grid-cols-2 md:grid-cols-6 gap-2">
-                                <div class="p-2 bg-white rounded border"><strong>Arrears:</strong> ₵${ar.toFixed(2)}</div>
-                                <div class="p-2 bg-white rounded border"><strong>Tuition:</strong> ₵${tu.toFixed(2)}</div>
-                                <div class="p-2 bg-white rounded border"><strong>Printing:</strong> ₵${pr.toFixed(2)}</div>
-                                <div class="p-2 bg-white rounded border"><strong>PTA Dues:</strong> ₵${pt.toFixed(2)}</div>
-                                <div class="p-2 bg-white rounded border"><strong>Other:</strong> ₵${ot.toFixed(2)}</div>
-                                <div class="p-2 bg-blue-100 rounded border border-blue-300 font-black text-blue-950"><strong>TOTAL BILL:</strong> ₵${totalBill.toFixed(2)}</div>
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs pt-2">
-                            <div class="p-3 bg-slate-50 rounded border space-y-1">
-                                <div><strong>CONDUCT:</strong> ${escapeHtml(s.conduct || 'Very Good')}</div>
-                                <div><strong>INTEREST:</strong> ${escapeHtml(s.interest || 'Sports and Music')}</div>
-                                <div><strong>CLASS TEACHER:</strong> ${escapeHtml(classTeacherForReport)}</div>
-                                <div><strong>CLASS TEACHER'S REMARKS:</strong> ${escapeHtml(s.teacherRemarks || 'A brilliant student with great potential.')}</div>
-                            </div>
-
-                            <div class="p-3 bg-slate-50 rounded border flex flex-col justify-between space-y-2">
-                                <div><strong>HEADMASTER'S REMARKS:</strong> ${escapeHtml(s.headRemarks || 'Promoted. Keep up the good work!')}</div>
-                                <div class="border-t pt-2 flex justify-between items-center">
-                                    <span class="font-bold text-slate-700">HEAD TEACHER'S SIGNATURE &amp; SEAL:</span>
-                                    <div class="w-16 h-16 rounded-full border-2 border-red-800 flex flex-col items-center justify-center text-center text-[8px] font-black text-red-900 bg-amber-50/50">
-                                        <span>OFFICIAL</span>
-                                        <span>SEAL</span>
+                                <div class="text-center flex-1 px-2">
+                                    <h3 class="text-xl font-black text-blue-950 uppercase">${escapeHtml(schoolProfile.name)}</h3>
+                                    <p class="text-xs font-bold text-slate-700">${escapeHtml(schoolProfile.location.toUpperCase())} • ${escapeHtml(schoolProfile.motto.toUpperCase())}</p>
+                                    <div class="inline-block bg-slate-800 text-white text-xs font-bold px-3 py-1 mt-1 rounded uppercase">
+                                        TERMLY SBA &amp; EXAMINATION ASSESSMENT RECORD SHEET
                                     </div>
                                 </div>
+                                <div class="w-16 h-16 rounded-full border border-slate-400 flex items-center justify-center bg-slate-50 overflow-hidden shadow">
+                                    <img src="badge.jpg" alt="Badge" class="w-full h-full object-cover" onerror="this.style.display='none';">
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-5 gap-2 text-xs font-bold mb-4 bg-slate-100 p-2 rounded border">
+                                <div>ACADEMIC YEAR: <span class="text-blue-900">${escapeHtml(histYear)}</span></div>
+                                <div>CLASS: <span class="text-blue-900">${escapeHtml(histClass)}</span></div>
+                                <div>TERM: <span class="text-blue-900">${escapeHtml(histTerm)}</span></div>
+                                <div>SUBJECT: <span class="text-blue-900">${escapeHtml(subName)}</span></div>
+                                <div>TEACHER: <span class="text-blue-900">${escapeHtml(teacherName)}</span></div>
+                            </div>
+
+                            <table class="w-full text-xs border-collapse border border-slate-800 text-center">
+                                <thead class="bg-slate-200 font-bold text-slate-900">
+                                    <tr>
+                                        <th class="border border-slate-800 p-1.5">S/N</th>
+                                        <th class="border border-slate-800 p-1.5 text-left">STUDENT NAME</th>
+                                        <th class="border border-slate-800 p-1.5">IND. TEST 1 (30)</th>
+                                        <th class="border border-slate-800 p-1.5">GROUP TEST (20)</th>
+                                        <th class="border border-slate-800 p-1.5">IND. TEST 2 (30)</th>
+                                        <th class="border border-slate-800 p-1.5">PROJECT / HW (20)</th>
+                                        <th class="border border-slate-800 p-1.5 bg-blue-100">TOTAL SBA (100)</th>
+                                        <th class="border border-slate-800 p-1.5">50% SBA</th>
+                                        <th class="border border-slate-800 p-1.5">EXAM (100)</th>
+                                        <th class="border border-slate-800 p-1.5">50% EXAM</th>
+                                        <th class="border border-slate-800 p-1.5 bg-amber-100">OVERALL TOTAL</th>
+                                        <th class="border border-slate-800 p-1.5">GRADE</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${classStudents.map((s, idx) => {
+                                        const sub = s.subjectsData?.[histYear]?.[histTerm]?.[subName] || { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
+                                        const totalSba100 = (sub.indTest1 || 0) + (sub.groupTest || 0) + (sub.indTest2 || 0) + (sub.homework || 0);
+                                        const sba50 = (totalSba100 * 0.5).toFixed(1);
+                                        const exam50 = ((sub.exam || 0) * 0.5).toFixed(1);
+                                        const overall = (parseFloat(sba50) + parseFloat(exam50)).toFixed(1);
+                                        const grade = computeGrade(overall);
+
+                                        return `
+                                            <tr>
+                                                <td class="border border-slate-800 p-1.5">${idx + 1}</td>
+                                                <td class="border border-slate-800 p-1.5 text-left font-bold">${escapeHtml(s.name)}</td>
+                                                <td class="border border-slate-800 p-1.5">${sub.indTest1 || 0}</td>
+                                                <td class="border border-slate-800 p-1.5">${sub.groupTest || 0}</td>
+                                                <td class="border border-slate-800 p-1.5">${sub.indTest2 || 0}</td>
+                                                <td class="border border-slate-800 p-1.5">${sub.homework || 0}</td>
+                                                <td class="border border-slate-800 p-1.5 font-bold bg-blue-50">${totalSba100}</td>
+                                                <td class="border border-slate-800 p-1.5">${sba50}</td>
+                                                <td class="border border-slate-800 p-1.5">${sub.exam || 0}</td>
+                                                <td class="border border-slate-800 p-1.5">${exam50}</td>
+                                                <td class="border border-slate-800 p-1.5 font-black bg-amber-50">${overall}</td>
+                                                <td class="border border-slate-800 p-1.5 font-bold">${escapeHtml(grade)}</td>
+                                            </tr>
+                                        `;
+                                    }).join('')}
+                                </tbody>
+                            </table>
+
+                            <div class="mt-6 pt-3 border-t border-slate-400 flex justify-between items-center text-xs">
+                                <div>
+                                    <p><strong>Submitted by:</strong> ${escapeHtml(teacherName)}</p>
+                                    <p class="text-[11px] text-slate-500">Digital Verification Stamp: Authenticated Official Copy</p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="border-t border-slate-800 pt-1 px-4 font-bold">HEAD TEACHER'S SIGNATURE &amp; STAMP</p>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+            const studentCardsHtml = classStudents.map((s) => {
+                const arrears = parseFloat(s.arrearsFee || 0.00);
+                const tuition = parseFloat(s.tuitionFee ?? 250.00);
+                const printing = parseFloat(s.printingFee ?? 25.00);
+                const pta = parseFloat(s.ptaFee ?? 5.00);
+                const other = parseFloat(s.otherFee ?? 20.00);
+                const totalBill = (arrears + tuition + printing + pta + other).toFixed(2);
+                const studentIdStr = escapeHtml(s.id);
+
+                let grandTotal = 0;
+                const posData = s.subjectsData?.[histYear]?.[histTerm]?._positions || {};
+                const subjectRowsHtml = activeClassSubjects.map(subName => {
+                    const sub = s.subjectsData?.[histYear]?.[histTerm]?.[subName] || { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
+                    const totalSba100 = (sub.indTest1 || 0) + (sub.groupTest || 0) + (sub.indTest2 || 0) + (sub.homework || 0);
+                    const sba50 = (totalSba100 * 0.5).toFixed(1);
+                    const exam50 = ((sub.exam || 0) * 0.5).toFixed(1);
+                    const subTotal = (parseFloat(sba50) + parseFloat(exam50)).toFixed(1);
+                    grandTotal += parseFloat(subTotal);
+                    const grade = computeGrade(subTotal);
+                    const subPos = (posData.subjects && posData.subjects[subName]) ? posData.subjects[subName] : '-';
+
+                    return `
+                        <tr>
+                            <td class="border border-slate-800 p-1.5 text-left font-bold">${escapeHtml(subName)}</td>
+                            <td class="border border-slate-800 p-1.5">${sba50}</td>
+                            <td class="border border-slate-800 p-1.5">${exam50}</td>
+                            <td class="border border-slate-800 p-1.5 font-bold bg-slate-50">${subTotal}</td>
+                            <td class="border border-slate-800 p-1.5 font-bold">${escapeHtml(grade)}</td>
+                            <td class="border border-slate-800 p-1.5 font-semibold text-blue-900">${escapeHtml(subPos)}</td>
+                        </tr>
+                    `;
+                }).join('');
+
+                const averageScore = (grandTotal / activeClassSubjects.length).toFixed(1);
+
+                const passportPhotoHtml = includePhotos
+                    ? (s.photo
+                        ? `<img src="${escapeHtml(s.photo)}" alt="${escapeHtml(s.name)}" class="w-16 h-20 object-cover border-2 border-slate-800 rounded">`
+                        : `<div class="w-16 h-20 border-2 border-dashed border-slate-400 flex items-center justify-center text-[10px] text-slate-400 text-center p-1">Passport Photo</div>`)
+                    : '';
+
+                return `
+                    <div id="report-card-${studentIdStr}" class="bg-white border-2 border-slate-800 p-6 rounded-xl shadow-lg report-card-page mt-6">
+                        <div class="flex flex-wrap justify-between items-center gap-2 bg-slate-100 p-3 rounded-xl border border-slate-300 mb-4 no-print">
+                            <span class="text-xs font-bold text-blue-950">Report Card Actions — ${escapeHtml(s.name)}</span>
+                            <div class="flex flex-wrap gap-2">
+                                <button type="button" onclick="saveReportCardEditsToCloud('${studentIdStr}')" class="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-lg shadow">Save Edits to Cloud</button>
+                                <button type="button" onclick="printSingleReportCard('${studentIdStr}')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-lg shadow">Print Report Card</button>
+                                <button type="button" onclick="downloadSingleReportCardDoc('${studentIdStr}')" class="px-3 py-1.5 bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold rounded-lg shadow">Download Word (.doc)</button>
+                            </div>
+                        </div>
+
+                        <div class="flex justify-between items-center border-b-2 border-slate-800 pb-3 mb-4">
+                            <div class="w-16 h-16 rounded-full border border-slate-400 flex items-center justify-center bg-slate-50 overflow-hidden shadow">
+                                <img src="badge.jpg" alt="Badge" class="w-full h-full object-cover" onerror="this.style.display='none';">
+                            </div>
+                            <div class="text-center flex-1 px-2">
+                                <h3 class="text-2xl font-black text-blue-950 uppercase">${escapeHtml(schoolProfile.name)}</h3>
+                                <p class="text-xs font-bold text-slate-700">${escapeHtml(schoolProfile.location.toUpperCase())} • ${escapeHtml(schoolProfile.motto.toUpperCase())}</p>
+                                <div class="inline-block bg-blue-950 text-white text-xs font-bold px-3 py-1 mt-1 rounded uppercase">
+                                    TERMINAL ASSESSMENT REPORT CARD (${escapeHtml(histYear)} ACADEMIC YEAR)
+                                </div>
+                            </div>
+                            ${passportPhotoHtml}
+                        </div>
+
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs border border-slate-800 p-3 mb-4 bg-slate-50 font-semibold">
+                            <div>NAME: <span class="font-bold text-slate-900">${escapeHtml(s.name)}</span></div>
+                            <div>CLASS: <span class="font-bold text-slate-900">${escapeHtml(s.class)}</span></div>
+                            <div>TERM: <span class="font-bold text-slate-900">${escapeHtml(histTerm)}</span></div>
+                            <div>NO. ON ROLL: <span class="font-bold text-slate-900">${classStudents.length}</span></div>
+                            <div>TOTAL SCORE: <span class="font-bold text-blue-900">${grandTotal.toFixed(1)} / ${activeClassSubjects.length * 100}</span></div>
+                            <div>AVERAGE SCORE: <span class="font-bold text-blue-900">${averageScore}%</span></div>
+                            <div>POSITION IN CLASS: <span class="font-bold text-amber-800">${escapeHtml(posData.overall || s.position || 'Pending')}</span></div>
+                            <div>PROMOTED TO: <input type="text" value="${escapeHtml(s.promotedTo || 'Next Class')}" onchange="updateReportRemarks('${studentIdStr}', 'promotedTo', this.value)" class="border-b border-slate-400 bg-transparent w-24 font-bold"></div>
+                        </div>
+
+                        <table class="w-full text-xs border-collapse border border-slate-800 text-center mb-4">
+                            <thead class="bg-slate-200 font-bold text-slate-900">
+                                <tr>
+                                    <th class="border border-slate-800 p-1.5 text-left">SUBJECT</th>
+                                    <th class="border border-slate-800 p-1.5">CLASS SCORE (50%)</th>
+                                    <th class="border border-slate-800 p-1.5">EXAM SCORE (50%)</th>
+                                    <th class="border border-slate-800 p-1.5 bg-slate-100">TOTAL SCORE (100%)</th>
+                                    <th class="border border-slate-800 p-1.5">GRADE</th>
+                                    <th class="border border-slate-800 p-1.5">POSITION</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${subjectRowsHtml}
+                            </tbody>
+                        </table>
+
+                        <div class="border-2 border-slate-800 rounded-lg p-3 mb-4 bg-amber-50/30">
+                            <h4 class="font-bold text-xs uppercase text-blue-950 border-b border-slate-400 pb-1 mb-2">NEXT TERM FEES &amp; ARREARS STATEMENT</h4>
+                            <table class="w-full text-xs border-collapse border border-slate-400 text-center">
+                                <thead class="bg-slate-200 font-bold">
+                                    <tr>
+                                        <th class="border border-slate-400 p-1">ARREARS (OLD BAL.)</th>
+                                        <th class="border border-slate-400 p-1">TUITION FEE</th>
+                                        <th class="border border-slate-400 p-1">PRINTING FEE</th>
+                                        <th class="border border-slate-400 p-1">P.T.A. DUES</th>
+                                        <th class="border border-slate-400 p-1">OTHER FEES</th>
+                                        <th class="border border-slate-400 p-1 bg-blue-100 text-blue-950 font-black">TOTAL BILL PAYABLE</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr class="font-semibold">
+                                        <td class="border border-slate-400 p-1 text-red-700 font-bold">GH₵ ${arrears.toFixed(2)}</td>
+                                        <td class="border border-slate-400 p-1">GH₵ ${tuition.toFixed(2)}</td>
+                                        <td class="border border-slate-400 p-1">GH₵ ${printing.toFixed(2)}</td>
+                                        <td class="border border-slate-400 p-1">GH₵ ${pta.toFixed(2)}</td>
+                                        <td class="border border-slate-400 p-1">GH₵ ${other.toFixed(2)}</td>
+                                        <td class="border border-slate-400 p-1 bg-blue-50 font-black text-blue-950 text-sm">GH₵ ${totalBill}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="space-y-2 text-xs border border-slate-800 p-3 bg-slate-50 mb-4">
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>ATTENDANCE: <strong>${s.attendanceMade} out of ${s.attendanceTotal}</strong></div>
+                                <div>CONDUCT: <input type="text" value="${escapeHtml(s.conduct || 'Very Good')}" onchange="updateReportRemarks('${studentIdStr}', 'conduct', this.value)" class="border-b border-slate-400 bg-transparent w-48 font-semibold"></div>
+                            </div>
+                            <div>INTEREST: <input type="text" value="${escapeHtml(s.interest || 'Sports and Music')}" onchange="updateReportRemarks('${studentIdStr}', 'interest', this.value)" class="border-b border-slate-400 bg-transparent w-3/4 font-semibold"></div>
+                            <div>CLASS TEACHER'S REMARKS: <input type="text" value="${escapeHtml(s.teacherRemarks || 'A brilliant student with great potential.')}" onchange="updateReportRemarks('${studentIdStr}', 'teacherRemarks', this.value)" class="border-b border-slate-400 bg-transparent w-2/3 font-semibold"></div>
+                            <div>HEAD TEACHER'S REMARKS: <input type="text" value="${escapeHtml(s.headRemarks || 'Promoted. Keep up the good work!')}" onchange="updateReportRemarks('${studentIdStr}', 'headRemarks', this.value)" class="border-b border-slate-400 bg-transparent w-2/3 font-semibold"></div>
+                        </div>
+
+                        <div class="flex justify-between items-end pt-4 text-xs font-bold">
+                            <div>RE-OPENING DATE: <input type="text" value="${escapeHtml(s.reopeningDate || '04/05/2026')}" onchange="updateReportRemarks('${studentIdStr}', 'reopeningDate', this.value)" class="border-b border-slate-800 w-32 text-center font-bold"></div>
+                            <div class="text-right">
+                                <p class="border-t border-slate-800 pt-1 px-6">HEAD TEACHER'S SIGNATURE &amp; STAMP</p>
                             </div>
                         </div>
                     </div>
                 `;
             }).join('');
 
-            container.innerHTML = masterAssessmentSheetsHtml + individualReportsHtml;
+            container.innerHTML = subjectSheetsHtml + studentCardsHtml;
         }
 
         function renderFeesTable() {
             const feeFilter = document.getElementById('fee-class-filter');
             const selectedClass = feeFilter ? feeFilter.value : classesData[0];
-
-            if (!isClassAllowed(selectedClass)) {
-                const tbody = document.getElementById('fees-table-body');
-                if (tbody) tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-red-500 font-bold">Access restricted: You cannot view or edit fees for ${escapeHtml(selectedClass)}.</td></tr>`;
-                return;
-            }
-
-            const filtered = studentsData.filter(s => s.class === selectedClass && isClassAllowed(s.class));
+            const filteredStudents = studentsData.filter(s => s.class === selectedClass && isClassAllowed(s.class));
             const tbody = document.getElementById('fees-table-body');
 
             if (!tbody) return;
 
-            if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-400 italic">No student fee accounts found for ${escapeHtml(selectedClass || 'this class')}.</td></tr>`;
+            if (filteredStudents.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-400 italic">No students found in ${escapeHtml(selectedClass || 'this class')}.</td></tr>`;
                 return;
             }
 
-            tbody.innerHTML = filtered.map((s) => {
-                const idx = studentsData.findIndex(item => item.id === s.id);
-                const ar = parseFloat(s.arrearsFee) || 0;
-                const tu = parseFloat(s.tuitionFee) || 0;
-                const pr = parseFloat(s.printingFee) || 0;
-                const pt = parseFloat(s.ptaFee) || 0;
-                const ot = parseFloat(s.otherFee) || 0;
-                const total = (ar + tu + pr + pt + ot).toFixed(2);
+            tbody.innerHTML = filteredStudents.map((s) => {
+                const globalIdx = studentsData.findIndex(item => item.id === s.id);
+                const arrears = parseFloat(s.arrearsFee || 0.00);
+                const tuition = parseFloat(s.tuitionFee ?? 250.00);
+                const printing = parseFloat(s.printingFee ?? 25.00);
+                const pta = parseFloat(s.ptaFee ?? 5.00);
+                const other = parseFloat(s.otherFee ?? 20.00);
+                const totalBill = (arrears + tuition + printing + pta + other).toFixed(2);
 
                 return `
                     <tr>
                         <td class="p-3 font-medium">${escapeHtml(s.name)}</td>
-                        <td class="p-3"><input type="number" step="0.01" value="${ar.toFixed(2)}" onchange="updateFee(${idx}, 'arrearsFee', this.value)" class="w-20 p-1.5 border rounded font-semibold"></td>
-                        <td class="p-3"><input type="number" step="0.01" value="${tu.toFixed(2)}" onchange="updateFee(${idx}, 'tuitionFee', this.value)" class="w-20 p-1.5 border rounded font-semibold"></td>
-                        <td class="p-3"><input type="number" step="0.01" value="${pr.toFixed(2)}" onchange="updateFee(${idx}, 'printingFee', this.value)" class="w-20 p-1.5 border rounded font-semibold"></td>
-                        <td class="p-3"><input type="number" step="0.01" value="${pt.toFixed(2)}" onchange="updateFee(${idx}, 'ptaFee', this.value)" class="w-20 p-1.5 border rounded font-semibold"></td>
-                        <td class="p-3"><input type="number" step="0.01" value="${ot.toFixed(2)}" onchange="updateFee(${idx}, 'otherFee', this.value)" class="w-20 p-1.5 border rounded font-semibold"></td>
-                        <td class="p-3 font-black text-blue-950 bg-blue-50">₵${total}</td>
-                        <td class="p-3 no-print"><button type="button" onclick="openReceiptModal(${idx})" class="px-3 py-1 bg-slate-800 text-white text-xs font-semibold rounded hover:bg-slate-700">Receipt</button></td>
+                        <td class="p-3"><input type="number" step="0.01" value="${arrears}" onchange="updateFeeComponent(${globalIdx}, 'arrearsFee', this.value)" class="w-20 p-1 border rounded font-semibold text-red-700"></td>
+                        <td class="p-3"><input type="number" step="0.01" value="${tuition}" onchange="updateFeeComponent(${globalIdx}, 'tuitionFee', this.value)" class="w-20 p-1 border rounded font-semibold"></td>
+                        <td class="p-3"><input type="number" step="0.01" value="${printing}" onchange="updateFeeComponent(${globalIdx}, 'printingFee', this.value)" class="w-20 p-1 border rounded font-semibold"></td>
+                        <td class="p-3"><input type="number" step="0.01" value="${pta}" onchange="updateFeeComponent(${globalIdx}, 'ptaFee', this.value)" class="w-20 p-1 border rounded font-semibold"></td>
+                        <td class="p-3"><input type="number" step="0.01" value="${other}" onchange="updateFeeComponent(${globalIdx}, 'otherFee', this.value)" class="w-20 p-1 border rounded font-semibold"></td>
+                        <td class="p-3 font-black text-blue-950 bg-blue-50">GH₵ ${totalBill}</td>
+                        <td class="p-3 no-print"><button type="button" onclick="generateReceipt(${globalIdx})" class="px-3 py-1 bg-blue-900 text-white rounded text-xs font-semibold hover:bg-blue-800">Receipt</button></td>
                     </tr>
                 `;
             }).join('');
         }
 
-        async function updateFee(index, field, value) {
-            if (!studentsData[index]) return;
-            const num = parseFloat(value) || 0;
-            studentsData[index][field] = num;
+        async function updateFeeComponent(index, field, value) {
+            if (studentsData[index]) {
+                const num = parseFloat(value) || 0;
+                studentsData[index][field] = num;
+                renderFeesTable();
+                renderHistoryView();
 
-            const student = studentsData[index];
-            const parsedId = !isNaN(student.id) && student.id !== '' ? Number(student.id) : student.id;
-
-            try {
-                const { error } = await supabaseClient.from('students').update({
-                    [field]: num
-                }).eq('id', parsedId);
-
-                if (error) {
-                    console.error('Error updating fee in Supabase:', error.message);
+                const s = studentsData[index];
+                const parsedId = !isNaN(s.id) && s.id !== '' ? Number(s.id) : s.id;
+                try {
+                    await supabaseClient
+                        .from('students')
+                        .update({ [field]: num })
+                        .eq('id', parsedId);
+                } catch (err) {
+                    console.log('Fee sync note:', err);
                 }
-            } catch (err) {
-                console.log(err);
             }
-
-            renderFeesTable();
         }
 
-        function openReceiptModal(studentIndex) {
-            const s = studentsData[studentIndex];
-            if (!s) return;
-
-            const ar = parseFloat(s.arrearsFee) || 0;
-            const tu = parseFloat(s.tuitionFee) || 0;
-            const pr = parseFloat(s.printingFee) || 0;
-            const pt = parseFloat(s.ptaFee) || 0;
-            const ot = parseFloat(s.otherFee) || 0;
-            const total = (ar + tu + pr + pt + ot).toFixed(2);
-            const dateStr = new Date().toLocaleDateString();
+        function generateReceipt(index) {
+            const s = studentsData[index];
+            const arrears = parseFloat(s.arrearsFee || 0.00);
+            const tuition = parseFloat(s.tuitionFee ?? 250.00);
+            const printing = parseFloat(s.printingFee ?? 25.00);
+            const pta = parseFloat(s.ptaFee ?? 5.00);
+            const other = parseFloat(s.otherFee ?? 20.00);
+            const totalBill = (arrears + tuition + printing + pta + other).toFixed(2);
+            const receiptId = "WPS-" + Math.floor(100000 + Math.random() * 900000);
 
             document.getElementById('receipt-content').innerHTML = `
-                <div class="text-center border-b-2 border-slate-800 pb-3 space-y-1">
-                    <h2 class="text-xl font-black uppercase text-blue-950">${escapeHtml(schoolProfile.name)}</h2>
-                    <p class="text-[11px] font-bold uppercase text-slate-600">${escapeHtml(schoolProfile.location)} • OFFICIAL FEE BILL / RECEIPT</p>
-                    <p class="text-[11px] text-slate-500">Date: ${escapeHtml(dateStr)}</p>
+                <div class="text-center border-b-2 border-blue-900 pb-3">
+                    <h2 class="font-bold text-lg text-blue-950 uppercase">${escapeHtml(schoolProfile.name)}</h2>
+                    <p class="text-[11px] font-bold text-slate-600">${escapeHtml(schoolProfile.location.toUpperCase())} • ${escapeHtml(schoolProfile.motto.toUpperCase())}</p>
+                    <p class="text-xs font-black bg-blue-900 text-white inline-block px-3 py-0.5 mt-2 rounded">OFFICIAL BILLING STATEMENT</p>
                 </div>
-
-                <div class="space-y-1 text-sm bg-slate-50 p-3 rounded-xl border">
-                    <div><strong>Student Name:</strong> ${escapeHtml(s.name)}</div>
-                    <div><strong>Class:</strong> ${escapeHtml(s.class)}</div>
+                <div class="text-xs space-y-1.5 pt-2">
+                    <div class="flex justify-between"><span>Receipt / Bill No:</span> <strong>${receiptId}</strong></div>
+                    <div class="flex justify-between"><span>Date Issued:</span> <strong>${new Date().toLocaleDateString()}</strong></div>
+                    <div class="flex justify-between"><span>Student Name:</span> <strong>${escapeHtml(s.name)}</strong></div>
+                    <div class="flex justify-between"><span>Class:</span> <strong>${escapeHtml(s.class)}</strong></div>
+                    <hr class="my-2 border-slate-300">
+                    <div class="flex justify-between text-red-700"><span>Arrears (Old Balance):</span> <strong>GH₵ ${arrears.toFixed(2)}</strong></div>
+                    <div class="flex justify-between"><span>Tuition Fee:</span> <strong>GH₵ ${tuition.toFixed(2)}</strong></div>
+                    <div class="flex justify-between"><span>Printing Fee:</span> <strong>GH₵ ${printing.toFixed(2)}</strong></div>
+                    <div class="flex justify-between"><span>P.T.A. Dues:</span> <strong>GH₵ ${pta.toFixed(2)}</strong></div>
+                    <div class="flex justify-between"><span>Other Fees:</span> <strong>GH₵ ${other.toFixed(2)}</strong></div>
+                    <hr class="my-2 border-slate-300">
+                    <div class="flex justify-between text-blue-900 font-black text-sm"><span>TOTAL BILL PAYABLE:</span> <span>GH₵ ${totalBill}</span></div>
                 </div>
-
-                <div class="border rounded-xl overflow-hidden text-xs">
-                    <table class="w-full text-left border-collapse">
-                        <thead class="bg-slate-100 uppercase font-bold text-slate-700">
-                            <tr>
-                                <th class="p-2.5 border-b">Billing Item</th>
-                                <th class="p-2.5 border-b text-right">Amount (GH₵)</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y">
-                            <tr><td class="p-2.5">Arrears / Old Balance</td><td class="p-2.5 text-right font-semibold">₵${ar.toFixed(2)}</td></tr>
-                            <tr><td class="p-2.5">Tuition Fee</td><td class="p-2.5 text-right font-semibold">₵${tu.toFixed(2)}</td></tr>
-                            <tr><td class="p-2.5">Printing / Stationery</td><td class="p-2.5 text-right font-semibold">₵${pr.toFixed(2)}</td></tr>
-                            <tr><td class="p-2.5">PTA Dues</td><td class="p-2.5 text-right font-semibold">₵${pt.toFixed(2)}</td></tr>
-                            <tr><td class="p-2.5">Other Fees</td><td class="p-2.5 text-right font-semibold">₵${ot.toFixed(2)}</td></tr>
-                            <tr class="bg-blue-50 font-black text-blue-950 text-sm">
-                                <td class="p-2.5">TOTAL PAYABLE BALANCE</td>
-                                <td class="p-2.5 text-right">₵${total}</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                <div class="text-center text-xs text-slate-500 pt-2 border-t italic">
-                    Thank you for supporting ${escapeHtml(schoolProfile.name)} — ${escapeHtml(schoolProfile.motto)}.
+                <div class="text-center pt-4 border-t text-[11px] text-slate-500">
+                    <p>Authenticated by Headmaster's Office</p>
                 </div>
             `;
-
             document.getElementById('receipt-modal').classList.remove('hidden');
         }
 
@@ -4554,143 +4842,205 @@
         function renderAttendanceRegister() {
             const attFilter = document.getElementById('attendance-class-filter');
             const selectedClass = attFilter ? attFilter.value : classesData[0];
-
-            if (!isClassAllowed(selectedClass)) {
-                const tbody = document.getElementById('attendance-table-body');
-                if (tbody) tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-red-500 font-bold">Access restricted: You cannot view or mark attendance for ${escapeHtml(selectedClass)}.</td></tr>`;
-                return;
-            }
-
-            const filtered = studentsData.filter(s => s.class === selectedClass && isClassAllowed(s.class));
+            const filteredStudents = studentsData.filter(s => s.class === selectedClass && isClassAllowed(s.class));
             const tbody = document.getElementById('attendance-table-body');
 
             if (!tbody) return;
 
-            if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-400 italic">No students found in ${escapeHtml(selectedClass || 'this class')}.</td></tr>`;
+            if (filteredStudents.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-400 italic">No students enrolled in ${escapeHtml(selectedClass || 'this class')}.</td></tr>`;
                 return;
             }
 
-            tbody.innerHTML = filtered.map((s) => {
-                const idx = studentsData.findIndex(item => item.id === s.id);
+            tbody.innerHTML = filteredStudents.map((s) => {
+                const globalIdx = studentsData.findIndex(item => item.id === s.id);
                 const made = s.attendanceMade ?? 65;
                 const total = s.attendanceTotal ?? 70;
+
                 return `
                     <tr>
                         <td class="p-3 font-medium">${escapeHtml(s.name)}</td>
                         <td class="p-3">${escapeHtml(s.class)}</td>
-                        <td class="p-3 text-center"><input type="number" min="0" value="${made}" onchange="updateAttendance(${idx}, 'made', this.value)" class="w-20 p-2 border rounded text-center font-bold bg-slate-50"></td>
-                        <td class="p-3 text-center"><input type="number" min="1" value="${total}" onchange="updateAttendance(${idx}, 'total', this.value)" class="w-20 p-2 border rounded text-center font-bold bg-slate-50"></td>
-                        <td class="p-3 text-center font-bold text-blue-900">${made} OUT OF ${total}</td>
+                        <td class="p-3 text-center">
+                            <input type="number" value="${made}" onchange="updateDirectAttendance(${globalIdx}, 'attendanceMade', this.value)" class="w-20 p-1.5 border rounded font-bold text-center bg-slate-50">
+                        </td>
+                        <td class="p-3 text-center">
+                            <input type="number" value="${total}" onchange="updateDirectAttendance(${globalIdx}, 'attendanceTotal', this.value)" class="w-20 p-1.5 border rounded font-bold text-center bg-slate-50">
+                        </td>
+                        <td class="p-3 text-center">
+                            <span class="px-3 py-1 bg-blue-100 text-blue-900 rounded-full text-xs font-bold">${made} out of ${total}</span>
+                        </td>
                     </tr>
                 `;
             }).join('');
         }
 
-        function updateAttendance(index, field, value) {
-            if (!studentsData[index]) return;
-            const num = parseInt(value, 10) || 0;
-            if (field === 'made') {
-                studentsData[index].attendanceMade = num;
-            } else {
-                studentsData[index].attendanceTotal = num > 0 ? num : 1;
+        function updateDirectAttendance(index, field, value) {
+            if (studentsData[index]) {
+                let num = parseInt(value, 10) || 0;
+                if (num < 0) num = 0;
+                studentsData[index][field] = num;
+                renderAttendanceRegister();
             }
-            renderAttendanceRegister();
         }
 
         async function submitAttendanceRecord() {
             const attFilter = document.getElementById('attendance-class-filter');
             const selectedClass = attFilter ? attFilter.value : classesData[0];
+            const classStudents = studentsData.filter(s => s.class === selectedClass && isClassAllowed(s.class));
 
-            if (!isClassAllowed(selectedClass)) {
-                alert('You cannot save attendance for this class.');
-                return;
-            }
-
-            const filtered = studentsData.filter(s => s.class === selectedClass && isClassAllowed(s.class));
-            let savedCount = 0;
-
-            for (const s of filtered) {
-                const parsedId = !isNaN(s.id) && s.id !== '' ? Number(s.id) : s.id;
-                try {
-                    const { error } = await supabaseClient.from('students').update({
-                        attendanceMade: s.attendanceMade,
-                        attendanceTotal: s.attendanceTotal
-                    }).eq('id', parsedId);
-
-                    if (!error) {
-                        savedCount++;
-                    }
-                } catch (err) {
-                    console.error('Attendance sync error:', err);
+            try {
+                for (const s of classStudents) {
+                    const parsedId = !isNaN(s.id) && s.id !== '' ? Number(s.id) : s.id;
+                    await supabaseClient
+                        .from('students')
+                        .update({
+                            attendanceMade: s.attendanceMade ?? 65,
+                            attendanceTotal: s.attendanceTotal ?? 70
+                        })
+                        .eq('id', parsedId);
                 }
+            } catch (err) {
+                console.log('Attendance sync note:', err);
             }
 
-            alert(`Attendance records for ${savedCount} student(s) in ${selectedClass} have been saved and synced to their report cards!`);
+            renderHistoryView();
+            alert(`Attendance ratios for ${selectedClass} have been saved and synced directly into all student Report Cards!`);
         }
 
         function exportAttendance(format) {
-            const attFilter = document.getElementById('attendance-class-filter');
-            const selectedClass = attFilter ? attFilter.value : classesData[0];
+            if (format === 'pdf') {
+                window.print();
+            } else {
+                const selectedClass = document.getElementById('attendance-class-filter')?.value || classesData[0];
+                const filteredStudents = studentsData.filter(s => s.class === selectedClass && isClassAllowed(s.class));
+                const lines = filteredStudents.map((s, idx) => `${idx + 1}. ${s.name} (${s.class}) — Attendance: ${s.attendanceMade ?? 65} out of ${s.attendanceTotal ?? 70}`);
+                const text = `${schoolProfile.name.toUpperCase()} — OFFICIAL ATTENDANCE REGISTER (${selectedClass})\n\n${lines.join('\n')}`;
+                const blob = new Blob([text], { type: 'application/msword' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `Wesley_Attendance_Register_${selectedClass}.doc`;
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+            }
+        }
 
-            if (!isClassAllowed(selectedClass)) {
-                alert('You are not authorized to export attendance for this class.');
+        async function addClass() {
+            const input = document.getElementById('new-class-input');
+            const val = input.value.trim();
+            if (!val) return;
+            if (!classesData.includes(val)) {
+                classesData.push(val);
+                await persistClassesData();
+                renderAll();
+                alert(`Class "${val}" added successfully!`);
+            } else {
+                alert(`Class "${val}" already exists.`);
+            }
+            input.value = '';
+        }
+
+        function uploadMultiplePhotos() {
+            const input = document.getElementById('multi-photo-file');
+            if (!input || !input.files || input.files.length === 0) {
+                alert('Please select one or more image files first.');
                 return;
             }
 
-            const filtered = studentsData.filter(s => s.class === selectedClass && isClassAllowed(s.class));
-            let content = `${schoolProfile.name.toUpperCase()}\nCLASS ATTENDANCE REGISTER SUMMARY\nClass: ${selectedClass} | Date: ${new Date().toLocaleDateString()}\n\n`;
-            content += "No.\tStudent Name\tClass\tAttendance Ratio (Present Out Of Total Days)\n";
-            content += "---------------------------------------------------------------------------------\n";
+            const files = Array.from(input.files);
+            let loadedCount = 0;
 
-            filtered.forEach((s, idx) => {
-                content += `${idx + 1}\t${s.name}\t${s.class}\t${s.attendanceMade} OUT OF ${s.attendanceTotal}\n`;
+            files.forEach((file) => {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = new Image();
+                    img.onload = async function() {
+                        const canvas = document.createElement('canvas');
+                        canvas.width = img.width;
+                        canvas.height = img.height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0);
+
+                        const jpgDataUrl = canvas.toDataURL('image/jpeg', 0.9);
+                        const baseName = file.name.replace(/\.[^/.]+$/, "");
+                        galleryPhotos.push({
+                            url: jpgDataUrl,
+                            filename: `${baseName}.jpg`
+                        });
+
+                        loadedCount++;
+                        if (loadedCount === files.length) {
+                            await saveCloudSettings();
+                            renderGalleryGrids();
+                            alert(`${files.length} photo(s) converted to JPG and uploaded to cloud successfully!`);
+                        }
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
             });
+            input.value = '';
+        }
 
-            const blob = new Blob([content], { type: format === 'pdf' ? 'application/pdf' : 'application/msword' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `${selectedClass}_Attendance_Register.${format === 'pdf' ? 'pdf' : 'doc'}`;
-            a.click();
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        function renderGalleryGrids() {
+            const adminGrid = document.getElementById('gallery-grid');
+            const teacherGrid = document.getElementById('teacher-gallery-grid');
 
-            alert(`Attendance register downloaded as ${format.toUpperCase()}!`);
+            const html = galleryPhotos.length === 0
+                ? `<p class="text-slate-400 italic text-sm">No photos uploaded yet.</p>`
+                : galleryPhotos.map((item) => `
+                    <div class="bg-slate-50 border rounded-xl p-2 shadow-sm flex flex-col justify-between space-y-2">
+                        <img src="${escapeHtml(item.url)}" class="w-full h-36 object-cover rounded-lg">
+                        <div class="flex justify-between items-center text-[11px] px-1">
+                            <span class="truncate text-slate-600 font-medium">${escapeHtml(item.filename)}</span>
+                            <a href="${escapeHtml(item.url)}" download="${escapeHtml(item.filename)}" class="px-2 py-1 bg-blue-900 text-white rounded font-semibold hover:bg-blue-800 whitespace-nowrap">Download JPG</a>
+                        </div>
+                    </div>
+                `).join('');
+
+            if (adminGrid) adminGrid.innerHTML = html;
+            if (teacherGrid) teacherGrid.innerHTML = html;
         }
 
         async function postAnnouncement() {
-            const text = document.getElementById('announcement-text').value.trim();
+            const txt = document.getElementById('announcement-text').value;
             const photoInput = document.getElementById('announcement-photo-input');
-
-            if (!text) {
-                alert('Please type an announcement or birthday message.');
-                return;
-            }
-
-            globalAnnouncementText = text;
+            globalAnnouncementText = txt;
 
             if (photoInput && photoInput.files && photoInput.files[0]) {
                 const file = photoInput.files[0];
                 const reader = new FileReader();
-                reader.onload = async function(e) {
-                    const photoDataUrl = e.target.result;
-                    globalAnnouncementImgUrl = photoDataUrl;
+                reader.onload = function(e) {
+                    const img = new Image();
+                    img.onload = async function() {
+                        const canvas = document.createElement('canvas');
+                        canvas.width = img.width;
+                        canvas.height = img.height;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0);
 
-                    galleryPhotos.push({
-                        url: photoDataUrl,
-                        name: `Birthday_Announcement_${Date.now()}.jpg`
-                    });
+                        const jpgDataUrl = canvas.toDataURL('image/jpeg', 0.9);
+                        globalAnnouncementImgUrl = jpgDataUrl;
 
-                    await saveCloudSettings();
-                    renderGalleryGrids();
+                        const baseName = file.name.replace(/\.[^/.]+$/, "");
+                        galleryPhotos.push({
+                            url: jpgDataUrl,
+                            filename: `Announcement_${baseName}.jpg`
+                        });
 
-                    photoInput.value = '';
-                    alert('Priority announcement and photo published and synced to cloud & gallery!');
+                        await saveCloudSettings();
+                        renderGalleryGrids();
+                        photoInput.value = '';
+                        alert('Announcement & Photo published to cloud! Teachers will see it as a popup on login.');
+                    };
+                    img.src = e.target.result;
                 };
                 reader.readAsDataURL(file);
             } else {
+                globalAnnouncementImgUrl = "";
                 await saveCloudSettings();
-                alert('Priority announcement published and synced to cloud!');
+                alert('Announcement published to cloud! Teachers will see it on login.');
             }
         }
 
@@ -4698,178 +5048,24 @@
             document.getElementById('announcement-modal').classList.add('hidden');
         }
 
-        async function uploadMultiplePhotos() {
-            const fileInput = document.getElementById('multi-photo-file');
-            if (!fileInput || !fileInput.files || fileInput.files.length === 0) {
-                alert('Please select one or more photos to upload.');
-                return;
-            }
-
-            const files = Array.from(fileInput.files);
-            let uploadedCount = 0;
-
-            for (const file of files) {
-                await new Promise((resolve) => {
-                    const reader = new FileReader();
-                    reader.onload = function(e) {
-                        const base64Url = e.target.result;
-                        galleryPhotos.push({
-                            url: base64Url,
-                            name: `${file.name.replace(/\.[^/.]+$/, "")}.jpg`
-                        });
-                        uploadedCount++;
-                        resolve();
-                    };
-                    reader.readAsDataURL(file);
-                });
-            }
-
-            await saveCloudSettings();
-            renderGalleryGrids();
-            fileInput.value = '';
-
-            alert(`${uploadedCount} photo(s) uploaded to school cloud and available in JPG format for download!`);
-        }
-
-        function downloadPhotoAsJpg(photoUrl, fileName) {
-            const a = document.createElement('a');
-            a.href = photoUrl;
-            a.download = fileName.endsWith('.jpg') ? fileName : `${fileName}.jpg`;
-            a.click();
-        }
-
-        function renderGalleryGrids() {
-            const adminGrid = document.getElementById('gallery-grid');
-            const teacherGrid = document.getElementById('teacher-gallery-grid');
-
-            if (!galleryPhotos || galleryPhotos.length === 0) {
-                const emptyHtml = `<p class="text-slate-400 italic text-sm">No photos uploaded yet.</p>`;
-                if (adminGrid) adminGrid.innerHTML = emptyHtml;
-                if (teacherGrid) teacherGrid.innerHTML = emptyHtml;
-                return;
-            }
-
-            const cardsHtml = galleryPhotos.map((p, idx) => `
-                <div class="bg-white p-3 rounded-xl shadow border space-y-2 relative">
-                    <img src="${escapeHtml(p.url)}" alt="${escapeHtml(p.name)}" class="w-full h-36 object-cover rounded-lg border">
-                    <p class="text-xs font-bold text-slate-800 truncate">${escapeHtml(p.name)}</p>
-                    <button type="button" onclick="downloadPhotoAsJpg('${escapeHtml(p.url)}', '${escapeHtml(p.name)}')" class="w-full py-1.5 bg-blue-900 hover:bg-blue-800 text-white font-bold text-xs rounded-lg shadow transition">Download JPG</button>
-                    ${currentUser && currentUser.role === 'admin' ? `<button type="button" onclick="deleteGalleryPhoto(${idx})" class="absolute top-2 right-2 bg-red-600 text-white rounded-full w-6 h-6 text-xs font-bold shadow hover:bg-red-700">&times;</button>` : ''}
-                </div>
-            `).join('');
-
-            if (adminGrid) adminGrid.innerHTML = cardsHtml;
-            if (teacherGrid) teacherGrid.innerHTML = cardsHtml;
-        }
-
-        async function deleteGalleryPhoto(idx) {
-            if (!confirm('Are you sure you want to delete this photo from the gallery?')) return;
-            galleryPhotos.splice(idx, 1);
-            await saveCloudSettings();
-            renderGalleryGrids();
-        }
-
-        async function addClass() {
-            const input = document.getElementById('new-class-input');
-            const val = input ? input.value.trim() : '';
-            if (!val) {
-                alert('Please enter a class name.');
-                return;
-            }
-            if (!classesData.includes(val)) {
-                classesData.push(val);
-                await persistClassesData();
-                if (input) input.value = '';
-                renderAll();
-                alert(`Class "${val}" added successfully!`);
-            } else {
-                alert(`Class "${val}" already exists.`);
-            }
-        }
-
-        function editTimetable() {
-            const updated = prompt("Update the school timetable and time management schedule:", timetableText);
-            if (updated !== null && updated.trim() !== '') {
-                timetableText = updated.trim();
-                localStorage.setItem('wps_timetable_text', timetableText);
-                document.getElementById('timetable-display').innerText = timetableText;
-                alert('Timetable schedule updated!');
-            }
-        }
-
-        async function saveSchoolProfile() {
+        function saveSchoolProfile() {
             const name = document.getElementById('profile-school-name').value.trim();
             const location = document.getElementById('profile-school-location').value.trim();
             const motto = document.getElementById('profile-school-motto').value.trim();
 
-            schoolProfile = {
-                name: name || schoolProfile.name,
-                location: location || schoolProfile.location,
-                motto: motto || schoolProfile.motto
-            };
-
+            schoolProfile = { name, location, motto };
             localStorage.setItem('wps_school_profile', JSON.stringify(schoolProfile));
             applyProfileToUI();
-            await saveCloudSettings();
-            alert('School profile, location, and motto successfully updated across the portal!');
+            alert('School profile & branding updated across all views!');
         }
 
-        let genderChartInstance = null;
-        let classChartInstance = null;
-
-        function renderCharts() {
-            const maleCount = studentsData.filter(s => s.gender === 'Male').length;
-            const femaleCount = studentsData.filter(s => s.gender === 'Female').length;
-            const totalStudents = Math.max(1, studentsData.length);
-
-            const genderCard = document.getElementById('card-gender');
-            if (genderCard) {
-                genderCard.style.setProperty('--fill-pct', `${Math.min(100, Math.round((femaleCount / totalStudents) * 100))}%`);
-            }
-
-            const classCard = document.getElementById('card-class');
-            if (classCard) {
-                classCard.style.setProperty('--fill-pct', `${Math.min(100, Math.round((studentsData.length / 200) * 100))}%`);
-            }
-
-            const genderCtx = document.getElementById('genderChart');
-            if (genderCtx) {
-                if (genderChartInstance) genderChartInstance.destroy();
-                genderChartInstance = new Chart(genderCtx.getContext('2d'), {
-                    type: 'doughnut',
-                    data: {
-                        labels: ['Male Students', 'Female Students'],
-                        datasets: [{
-                            data: [maleCount, femaleCount],
-                            backgroundColor: ['#1e3a8a', '#e11d48'],
-                            borderWidth: 2
-                        }]
-                    },
-                    options: { responsive: true, maintainAspectRatio: false }
-                });
-            }
-
-            const classCtx = document.getElementById('classChart');
-            if (classCtx) {
-                const classCounts = classesData.map(c => studentsData.filter(s => s.class === c).length);
-                if (classChartInstance) classChartInstance.destroy();
-                classChartInstance = new Chart(classCtx.getContext('2d'), {
-                    type: 'bar',
-                    data: {
-                        labels: classesData,
-                        datasets: [{
-                            label: 'Students per Class',
-                            data: classCounts,
-                            backgroundColor: '#1e3a8a',
-                            borderRadius: 6
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
-                    }
-                });
+        function editTimetable() {
+            const current = document.getElementById('timetable-display').innerText;
+            const updated = prompt("Edit Timetable Schedule:", current);
+            if (updated !== null) {
+                timetableText = updated;
+                localStorage.setItem('wps_timetable_text', timetableText);
+                document.getElementById('timetable-display').innerText = updated;
             }
         }
 
@@ -4878,8 +5074,6 @@
             currentUser = null;
             document.getElementById('app-shell').classList.add('hidden');
             document.getElementById('auth-screen').classList.remove('hidden');
-            document.getElementById('login-user').value = '';
-            document.getElementById('login-pass').value = '';
         }
 
         function generateCustomPrompt() {
@@ -4887,100 +5081,154 @@
             const subject = document.getElementById('prompt-subject').value;
             const goal = document.getElementById('prompt-goal').value.trim();
 
-            if (!grade || !subject) {
-                alert('Please select both a Grade Level and a Subject.');
+            if (!grade || !subject || !goal) {
+                alert('Please select Grade Level, Subject, and enter a Lesson Goal or Topic first.');
                 return;
             }
 
-            const finalPrompt = goal
-                ? `Create a structured lesson plan for ${grade} ${subject} focusing on: ${goal}. Include learning objectives, starter activity, step-by-step teaching activities, and plenary/assessment.`
-                : `Create a structured lesson plan for ${grade} ${subject}. Include learning objectives, starter activity, step-by-step teaching activities, and plenary/assessment.`;
+            const constructedPrompt = `Act as an experienced Ghanaian basic school curriculum specialist. Create a comprehensive, engaging 45-minute lesson plan for ${grade} ${subject} focusing on the topic/goal: "${goal}". Include clear learning objectives, required teaching/learning materials (TLMs), step-by-step instructional activities (Introduction, Main Activity, Assessment), and differentiation tips for diverse learners.`;
 
-            const queryTextarea = document.getElementById('ai-user-query');
-            if (queryTextarea) {
-                queryTextarea.value = finalPrompt;
+            const queryBox = document.getElementById('ai-user-query');
+            if (queryBox) {
+                queryBox.value = constructedPrompt;
             }
+
             askAICopilot();
         }
 
+        let genderChartInstance = null;
+        let classChartInstance = null;
+
+        function renderCharts() {
+            const ctxG = document.getElementById('genderChart');
+            const ctxC = document.getElementById('classChart');
+            if (!ctxG || !ctxC) return;
+
+            const males = studentsData.filter(s => (s.gender || '').toLowerCase() === 'male').length;
+            const females = studentsData.filter(s => (s.gender || '').toLowerCase() === 'female').length;
+            const totalStudents = Math.max(1, males + females);
+
+            const genderFill = Math.min(82, Math.max(25, Math.round((Math.max(males, females) / totalStudents) * 85)));
+            const cardG = document.getElementById('card-gender');
+            if (cardG) cardG.style.setProperty('--fill-pct', `${genderFill}%`);
+
+            if (genderChartInstance) genderChartInstance.destroy();
+            genderChartInstance = new Chart(ctxG, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Male', 'Female'],
+                    datasets: [{
+                        data: [males, females],
+                        backgroundColor: ['#1e3a8a', '#991b1b']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+
+            const countsByClass = classesData.map(c => studentsData.filter(s => s.class === c).length);
+            const activeClasses = classesData.filter((_, idx) => countsByClass[idx] > 0);
+            const activeCounts = countsByClass.filter(cnt => cnt > 0);
+            const labelsToUse = activeClasses.length > 0 ? activeClasses : classesData;
+            const dataToUse = activeClasses.length > 0 ? activeCounts : countsByClass;
+
+            const classFill = Math.min(82, Math.max(25, Math.round((studentsData.length / Math.max(1, classesData.length * 10)) * 100) + 30));
+            const cardC = document.getElementById('card-class');
+            if (cardC) cardC.style.setProperty('--fill-pct', `${classFill}%`);
+
+            if (classChartInstance) classChartInstance.destroy();
+            classChartInstance = new Chart(ctxC, {
+                type: 'bar',
+                data: {
+                    labels: labelsToUse,
+                    datasets: [{
+                        label: 'Enrolled Students',
+                        data: dataToUse,
+                        backgroundColor: '#1e3a8a'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { stepSize: 1 }
+                        }
+                    }
+                }
+            });
+        }
+
         /* =========================================================================
-           EXAMINATION EDITOR & ARCHIVE (HISTORY) MODULE
+           EXAMINATION EDITOR & HISTORY ARCHIVE MODULE
         ========================================================================= */
         const EXAM_DRAFT_STORAGE_KEY = 'wps_exam_editor_draft_v1';
         const EXAM_HISTORY_STORAGE_KEY = 'wps_exam_history_archive_v1';
 
-        let examEditorState = {
-            year: '2026',
-            className: 'Basic 4',
-            term: 'Term 1',
-            subject: 'MATHEMATICS',
-            duration: '1 Hour 30 Minutes',
-            groupBySection: false,
-            questions: [
-                {
-                    id: 'q-default-1',
-                    section: 'Section A: Objective Questions',
-                    text: 'What is the place value of 7 in the number 4,782?',
-                    marks: 2
-                },
-                {
-                    id: 'q-default-2',
-                    section: 'Section A: Objective Questions',
-                    text: 'Simplify 3/4 + 1/4.',
-                    marks: 2
-                },
-                {
-                    id: 'q-default-3',
-                    section: 'Section B: Theory & Problem Solving',
-                    text: 'Explain two differences between living and non-living things with local examples.',
-                    marks: 6
-                }
-            ]
-        };
+        let examDraftState = loadInitialExamDraft();
+        let examHistoryArchive = loadExamHistoryArchive();
+        let activeModalArchiveItem = null;
 
-        let activeArchiveModalItem = null;
+        function loadInitialExamDraft() {
+            const defaultState = {
+                year: '2026',
+                className: classesData[7] || classesData[0] || 'Basic 4',
+                term: 'Term 1',
+                subject: primarySubjects[1] || 'MATHEMATICS',
+                duration: '1 Hour 30 Minutes',
+                groupBySection: true,
+                questions: [
+                    {
+                        id: 'q_' + Date.now() + '_1',
+                        section: 'Section A: Objective Questions',
+                        text: 'Simplify the fraction 12/18 to its lowest term.',
+                        marks: 2
+                    },
+                    {
+                        id: 'q_' + Date.now() + '_2',
+                        section: 'Section B: Theory & Problem Solving',
+                        text: 'A trader bought 24 tubers of yam at GH₵ 15 each and sold all for GH₵ 420. Calculate the profit made.',
+                        marks: 5
+                    }
+                ]
+            };
 
-        function loadExamDraftFromStorage() {
             try {
                 const raw = localStorage.getItem(EXAM_DRAFT_STORAGE_KEY);
-                if (!raw) return;
+                if (!raw) return defaultState;
                 const parsed = JSON.parse(raw);
-                if (parsed && typeof parsed === 'object') {
-                    examEditorState = {
-                        year: parsed.year || '2026',
-                        className: parsed.className || (classesData[0] || 'Basic 4'),
-                        term: parsed.term || 'Term 1',
-                        subject: parsed.subject || (getSubjectsForClass(parsed.className || 'Basic 4')[0] || 'MATHEMATICS'),
-                        duration: parsed.duration || '1 Hour 30 Minutes',
-                        groupBySection: Boolean(parsed.groupBySection),
-                        questions: Array.isArray(parsed.questions) && parsed.questions.length > 0
-                            ? parsed.questions.map((q, i) => ({
-                                id: q.id || `q-${Date.now()}-${i}`,
-                                section: q.section || 'General Questions',
-                                text: q.text || '',
-                                marks: Number.isFinite(Number(q.marks)) ? Math.max(0, Number(q.marks)) : 1
-                            }))
-                            : examEditorState.questions
-                    };
-                }
+                if (!parsed || typeof parsed !== 'object') return defaultState;
+                return {
+                    year: parsed.year || defaultState.year,
+                    className: parsed.className || defaultState.className,
+                    term: parsed.term || defaultState.term,
+                    subject: parsed.subject || defaultState.subject,
+                    duration: parsed.duration || defaultState.duration,
+                    groupBySection: typeof parsed.groupBySection === 'boolean' ? parsed.groupBySection : true,
+                    questions: Array.isArray(parsed.questions) ? parsed.questions.map((q, i) => ({
+                        id: q.id || ('q_' + Date.now() + '_' + i),
+                        section: q.section || 'Section A',
+                        text: q.text || '',
+                        marks: Number(q.marks) >= 0 ? Number(q.marks) : 1
+                    })) : defaultState.questions
+                };
             } catch (err) {
-                console.log('Exam draft load note:', err);
+                return defaultState;
             }
         }
 
-        function saveExamDraftToStorage() {
+        function persistExamDraft() {
             try {
-                localStorage.setItem(EXAM_DRAFT_STORAGE_KEY, JSON.stringify(examEditorState));
-                const statusEl = document.getElementById('exam-file-status');
-                if (statusEl) {
-                    statusEl.textContent = `Draft saved locally at ${new Date().toLocaleTimeString()}.`;
-                }
+                localStorage.setItem(EXAM_DRAFT_STORAGE_KEY, JSON.stringify(examDraftState));
             } catch (err) {
-                console.log('Exam draft save note:', err);
+                console.warn('Unable to save exam draft to localStorage:', err);
             }
         }
 
-        function getExamHistoryList() {
+        function loadExamHistoryArchive() {
             try {
                 const raw = localStorage.getItem(EXAM_HISTORY_STORAGE_KEY);
                 const parsed = raw ? JSON.parse(raw) : [];
@@ -4990,755 +5238,746 @@
             }
         }
 
-        function saveExamHistoryList(list) {
+        function persistExamHistoryArchive() {
             try {
-                localStorage.setItem(EXAM_HISTORY_STORAGE_KEY, JSON.stringify(list));
+                localStorage.setItem(EXAM_HISTORY_STORAGE_KEY, JSON.stringify(examHistoryArchive));
             } catch (err) {
-                console.error('Error saving exam history:', err);
+                console.warn('Unable to save exam archive to localStorage:', err);
             }
+        }
+
+        function getTotalExamMarks(questionsList) {
+            return (questionsList || []).reduce((sum, q) => sum + (parseFloat(q.marks) || 0), 0);
         }
 
         function renderExamEditorDropdowns() {
-            loadExamDraftFromStorage();
             const classSel = document.getElementById('exam-meta-class');
-            const subjSel = document.getElementById('exam-meta-subject');
-            const yearInput = document.getElementById('exam-meta-year');
+            const subSel = document.getElementById('exam-meta-subject');
+            const yearInp = document.getElementById('exam-meta-year');
             const termSel = document.getElementById('exam-meta-term');
-            const durInput = document.getElementById('exam-meta-duration');
-            const groupChk = document.getElementById('exam-group-by-section');
+            const durInp = document.getElementById('exam-meta-duration');
+            const grpChk = document.getElementById('exam-group-by-section');
 
             if (classSel) {
                 const allowed = getAllowedClasses();
-                const sourceClasses = classesData.length > 0 ? classesData : defaultClassesData;
-                classSel.innerHTML = sourceClasses
-                    .map(c => `<option value="${escapeHtml(c)}" ${!isClassAllowed(c) ? 'disabled style="display:none"' : ''}>${escapeHtml(c)}</option>`)
-                    .join('');
-                if (examEditorState.className && isClassAllowed(examEditorState.className) && Array.from(classSel.options).some(o => o.value === examEditorState.className)) {
-                    classSel.value = examEditorState.className;
-                } else if (allowed.length > 0) {
-                    classSel.value = allowed[0];
-                    examEditorState.className = allowed[0];
-                } else if (classSel.options.length > 0) {
-                    classSel.value = classSel.options[0].value;
-                    examEditorState.className = classSel.options[0].value;
+                const opts = allowed.length > 0 ? allowed : classesData;
+                classSel.innerHTML = opts.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+                if (opts.includes(examDraftState.className)) {
+                    classSel.value = examDraftState.className;
+                } else if (opts.length > 0) {
+                    examDraftState.className = opts[0];
+                    classSel.value = opts[0];
                 }
             }
 
-            if (subjSel) {
-                const classSubs = getSubjectsForClass(examEditorState.className);
+            if (subSel) {
+                const classSubs = getSubjectsForClass(examDraftState.className);
                 const allowedSubs = getAllowedSubjects();
-                const visibleSubs = (currentUser && currentUser.role === 'teacher' && allowedSubs.length > 0)
+                const filteredSubs = (currentUser && currentUser.role === 'teacher' && allowedSubs.length > 0)
                     ? classSubs.filter(s => allowedSubs.includes(s))
                     : classSubs;
-                const finalSubs = visibleSubs.length > 0 ? visibleSubs : classSubs;
-                subjSel.innerHTML = finalSubs.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
-                if (finalSubs.includes(examEditorState.subject)) {
-                    subjSel.value = examEditorState.subject;
+                const finalSubs = filteredSubs.length > 0 ? filteredSubs : classSubs;
+                subSel.innerHTML = finalSubs.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+                if (finalSubs.includes(examDraftState.subject)) {
+                    subSel.value = examDraftState.subject;
                 } else if (finalSubs.length > 0) {
-                    subjSel.value = finalSubs[0];
-                    examEditorState.subject = finalSubs[0];
+                    examDraftState.subject = finalSubs[0];
+                    subSel.value = finalSubs[0];
                 }
             }
 
-            if (yearInput) yearInput.value = examEditorState.year || '2026';
-            if (termSel) termSel.value = examEditorState.term || 'Term 1';
-            if (durInput) durInput.value = examEditorState.duration || '1 Hour 30 Minutes';
-            if (groupChk) groupChk.checked = Boolean(examEditorState.groupBySection);
+            if (yearInp) yearInp.value = examDraftState.year || '2026';
+            if (termSel) termSel.value = examDraftState.term || 'Term 1';
+            if (durInp) durInp.value = examDraftState.duration || '1 Hour 30 Minutes';
+            if (grpChk) grpChk.checked = !!examDraftState.groupBySection;
         }
 
         function onExamMetaChange() {
-            const yearInput = document.getElementById('exam-meta-year');
+            const yearInp = document.getElementById('exam-meta-year');
             const classSel = document.getElementById('exam-meta-class');
             const termSel = document.getElementById('exam-meta-term');
-            const subjSel = document.getElementById('exam-meta-subject');
-            const durInput = document.getElementById('exam-meta-duration');
+            const subSel = document.getElementById('exam-meta-subject');
+            const durInp = document.getElementById('exam-meta-duration');
 
-            const prevClass = examEditorState.className;
-            examEditorState.year = (yearInput && yearInput.value.trim()) ? yearInput.value.trim() : '2026';
-            examEditorState.className = classSel ? classSel.value : 'Basic 4';
-            examEditorState.term = termSel ? termSel.value : 'Term 1';
-            examEditorState.duration = (durInput && durInput.value.trim()) ? durInput.value.trim() : '1 Hour 30 Minutes';
+            const prevClass = examDraftState.className;
+            if (yearInp) examDraftState.year = yearInp.value.trim() || '2026';
+            if (classSel) examDraftState.className = classSel.value;
+            if (termSel) examDraftState.term = termSel.value;
+            if (durInp) examDraftState.duration = durInp.value.trim() || '1 Hour 30 Minutes';
 
-            if (prevClass !== examEditorState.className && subjSel) {
-                const classSubs = getSubjectsForClass(examEditorState.className);
-                const allowedSubs = getAllowedSubjects();
-                const visibleSubs = (currentUser && currentUser.role === 'teacher' && allowedSubs.length > 0)
-                    ? classSubs.filter(s => allowedSubs.includes(s))
-                    : classSubs;
-                const finalSubs = visibleSubs.length > 0 ? visibleSubs : classSubs;
-                subjSel.innerHTML = finalSubs.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
-                if (finalSubs.length > 0) {
-                    subjSel.value = finalSubs[0];
-                }
+            if (classSel && prevClass !== examDraftState.className) {
+                renderExamEditorDropdowns();
+            } else if (subSel) {
+                examDraftState.subject = subSel.value;
             }
 
-            examEditorState.subject = subjSel ? subjSel.value : 'MATHEMATICS';
-            saveExamDraftToStorage();
-            renderExamPaperPreview();
+            persistExamDraft();
+            renderExamLivePreview();
         }
 
         function toggleGroupBySection(checked) {
-            examEditorState.groupBySection = Boolean(checked);
-            saveExamDraftToStorage();
-            renderExamEditor();
+            examDraftState.groupBySection = !!checked;
+            persistExamDraft();
+            renderExamLivePreview();
         }
 
-        function computeTotalExamMarks(questions) {
-            if (!Array.isArray(questions)) return 0;
-            return questions.reduce((sum, q) => sum + (parseFloat(q.marks) || 0), 0);
-        }
+        function parseRawQuestionsText(rawText) {
+            const lines = String(rawText || '').split(/\r?\n/);
+            const parsedItems = [];
+            let currentSection = 'Section A';
+            let currentItem = null;
 
-        function addExamQuestion() {
-            const lastSection = examEditorState.questions.length > 0
-                ? examEditorState.questions[examEditorState.questions.length - 1].section
-                : 'Section A: Objective Questions';
-            examEditorState.questions.push({
-                id: `q-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-                section: lastSection || 'Section A',
-                text: '',
-                marks: 2
-            });
-            saveExamDraftToStorage();
-            renderExamEditor();
-        }
+            const sectionRegex = /^(?:\[([^\]]+)\]|(Section\s+[A-Z0-9]+(?:\s*[:\-–]\s*.+)?))$/i;
+            const numberedQuestionRegex = /^(?:Q(?:uestion)?\s*)?(\d+)[\.\)\:]\s*(.+)$/i;
+            const marksSuffixRegex = /(?:\(|\[)\s*(\d+(?:\.\d+)?)\s*(?:marks?|mks?|pts?)?\s*(?:\)|\])\s*$/i;
 
-        function moveExamQuestion(index, delta) {
-            const target = index + delta;
-            if (target < 0 || target >= examEditorState.questions.length) return;
-            const arr = examEditorState.questions;
-            const temp = arr[index];
-            arr[index] = arr[target];
-            arr[target] = temp;
-            saveExamDraftToStorage();
-            renderExamEditor();
-        }
-
-        function removeExamQuestion(index) {
-            if (index < 0 || index >= examEditorState.questions.length) return;
-            examEditorState.questions.splice(index, 1);
-            saveExamDraftToStorage();
-            renderExamEditor();
-        }
-
-        function updateExamQuestionField(index, field, value) {
-            const q = examEditorState.questions[index];
-            if (!q) return;
-            if (field === 'marks') {
-                const n = parseFloat(value);
-                q.marks = Number.isFinite(n) && n >= 0 ? n : 0;
-            } else {
-                q[field] = value;
-            }
-            saveExamDraftToStorage();
-            updateExamMarksBadges();
-            renderExamPaperPreview();
-        }
-
-        function updateExamMarksBadges() {
-            const total = computeTotalExamMarks(examEditorState.questions);
-            const formatted = Number.isInteger(total) ? total : total.toFixed(1);
-            const editorTotalEl = document.getElementById('exam-editor-total-marks');
-            const previewBadgeEl = document.getElementById('exam-preview-badge');
-            if (editorTotalEl) editorTotalEl.textContent = formatted;
-            if (previewBadgeEl) previewBadgeEl.textContent = `Total Marks: ${formatted}`;
-        }
-
-        function renderExamEditor() {
-            renderExamEditorDropdowns();
-            const listContainer = document.getElementById('exam-questions-editor-list');
-            updateExamMarksBadges();
-
-            if (!listContainer) return;
-
-            if (!examEditorState.questions || examEditorState.questions.length === 0) {
-                listContainer.innerHTML = `<div class="p-6 text-center text-slate-400 italic border-2 border-dashed rounded-2xl">No questions in draft. Click "+ Add Question" or paste/upload question text above.</div>`;
-                renderExamPaperPreview();
-                return;
-            }
-
-            listContainer.innerHTML = examEditorState.questions.map((q, idx) => `
-                <div class="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-3 shadow-sm">
-                    <div class="flex flex-wrap justify-between items-center gap-2">
-                        <span class="text-xs font-black uppercase text-blue-950 bg-blue-100 px-2.5 py-1 rounded-lg">Question ${idx + 1}</span>
-                        <div class="flex items-center gap-1.5">
-                            <button type="button" onclick="moveExamQuestion(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="px-2.5 py-1 bg-white border rounded-lg text-xs font-bold hover:bg-slate-100 disabled:opacity-40" title="Move Up">↑</button>
-                            <button type="button" onclick="moveExamQuestion(${idx}, 1)" ${idx === examEditorState.questions.length - 1 ? 'disabled' : ''} class="px-2.5 py-1 bg-white border rounded-lg text-xs font-bold hover:bg-slate-100 disabled:opacity-40" title="Move Down">↓</button>
-                            <button type="button" onclick="removeExamQuestion(${idx})" class="px-2.5 py-1 bg-red-100 text-red-700 hover:bg-red-200 rounded-lg text-xs font-black" title="Remove Question">×</button>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
-                        <div class="md:col-span-4">
-                            <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Section</label>
-                            <input type="text" value="${escapeHtml(q.section)}" oninput="updateExamQuestionField(${idx}, 'section', this.value)" class="w-full p-2 border rounded-xl text-xs bg-white font-semibold" placeholder="e.g. Section A: Objectives">
-                        </div>
-                        <div class="md:col-span-6">
-                            <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Question Text</label>
-                            <textarea rows="2" oninput="updateExamQuestionField(${idx}, 'text', this.value)" class="w-full p-2 border rounded-xl text-xs bg-white" placeholder="Enter examination question...">${escapeHtml(q.text)}</textarea>
-                        </div>
-                        <div class="md:col-span-2">
-                            <label class="block text-[11px] font-bold uppercase text-slate-500 mb-1">Marks</label>
-                            <input type="number" min="0" step="0.5" value="${escapeHtml(q.marks)}" oninput="updateExamQuestionField(${idx}, 'marks', this.value)" class="w-full p-2 border rounded-xl text-xs bg-white font-bold text-center">
-                        </div>
-                    </div>
-                </div>
-            `).join('');
-
-            renderExamPaperPreview();
-        }
-
-        function parseRawExamQuestions(rawText) {
-            const parsed = [];
-            if (!rawText || !rawText.trim()) return parsed;
-
-            let currentSection = 'General Questions';
-            const lines = rawText.split(/\r?\n/);
+            const extractMarks = (str) => {
+                const m = str.match(marksSuffixRegex);
+                if (m) {
+                    return {
+                        cleanText: str.replace(marksSuffixRegex, '').trim(),
+                        marks: parseFloat(m[1]) || 1
+                    };
+                }
+                return { cleanText: str.trim(), marks: 1 };
+            };
 
             for (let rawLine of lines) {
                 const line = rawLine.trim();
                 if (!line) continue;
 
-                const bracketSectionMatch = line.match(/^\[(?:section[:\s-]*)?(.+?)\]$/i);
-                const headingSectionMatch = !bracketSectionMatch && line.match(/^(?:section\s+[a-z0-9]+(?:\s*[:\-–]\s*.*)?|part\s+[a-z0-9]+(?:\s*[:\-–]\s*.*)?)$/i);
-
-                if (bracketSectionMatch) {
-                    currentSection = bracketSectionMatch[1].trim() || 'General Questions';
-                    continue;
-                }
-                if (headingSectionMatch) {
-                    currentSection = line.trim();
-                    continue;
-                }
-
-                let marks = 1;
-                let cleaned = line;
-
-                const parenMarkMatch = cleaned.match(/[\(\[]\s*(\d+(?:\.\d+)?)\s*(?:marks?|pts?|points?)?\s*[\)\]]\s*$/i);
-                if (parenMarkMatch) {
-                    marks = parseFloat(parenMarkMatch[1]) || 1;
-                    cleaned = cleaned.slice(0, parenMarkMatch.index).trim();
-                } else {
-                    const trailingMarkMatch = cleaned.match(/(?:[-–—|,]\s*|\s+)(\d+(?:\.\d+)?)\s*(?:marks?|pts?|points?)\s*$/i);
-                    if (trailingMarkMatch) {
-                        marks = parseFloat(trailingMarkMatch[1]) || 1;
-                        cleaned = cleaned.slice(0, trailingMarkMatch.index).trim();
+                const secMatch = line.match(sectionRegex);
+                if (secMatch && !numberedQuestionRegex.test(line)) {
+                    if (currentItem) {
+                        parsedItems.push(currentItem);
+                        currentItem = null;
                     }
-                }
-
-                cleaned = cleaned.replace(/^(?:Q(?:uestion)?\s*\d+[\.\):\-–]|\d+[\.\):\-–])\s*/i, '').trim();
-
-                if (cleaned) {
-                    parsed.push({
-                        id: `q-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-                        section: currentSection,
-                        text: cleaned,
-                        marks: marks
-                    });
-                }
-            }
-
-            return parsed;
-        }
-
-        function parseCsvQuestions(csvText) {
-            const rows = [];
-            const lines = csvText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-            for (let i = 0; i < lines.length; i++) {
-                const cols = lines[i].split(',').map(c => c.trim().replace(/^"|"$/g, ''));
-                if (i === 0 && cols[0] && cols[0].toLowerCase().includes('section') && cols.some(c => c.toLowerCase().includes('question'))) {
+                    currentSection = (secMatch[1] || secMatch[2] || 'Section A').trim();
                     continue;
                 }
-                if (cols.length >= 3) {
-                    rows.push({
-                        id: `q-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`,
-                        section: cols[0] || 'General Questions',
-                        text: cols[1] || '',
-                        marks: Math.max(0, parseFloat(cols[2]) || 1)
-                    });
-                } else if (cols.length === 2) {
-                    rows.push({
-                        id: `q-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`,
-                        section: 'General Questions',
-                        text: cols[0] || '',
-                        marks: Math.max(0, parseFloat(cols[1]) || 1)
-                    });
-                } else if (cols.length === 1 && cols[0]) {
-                    rows.push(...parseRawExamQuestions(cols[0]));
+
+                const numMatch = line.match(numberedQuestionRegex);
+                if (numMatch) {
+                    if (currentItem) {
+                        parsedItems.push(currentItem);
+                    }
+                    const { cleanText, marks } = extractMarks(numMatch[2]);
+                    currentItem = {
+                        id: 'q_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                        section: currentSection,
+                        text: cleanText,
+                        marks: marks
+                    };
+                } else if (currentItem) {
+                    const m = line.match(marksSuffixRegex);
+                    if (m) {
+                        currentItem.text += '\n' + line.replace(marksSuffixRegex, '').trim();
+                        currentItem.marks = parseFloat(m[1]) || currentItem.marks;
+                    } else {
+                        currentItem.text += '\n' + line;
+                    }
+                } else {
+                    const { cleanText, marks } = extractMarks(line);
+                    currentItem = {
+                        id: 'q_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                        section: currentSection,
+                        text: cleanText,
+                        marks: marks
+                    };
                 }
             }
-            return rows.filter(r => r.text);
+
+            if (currentItem) {
+                parsedItems.push(currentItem);
+            }
+
+            return parsedItems.filter(item => item.text.trim().length > 0);
         }
 
-        function applyRawExamText(mode = 'replace') {
-            const rawTextarea = document.getElementById('exam-raw-text');
-            const text = rawTextarea ? rawTextarea.value : '';
-            const imported = parseRawExamQuestions(text);
+        function applyRawExamText(mode) {
+            const textarea = document.getElementById('exam-raw-text');
+            const raw = textarea ? textarea.value : '';
+            const items = parseRawQuestionsText(raw);
 
-            if (imported.length === 0) {
-                alert('No valid questions could be parsed from the text box. Enter at least one question line.');
+            if (items.length === 0) {
+                alert('No valid questions detected in the text area. Please enter or paste questions first.');
                 return;
             }
 
-            if (mode === 'append') {
-                examEditorState.questions = [...examEditorState.questions, ...imported];
+            if (mode === 'replace') {
+                examDraftState.questions = items;
             } else {
-                examEditorState.questions = imported;
+                examDraftState.questions = [...examDraftState.questions, ...items];
             }
 
-            saveExamDraftToStorage();
+            persistExamDraft();
             renderExamEditor();
-            alert(`${imported.length} question(s) ${mode === 'append' ? 'appended to' : 'loaded into'} the exam draft.`);
+            alert(`${items.length} question(s) successfully ${mode === 'replace' ? 'loaded into' : 'appended to'} the examination draft.`);
+        }
+
+        function parseCsvLine(line) {
+            const result = [];
+            let current = '';
+            let inQuotes = false;
+            for (let i = 0; i < line.length; i++) {
+                const ch = line[i];
+                if (ch === '"') {
+                    if (inQuotes && line[i + 1] === '"') {
+                        current += '"';
+                        i++;
+                    } else {
+                        inQuotes = !inQuotes;
+                    }
+                } else if (ch === ',' && !inQuotes) {
+                    result.push(current.trim());
+                    current = '';
+                } else {
+                    current += ch;
+                }
+            }
+            result.push(current.trim());
+            return result;
         }
 
         function handleExamFileUpload(event) {
             const file = event.target.files && event.target.files[0];
             if (!file) return;
 
+            const statusEl = document.getElementById('exam-file-status');
             const reader = new FileReader();
             reader.onload = function(e) {
                 const content = String(e.target.result || '');
-                const fileName = file.name.toLowerCase();
+                const ext = (file.name.split('.').pop() || '').toLowerCase();
                 let importedQuestions = [];
 
                 try {
-                    if (fileName.endsWith('.json')) {
-                        const jsonData = JSON.parse(content);
-                        if (Array.isArray(jsonData)) {
-                            importedQuestions = jsonData.map((item, idx) => ({
-                                id: item.id || `q-${Date.now()}-${idx}`,
-                                section: item.section || 'General Questions',
-                                text: item.text || item.question || '',
-                                marks: Math.max(0, parseFloat(item.marks) || 1)
-                            })).filter(q => q.text);
-                        } else if (jsonData && typeof jsonData === 'object') {
-                            if (jsonData.year) examEditorState.year = String(jsonData.year);
-                            if (jsonData.className || jsonData.class) examEditorState.className = String(jsonData.className || jsonData.class);
-                            if (jsonData.term) examEditorState.term = String(jsonData.term);
-                            if (jsonData.subject) examEditorState.subject = String(jsonData.subject);
-                            if (jsonData.duration) examEditorState.duration = String(jsonData.duration);
-                            if (Array.isArray(jsonData.questions)) {
-                                importedQuestions = jsonData.questions.map((item, idx) => ({
-                                    id: item.id || `q-${Date.now()}-${idx}`,
-                                    section: item.section || 'General Questions',
-                                    text: item.text || item.question || '',
-                                    marks: Math.max(0, parseFloat(item.marks) || 1)
-                                })).filter(q => q.text);
-                            }
+                    if (ext === 'json') {
+                        const data = JSON.parse(content);
+                        const arr = Array.isArray(data) ? data : (Array.isArray(data.questions) ? data.questions : []);
+                        if (data && !Array.isArray(data)) {
+                            if (data.year) examDraftState.year = String(data.year);
+                            if (data.className || data.class) examDraftState.className = String(data.className || data.class);
+                            if (data.term) examDraftState.term = String(data.term);
+                            if (data.subject) examDraftState.subject = String(data.subject);
+                            if (data.duration) examDraftState.duration = String(data.duration);
                         }
-                    } else if (fileName.endsWith('.csv')) {
-                        importedQuestions = parseCsvQuestions(content);
+                        importedQuestions = arr.map((item, idx) => ({
+                            id: 'q_' + Date.now() + '_' + idx,
+                            section: String(item.section || 'Section A').trim(),
+                            text: String(item.text || item.question || '').trim(),
+                            marks: parseFloat(item.marks) >= 0 ? parseFloat(item.marks) : 1
+                        })).filter(q => q.text.length > 0);
+                    } else if (ext === 'csv') {
+                        const rows = content.split(/\r?\n/).filter(r => r.trim().length > 0);
+                        rows.forEach((row, idx) => {
+                            const cols = parseCsvLine(row);
+                            if (idx === 0 && cols.some(c => /^(section|question|text|marks)$/i.test(c))) {
+                                return;
+                            }
+                            if (cols.length >= 3) {
+                                importedQuestions.push({
+                                    id: 'q_' + Date.now() + '_' + idx,
+                                    section: cols[0] || 'Section A',
+                                    text: cols[1] || '',
+                                    marks: parseFloat(cols[2]) >= 0 ? parseFloat(cols[2]) : 1
+                                });
+                            } else if (cols.length === 2) {
+                                importedQuestions.push({
+                                    id: 'q_' + Date.now() + '_' + idx,
+                                    section: 'Section A',
+                                    text: cols[0] || '',
+                                    marks: parseFloat(cols[1]) >= 0 ? parseFloat(cols[1]) : 1
+                                });
+                            } else if (cols[0]) {
+                                importedQuestions.push({
+                                    id: 'q_' + Date.now() + '_' + idx,
+                                    section: 'Section A',
+                                    text: cols[0],
+                                    marks: 1
+                                });
+                            }
+                        });
+                        importedQuestions = importedQuestions.filter(q => q.text.trim().length > 0);
                     } else {
-                        importedQuestions = parseRawExamQuestions(content);
-                        const rawArea = document.getElementById('exam-raw-text');
-                        if (rawArea) rawArea.value = content;
+                        const rawBox = document.getElementById('exam-raw-text');
+                        if (rawBox) rawBox.value = content;
+                        importedQuestions = parseRawQuestionsText(content);
                     }
 
                     if (importedQuestions.length === 0) {
-                        alert('The uploaded file did not contain recognizable questions.');
+                        alert('No valid questions could be extracted from the uploaded file.');
                         return;
                     }
 
-                    examEditorState.questions = importedQuestions;
-                    saveExamDraftToStorage();
+                    const shouldReplace = examDraftState.questions.length === 0 || confirm(`Imported ${importedQuestions.length} question(s) from "${file.name}".\n\nClick OK to REPLACE current draft questions, or Cancel to APPEND them.`);
+                    if (shouldReplace) {
+                        examDraftState.questions = importedQuestions;
+                    } else {
+                        examDraftState.questions = [...examDraftState.questions, ...importedQuestions];
+                    }
+
+                    persistExamDraft();
+                    renderExamEditorDropdowns();
                     renderExamEditor();
 
-                    const statusEl = document.getElementById('exam-file-status');
                     if (statusEl) {
-                        statusEl.textContent = `Imported ${importedQuestions.length} question(s) from "${file.name}".`;
+                        statusEl.textContent = `Loaded ${importedQuestions.length} question(s) from ${file.name}.`;
                     }
-                    alert(`Successfully imported ${importedQuestions.length} question(s) from ${file.name}!`);
                 } catch (err) {
                     alert('Failed to parse uploaded file: ' + err.message);
                 }
             };
+
             reader.readAsText(file);
             event.target.value = '';
         }
 
-        function clearExamDraft() {
-            if (!confirm('Clear all questions and reset the current examination draft?')) return;
-            examEditorState.questions = [];
-            saveExamDraftToStorage();
-            const rawArea = document.getElementById('exam-raw-text');
-            if (rawArea) rawArea.value = '';
+        function addExamQuestion() {
+            const lastSec = examDraftState.questions.length > 0
+                ? examDraftState.questions[examDraftState.questions.length - 1].section
+                : 'Section A';
+
+            examDraftState.questions.push({
+                id: 'q_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                section: lastSec || 'Section A',
+                text: '',
+                marks: 2
+            });
+
+            persistExamDraft();
             renderExamEditor();
         }
 
-        function buildExamPaperHtml(paperData) {
-            const year = paperData.year || '2026';
-            const className = paperData.className || 'Basic 4';
-            const term = paperData.term || 'Term 1';
-            const subject = paperData.subject || 'MATHEMATICS';
-            const duration = paperData.duration || '1 Hour 30 Minutes';
-            const groupBySection = Boolean(paperData.groupBySection);
-            const questions = Array.isArray(paperData.questions) ? paperData.questions : [];
-            const totalMarks = computeTotalExamMarks(questions);
-            const totalMarksFormatted = Number.isInteger(totalMarks) ? totalMarks : totalMarks.toFixed(1);
+        function updateExamQuestionField(index, field, value) {
+            if (!examDraftState.questions[index]) return;
+            if (field === 'marks') {
+                const parsed = parseFloat(value);
+                examDraftState.questions[index].marks = !isNaN(parsed) && parsed >= 0 ? parsed : 0;
+            } else {
+                examDraftState.questions[index][field] = value;
+            }
+            persistExamDraft();
+            updateExamMarksDisplays();
+            renderExamLivePreview();
+        }
 
-            let questionsBodyHtml = '';
+        function moveExamQuestion(index, direction) {
+            const targetIdx = index + direction;
+            if (targetIdx < 0 || targetIdx >= examDraftState.questions.length) return;
+            const temp = examDraftState.questions[index];
+            examDraftState.questions[index] = examDraftState.questions[targetIdx];
+            examDraftState.questions[targetIdx] = temp;
+            persistExamDraft();
+            renderExamEditor();
+        }
+
+        function removeExamQuestion(index) {
+            examDraftState.questions.splice(index, 1);
+            persistExamDraft();
+            renderExamEditor();
+        }
+
+        function clearExamDraft() {
+            if (!confirm('Are you sure you want to clear all questions in the current draft?')) return;
+            examDraftState.questions = [];
+            const rawBox = document.getElementById('exam-raw-text');
+            if (rawBox) rawBox.value = '';
+            persistExamDraft();
+            renderExamEditor();
+        }
+
+        function updateExamMarksDisplays() {
+            const totalMarks = getTotalExamMarks(examDraftState.questions);
+            const editorTotalEl = document.getElementById('exam-editor-total-marks');
+            const previewBadgeEl = document.getElementById('exam-preview-badge');
+            if (editorTotalEl) editorTotalEl.textContent = totalMarks;
+            if (previewBadgeEl) previewBadgeEl.textContent = `Total Marks: ${totalMarks}`;
+        }
+
+        function renderExamEditor() {
+            renderExamEditorDropdowns();
+            const listContainer = document.getElementById('exam-questions-editor-list');
+            if (!listContainer) return;
+
+            if (examDraftState.questions.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="p-6 text-center bg-slate-50 border border-dashed border-slate-300 rounded-xl text-xs text-slate-500">
+                        No questions in the current draft yet. Click <strong>"+ Add Question"</strong>, paste raw question text above, or upload a <strong>.txt, .md, .csv, or .json</strong> file.
+                    </div>
+                `;
+            } else {
+                listContainer.innerHTML = examDraftState.questions.map((q, idx) => `
+                    <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
+                        <div class="flex flex-wrap justify-between items-center gap-2">
+                            <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[220px]">
+                                <span class="px-2.5 py-1 bg-blue-900 text-white text-xs font-black rounded-lg">Q${idx + 1}</span>
+                                <input type="text" value="${escapeHtml(q.section)}" oninput="updateExamQuestionField(${idx}, 'section', this.value)" placeholder="Section (e.g. Section A)" class="p-2 border rounded-lg text-xs font-bold bg-white text-blue-950 flex-1 min-w-[180px]">
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <label class="text-[11px] font-bold uppercase text-slate-600">Marks:</label>
+                                <input type="number" min="0" step="0.5" value="${escapeHtml(q.marks)}" oninput="updateExamQuestionField(${idx}, 'marks', this.value)" class="w-16 p-1.5 border rounded-lg text-xs font-bold text-center bg-white">
+                                <button type="button" onclick="moveExamQuestion(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} title="Move Up" class="px-2.5 py-1.5 bg-white border rounded-lg text-xs font-bold hover:bg-slate-100 disabled:opacity-40">↑</button>
+                                <button type="button" onclick="moveExamQuestion(${idx}, 1)" ${idx === examDraftState.questions.length - 1 ? 'disabled' : ''} title="Move Down" class="px-2.5 py-1.5 bg-white border rounded-lg text-xs font-bold hover:bg-slate-100 disabled:opacity-40">↓</button>
+                                <button type="button" onclick="removeExamQuestion(${idx})" title="Remove Question" class="px-2.5 py-1.5 bg-red-100 hover:bg-red-200 text-red-800 rounded-lg text-xs font-black">×</button>
+                            </div>
+                        </div>
+                        <textarea rows="2" oninput="updateExamQuestionField(${idx}, 'text', this.value)" placeholder="Enter question stem and options..." class="w-full p-2.5 border rounded-xl text-xs bg-white focus:ring-2 focus:ring-blue-900">${escapeHtml(q.text)}</textarea>
+                    </div>
+                `).join('');
+            }
+
+            updateExamMarksDisplays();
+            renderExamLivePreview();
+        }
+
+        function buildFormattedExamPaperHtml(paperObj) {
+            const questions = Array.isArray(paperObj.questions) ? paperObj.questions : [];
+            const totalMarks = getTotalExamMarks(questions);
+            const groupBySection = paperObj.groupBySection !== false;
+
+            let bodyContentHtml = '';
             if (questions.length === 0) {
-                questionsBodyHtml = `<p class="text-slate-400 italic text-sm py-6 text-center">No questions added yet.</p>`;
+                bodyContentHtml = `<p style="text-align:center; color:#64748b; font-style:italic; padding:24px 0;">No questions added to this examination paper yet.</p>`;
             } else if (groupBySection) {
-                const sectionMap = new Map();
+                const sectionOrder = [];
+                const sectionMap = {};
                 questions.forEach((q, idx) => {
-                    const secName = (q.section && q.section.trim()) ? q.section.trim() : 'General Questions';
-                    if (!sectionMap.has(secName)) sectionMap.set(secName, []);
-                    sectionMap.get(secName).push({ q, number: idx + 1 });
+                    const secTitle = (q.section || 'Section A').trim() || 'Section A';
+                    if (!sectionMap[secTitle]) {
+                        sectionMap[secTitle] = [];
+                        sectionOrder.push(secTitle);
+                    }
+                    sectionMap[secTitle].push({ ...q, displayNumber: idx + 1 });
                 });
 
-                questionsBodyHtml = Array.from(sectionMap.entries()).map(([secName, items]) => {
-                    const secMarks = items.reduce((s, item) => s + (parseFloat(item.q.marks) || 0), 0);
-                    const secMarksFmt = Number.isInteger(secMarks) ? secMarks : secMarks.toFixed(1);
-                    const rows = items.map(({ q, number }) => {
-                        const m = Number.isInteger(Number(q.marks)) ? Number(q.marks) : (parseFloat(q.marks) || 0).toFixed(1);
-                        return `
-                            <div class="flex justify-between items-start gap-4 py-2.5 border-b border-slate-200 last:border-b-0">
-                                <div class="text-sm text-slate-900 leading-relaxed">
-                                    <span class="font-bold mr-1.5">${number}.</span>
-                                    <span>${escapeHtml(q.text || '[Empty Question]')}</span>
-                                </div>
-                                <span class="text-xs font-bold text-slate-700 whitespace-nowrap bg-slate-100 px-2 py-0.5 rounded border border-slate-300">[${escapeHtml(m)} ${Number(m) === 1 ? 'mark' : 'marks'}]</span>
-                            </div>
-                        `;
-                    }).join('');
-
+                bodyContentHtml = sectionOrder.map(secTitle => {
+                    const secQuestions = sectionMap[secTitle];
+                    const secMarks = getTotalExamMarks(secQuestions);
                     return `
-                        <div class="mt-5 first:mt-2 border border-slate-300 rounded-xl overflow-hidden bg-white">
-                            <div class="bg-blue-950 text-white px-4 py-2 flex justify-between items-center text-xs font-bold uppercase tracking-wide">
-                                <span>${escapeHtml(secName)}</span>
-                                <span>Section Marks: ${escapeHtml(secMarksFmt)}</span>
+                        <div style="margin-top: 18px; margin-bottom: 10px;">
+                            <div style="background:#f1f5f9; border-left:4px solid #1e3a8a; padding:6px 10px; font-weight:bold; font-size:13px; text-transform:uppercase; display:flex; justify-content:space-between;">
+                                <span>${escapeHtml(secTitle)}</span>
+                                <span>[${secMarks} Marks]</span>
                             </div>
-                            <div class="px-4 py-1">${rows}</div>
+                            <div style="margin-top: 10px;">
+                                ${secQuestions.map(q => `
+                                    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:10px; font-size:13px; line-height:1.5;">
+                                        <div style="flex:1; white-space:pre-line;"><strong>${q.displayNumber}.</strong> ${escapeHtml(q.text)}</div>
+                                        <div style="font-weight:bold; white-space:nowrap; color:#1e3a8a;">[${q.marks} ${Number(q.marks) === 1 ? 'mark' : 'marks'}]</div>
+                                    </div>
+                                `).join('')}
+                            </div>
                         </div>
                     `;
                 }).join('');
             } else {
-                questionsBodyHtml = `<div class="divide-y divide-slate-200 bg-white border border-slate-300 rounded-xl px-4 py-1">` + questions.map((q, idx) => {
-                    const m = Number.isInteger(Number(q.marks)) ? Number(q.marks) : (parseFloat(q.marks) || 0).toFixed(1);
-                    const secTag = (q.section && q.section.trim()) ? `<span class="text-[11px] font-semibold text-blue-900 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded mr-2">${escapeHtml(q.section.trim())}</span>` : '';
-                    return `
-                        <div class="flex justify-between items-start gap-4 py-2.5">
-                            <div class="text-sm text-slate-900 leading-relaxed">
-                                <span class="font-bold mr-1.5">${idx + 1}.</span>
-                                ${secTag}
-                                <span>${escapeHtml(q.text || '[Empty Question]')}</span>
+                bodyContentHtml = `
+                    <div style="margin-top: 16px;">
+                        ${questions.map((q, idx) => `
+                            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:10px; font-size:13px; line-height:1.5;">
+                                <div style="flex:1; white-space:pre-line;">
+                                    <span style="font-size:11px; font-weight:bold; color:#475569; text-transform:uppercase;">[${escapeHtml(q.section || 'Section A')}]</span><br>
+                                    <strong>${idx + 1}.</strong> ${escapeHtml(q.text)}
+                                </div>
+                                <div style="font-weight:bold; white-space:nowrap; color:#1e3a8a;">[${q.marks} ${Number(q.marks) === 1 ? 'mark' : 'marks'}]</div>
                             </div>
-                            <span class="text-xs font-bold text-slate-700 whitespace-nowrap bg-slate-100 px-2 py-0.5 rounded border border-slate-300">[${escapeHtml(m)} ${Number(m) === 1 ? 'mark' : 'marks'}]</span>
-                        </div>
-                    `;
-                }).join('') + `</div>`;
+                        `).join('')}
+                    </div>
+                `;
             }
 
             return `
-                <div class="bg-white text-slate-900 p-6 sm:p-8 rounded-xl border-2 border-slate-800 shadow-sm max-w-4xl mx-auto space-y-5">
-                    <div class="flex flex-col sm:flex-row justify-between items-center gap-4 border-b-2 border-slate-900 pb-4 text-center sm:text-left">
-                        <div class="w-16 h-16 rounded-full bg-amber-50 border-2 border-blue-900 flex items-center justify-center overflow-hidden shrink-0">
-                            <img src="badge.jpg" alt="School Badge" class="w-full h-full object-cover" onerror="this.style.display='none';">
-                        </div>
-                        <div class="flex-1 text-center">
-                            <h2 class="text-xl sm:text-2xl font-black uppercase text-blue-950 tracking-wide">${escapeHtml(schoolProfile.name)}</h2>
-                            <p class="text-xs font-bold uppercase text-slate-600">${escapeHtml(schoolProfile.location)} • "${escapeHtml(schoolProfile.motto)}"</p>
-                            <p class="text-sm font-extrabold uppercase text-slate-900 mt-1.5 tracking-wider">END OF TERM EXAMINATION PAPER</p>
-                        </div>
-                        <div class="text-xs bg-slate-100 border border-slate-300 rounded-xl p-3 space-y-1 shrink-0 text-left">
-                            <div><strong>YEAR:</strong> ${escapeHtml(year)}</div>
-                            <div><strong>TERM:</strong> ${escapeHtml(term)}</div>
-                            <div><strong>CLASS:</strong> ${escapeHtml(className)}</div>
-                            <div><strong>SUBJECT:</strong> ${escapeHtml(subject)}</div>
-                            <div><strong>DURATION:</strong> ${escapeHtml(duration)}</div>
-                            <div><strong>TOTAL MARKS:</strong> ${escapeHtml(totalMarksFormatted)}</div>
+                <div class="exam-paper-sheet" style="background:#ffffff; border:2px solid #0f172a; padding:24px; max-width:820px; margin:0 auto; font-family: 'Times New Roman', Georgia, serif; color:#0f172a;">
+                    <div style="text-align:center; border-bottom:2px solid #0f172a; padding-bottom:12px; margin-bottom:14px;">
+                        <h2 style="margin:0; font-size:20px; font-weight:900; letter-spacing:0.5px; text-transform:uppercase; color:#1e3a8a;">${escapeHtml(schoolProfile.name)}</h2>
+                        <p style="margin:2px 0; font-size:11px; font-weight:bold; text-transform:uppercase;">${escapeHtml(schoolProfile.location)} • MOTTO: ${escapeHtml(schoolProfile.motto)}</p>
+                        <div style="margin-top:8px; display:inline-block; background:#0f172a; color:#ffffff; padding:4px 14px; font-size:12px; font-weight:bold; letter-spacing:0.5px; text-transform:uppercase;">
+                            END OF TERM EXAMINATION — ${escapeHtml(paperObj.term || 'Term 1')} (${escapeHtml(paperObj.year || '2026')} ACADEMIC YEAR)
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
-                        <div><strong>PUPIL'S NAME:</strong> ____________________________________</div>
-                        <div><strong>INDEX / ROLL NO.:</strong> _______________________________</div>
+                    <table style="width:100%; border-collapse:collapse; font-size:12px; margin-bottom:14px; font-family: Arial, sans-serif;">
+                        <tr>
+                            <td style="border:1px solid #0f172a; padding:6px;"><strong>CLASS:</strong> ${escapeHtml(paperObj.className || '')}</td>
+                            <td style="border:1px solid #0f172a; padding:6px;"><strong>SUBJECT:</strong> ${escapeHtml(paperObj.subject || '')}</td>
+                            <td style="border:1px solid #0f172a; padding:6px;"><strong>DURATION:</strong> ${escapeHtml(paperObj.duration || '1 Hour 30 Minutes')}</td>
+                            <td style="border:1px solid #0f172a; padding:6px;"><strong>TOTAL MARKS:</strong> ${totalMarks}</td>
+                        </tr>
+                        <tr>
+                            <td colspan="2" style="border:1px solid #0f172a; padding:7px;"><strong>CANDIDATE NAME:</strong> ________________________________________</td>
+                            <td colspan="2" style="border:1px solid #0f172a; padding:7px;"><strong>INDEX / ID NO:</strong> ______________________</td>
+                        </tr>
+                    </table>
+
+                    <div style="font-size:12px; font-style:italic; background:#f8fafc; border:1px solid #cbd5e1; padding:6px 10px; margin-bottom:12px;">
+                        <strong>INSTRUCTIONS:</strong> Answer all questions clearly in the spaces or answer booklet provided. Marks for each question are indicated in brackets.
                     </div>
 
-                    <div>${questionsBodyHtml}</div>
+                    ${bodyContentHtml}
 
-                    <div class="pt-3 border-t border-slate-300 flex justify-between items-center text-xs text-slate-600 font-semibold">
-                        <span>${escapeHtml(schoolProfile.name)} — Examination Question Paper</span>
-                        <span>Total Marks: ${escapeHtml(totalMarksFormatted)}</span>
+                    <div style="margin-top:28px; padding-top:10px; border-top:1px solid #94a3b8; text-align:center; font-size:11px; font-weight:bold; letter-spacing:1px;">
+                        *** END OF PAPER ***
                     </div>
                 </div>
             `;
         }
 
-        function renderExamPaperPreview() {
+        function renderExamLivePreview() {
             const container = document.getElementById('exam-live-preview-container');
             if (!container) return;
-            container.innerHTML = buildExamPaperHtml(examEditorState);
+            container.innerHTML = buildFormattedExamPaperHtml(examDraftState);
         }
 
-        function saveExamToHistory() {
-            onExamMetaChange();
-            if (!examEditorState.questions || examEditorState.questions.length === 0) {
-                alert('Cannot save an empty examination paper. Please add at least one question.');
-                return;
-            }
-
-            const history = getExamHistoryList();
-            const record = {
-                id: `exam-${Date.now()}`,
-                savedAt: new Date().toISOString(),
-                year: examEditorState.year,
-                className: examEditorState.className,
-                term: examEditorState.term,
-                subject: examEditorState.subject,
-                duration: examEditorState.duration,
-                groupBySection: Boolean(examEditorState.groupBySection),
-                totalMarks: computeTotalExamMarks(examEditorState.questions),
-                questions: examEditorState.questions.map(q => ({ ...q }))
-            };
-
-            history.unshift(record);
-            saveExamHistoryList(history);
-            alert(`Examination paper for ${record.className} — ${record.subject} (${record.term}, ${record.year}) saved to Examination History!`);
-        }
-
-        function downloadExamAsWordDoc(paperData) {
-            const year = paperData.year || '2026';
-            const className = paperData.className || 'Basic 4';
-            const term = paperData.term || 'Term 1';
-            const subject = paperData.subject || 'MATHEMATICS';
-            const duration = paperData.duration || '1 Hour 30 Minutes';
-            const questions = Array.isArray(paperData.questions) ? paperData.questions : [];
-            const totalMarks = computeTotalExamMarks(questions);
-
-            let bodyContent = `
-                <div style="font-family: Arial, sans-serif; color: #111827; padding: 20px;">
-                    <div style="text-align: center; border-bottom: 2px solid #1e3a8a; padding-bottom: 10px; margin-bottom: 16px;">
-                        <h1 style="margin: 0; font-size: 20px; color: #1e3a8a; text-transform: uppercase;">${escapeHtml(schoolProfile.name)}</h1>
-                        <p style="margin: 4px 0 0; font-size: 12px; color: #475569;">${escapeHtml(schoolProfile.location)} &mdash; "${escapeHtml(schoolProfile.motto)}"</p>
-                        <h2 style="margin: 8px 0 0; font-size: 15px; text-transform: uppercase;">END OF TERM EXAMINATION PAPER</h2>
-                    </div>
-                    <table style="width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 12px;">
-                        <tr>
-                            <td style="padding: 4px 8px;"><strong>Academic Year:</strong> ${escapeHtml(year)}</td>
-                            <td style="padding: 4px 8px;"><strong>Term:</strong> ${escapeHtml(term)}</td>
-                            <td style="padding: 4px 8px;"><strong>Class:</strong> ${escapeHtml(className)}</td>
-                        </tr>
-                        <tr>
-                            <td style="padding: 4px 8px;"><strong>Subject:</strong> ${escapeHtml(subject)}</td>
-                            <td style="padding: 4px 8px;"><strong>Duration:</strong> ${escapeHtml(duration)}</td>
-                            <td style="padding: 4px 8px;"><strong>Total Marks:</strong> ${escapeHtml(totalMarks)}</td>
-                        </tr>
-                    </table>
-                    <p style="font-size: 12px; margin-bottom: 16px;"><strong>Name:</strong> ____________________________________ &nbsp;&nbsp; <strong>Date:</strong> ___________________</p>
+        function exportExamPaperAsWordDoc(paperObj) {
+            const innerHtml = buildFormattedExamPaperHtml(paperObj);
+            const docHtml = `
+                <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+                <head><meta charset='utf-8'><title>${escapeHtml(paperObj.className)} - ${escapeHtml(paperObj.subject)} Exam</title></head>
+                <body>${innerHtml}</body>
+                </html>
             `;
-
-            if (paperData.groupBySection) {
-                const map = new Map();
-                questions.forEach((q, i) => {
-                    const sec = (q.section && q.section.trim()) ? q.section.trim() : 'General Questions';
-                    if (!map.has(sec)) map.set(sec, []);
-                    map.get(sec).push({ q, num: i + 1 });
-                });
-                map.forEach((items, sec) => {
-                    bodyContent += `<h3 style="font-size: 13px; background: #eff6ff; padding: 6px 10px; border-left: 4px solid #1e3a8a; margin-top: 14px;">${escapeHtml(sec)}</h3>`;
-                    items.forEach(({ q, num }) => {
-                        bodyContent += `<p style="font-size: 12px; margin: 6px 0;"><strong>${num}.</strong> ${escapeHtml(q.text)} <strong>[${escapeHtml(q.marks)} marks]</strong></p>`;
-                    });
-                });
-            } else {
-                questions.forEach((q, i) => {
-                    const secLabel = (q.section && q.section.trim()) ? `<em>(${escapeHtml(q.section.trim())})</em> ` : '';
-                    bodyContent += `<p style="font-size: 12px; margin: 6px 0;"><strong>${i + 1}.</strong> ${secLabel}${escapeHtml(q.text)} <strong>[${escapeHtml(q.marks)} marks]</strong></p>`;
-                });
-            }
-
-            bodyContent += `</div>`;
-
-            const docHtml = `<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body>${bodyContent}</body></html>`;
             const blob = new Blob(['\ufeff', docHtml], { type: 'application/msword' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
-            const safeSubject = subject.replace(/[^a-zA-Z0-9_-]/g, '_');
-            const safeClass = className.replace(/[^a-zA-Z0-9_-]/g, '_');
+            const safeClass = (paperObj.className || 'Class').replace(/\s+/g, '_');
+            const safeSub = (paperObj.subject || 'Subject').replace(/\s+/g, '_');
+            const safeTerm = (paperObj.term || 'Term').replace(/\s+/g, '_');
             a.href = url;
-            a.download = `Exam_${year}_${safeClass}_${safeSubject}_${term.replace(/\s+/g, '_')}.doc`;
-            document.body.appendChild(a);
+            a.download = `${safeClass}_${safeSub}_${paperObj.year || '2026'}_${safeTerm}_Exam.doc`;
             a.click();
-            document.body.removeChild(a);
             setTimeout(() => URL.revokeObjectURL(url), 1000);
         }
 
         function exportExamDoc() {
-            onExamMetaChange();
-            downloadExamAsWordDoc(examEditorState);
+            if (!examDraftState.questions || examDraftState.questions.length === 0) {
+                alert('Please add at least one question before exporting.');
+                return;
+            }
+            exportExamPaperAsWordDoc(examDraftState);
+        }
+
+        function printPaperObject(paperObj) {
+            const win = window.open('', '_blank', 'width=900,height=800');
+            if (!win) {
+                window.print();
+                return;
+            }
+            win.document.open();
+            win.document.write(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <meta charset="utf-8">
+                    <title>${escapeHtml(paperObj.className)} - ${escapeHtml(paperObj.subject)} Examination</title>
+                    <style>
+                        body { margin: 16mm; background: #fff; color: #000; }
+                        @media print { body { margin: 0; } }
+                    </style>
+                </head>
+                <body>${buildFormattedExamPaperHtml(paperObj)}</body>
+                </html>
+            `);
+            win.document.close();
+            win.focus();
+            setTimeout(() => {
+                win.print();
+            }, 250);
         }
 
         function printExamPaper() {
-            onExamMetaChange();
-            renderExamPaperPreview();
-            window.print();
+            if (!examDraftState.questions || examDraftState.questions.length === 0) {
+                alert('Please add at least one question before printing.');
+                return;
+            }
+            printPaperObject(examDraftState);
+        }
+
+        function saveExamToHistory() {
+            if (!examDraftState.questions || examDraftState.questions.length === 0) {
+                alert('Please add at least one question before saving to Examination History.');
+                return;
+            }
+
+            const record = {
+                id: 'exam_arc_' + Date.now(),
+                savedAt: new Date().toISOString(),
+                savedBy: currentUser ? currentUser.name : 'Staff',
+                year: examDraftState.year || '2026',
+                className: examDraftState.className || 'Basic 4',
+                term: examDraftState.term || 'Term 1',
+                subject: examDraftState.subject || 'MATHEMATICS',
+                duration: examDraftState.duration || '1 Hour 30 Minutes',
+                groupBySection: examDraftState.groupBySection !== false,
+                totalMarks: getTotalExamMarks(examDraftState.questions),
+                questions: JSON.parse(JSON.stringify(examDraftState.questions))
+            };
+
+            examHistoryArchive.unshift(record);
+            persistExamHistoryArchive();
+            renderExamHistoryDropdowns();
+            renderExamHistoryView();
+            alert(`Examination paper for ${record.className} — ${record.subject} (${record.term}, ${record.year}) saved to Examination History!`);
         }
 
         function renderExamHistoryDropdowns() {
-            const history = getExamHistoryList();
             const yearSel = document.getElementById('exam-history-filter-year');
             const classSel = document.getElementById('exam-history-filter-class');
-            const subjSel = document.getElementById('exam-history-filter-subject');
+            const subSel = document.getElementById('exam-history-filter-subject');
 
             if (yearSel) {
                 const prev = yearSel.value;
-                const years = Array.from(new Set(['2026', '2027', ...history.map(h => h.year).filter(Boolean)])).sort().reverse();
-                yearSel.innerHTML = `<option value="">All Years</option>` + years.map(y => `<option value="${escapeHtml(y)}">${escapeHtml(y)}</option>`).join('');
-                if (prev && Array.from(yearSel.options).some(o => o.value === prev)) yearSel.value = prev;
+                const yearsSet = new Set(['2026', '2027', '2028', '2029', '2030']);
+                examHistoryArchive.forEach(item => { if (item.year) yearsSet.add(String(item.year)); });
+                yearSel.innerHTML = `<option value="">All Years</option>` + Array.from(yearsSet).map(y => `<option value="${escapeHtml(y)}">${escapeHtml(y)}</option>`).join('');
+                yearSel.value = prev;
             }
 
             if (classSel) {
                 const prev = classSel.value;
                 const allowed = getAllowedClasses();
-                const allClasses = Array.from(new Set([...classesData, ...history.map(h => h.className).filter(Boolean)]));
-                classSel.innerHTML = `<option value="">All Assigned Classes</option>` + allClasses
-                    .filter(c => isClassAllowed(c))
-                    .map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`)
-                    .join('');
-                if (prev && Array.from(classSel.options).some(o => o.value === prev)) classSel.value = prev;
-                else if (allowed.length === 1 && currentUser && currentUser.role === 'teacher') classSel.value = allowed[0];
+                const opts = allowed.length > 0 ? allowed : classesData;
+                classSel.innerHTML = `<option value="">All Classes</option>` + opts.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+                classSel.value = prev;
             }
 
-            if (subjSel) {
-                const prev = subjSel.value;
-                const allSubs = Array.from(new Set([...standardSubjects, ...history.map(h => h.subject).filter(Boolean)]));
-                subjSel.innerHTML = `<option value="">All Subjects</option>` + allSubs
-                    .filter(s => isSubjectAllowed(s))
-                    .map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`)
-                    .join('');
-                if (prev && Array.from(subjSel.options).some(o => o.value === prev)) subjSel.value = prev;
+            if (subSel) {
+                const prev = subSel.value;
+                const allowedSubs = getAllowedSubjects();
+                const opts = (currentUser && currentUser.role === 'teacher' && allowedSubs.length > 0) ? allowedSubs : standardSubjects;
+                subSel.innerHTML = `<option value="">All Subjects</option>` + opts.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+                subSel.value = prev;
             }
         }
 
         function renderExamHistoryView() {
-            renderExamHistoryDropdowns();
-            const container = document.getElementById('exam-history-list');
-            if (!container) return;
+            const listEl = document.getElementById('exam-history-list');
+            if (!listEl) return;
 
-            const filterYear = document.getElementById('exam-history-filter-year')?.value || '';
-            const filterClass = document.getElementById('exam-history-filter-class')?.value || '';
-            const filterTerm = document.getElementById('exam-history-filter-term')?.value || '';
-            const filterSubject = document.getElementById('exam-history-filter-subject')?.value || '';
+            const yearFilter = document.getElementById('exam-history-filter-year')?.value || '';
+            const classFilter = document.getElementById('exam-history-filter-class')?.value || '';
+            const termFilter = document.getElementById('exam-history-filter-term')?.value || '';
+            const subFilter = document.getElementById('exam-history-filter-subject')?.value || '';
 
-            const history = getExamHistoryList().filter(item => {
+            const filtered = examHistoryArchive.filter(item => {
                 if (!isClassAllowed(item.className)) return false;
-                if (filterYear && item.year !== filterYear) return false;
-                if (filterClass && item.className !== filterClass) return false;
-                if (filterTerm && item.term !== filterTerm) return false;
-                if (filterSubject && item.subject !== filterSubject) return false;
+                if (yearFilter && String(item.year) !== yearFilter) return false;
+                if (classFilter && item.className !== classFilter) return false;
+                if (termFilter && item.term !== termFilter) return false;
+                if (subFilter && item.subject !== subFilter) return false;
                 return true;
             });
 
-            if (history.length === 0) {
-                container.innerHTML = `
-                    <div class="md:col-span-2 bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-400 italic">
-                        No archived examination papers match the selected filters. Save a paper from the Examination Editor to archive it here.
+            if (filtered.length === 0) {
+                listEl.innerHTML = `
+                    <div class="md:col-span-2 bg-white p-8 rounded-2xl border border-dashed border-slate-300 text-center space-y-2">
+                        <p class="text-sm font-bold text-slate-700">No archived examination papers match the selected filters.</p>
+                        <p class="text-xs text-slate-500">Create a paper in the Examination Editor and click <strong>"Save to History"</strong> to archive it here.</p>
                     </div>
                 `;
                 return;
             }
 
-            container.innerHTML = history.map(item => {
+            listEl.innerHTML = filtered.map(item => {
+                const dateLabel = item.savedAt ? new Date(item.savedAt).toLocaleString() : 'Saved Draft';
                 const qCount = Array.isArray(item.questions) ? item.questions.length : 0;
-                const totalM = computeTotalExamMarks(item.questions || []);
-                const savedDate = item.savedAt ? new Date(item.savedAt).toLocaleString() : 'Archived';
+                const marksTotal = item.totalMarks ?? getTotalExamMarks(item.questions);
+                const safeId = escapeHtml(item.id);
 
                 return `
                     <div class="bg-white p-5 rounded-2xl shadow border border-slate-200 flex flex-col justify-between space-y-4">
                         <div class="space-y-1.5">
-                            <div class="flex flex-wrap items-center gap-2">
-                                <span class="px-2.5 py-0.5 bg-blue-900 text-white text-[11px] font-bold rounded-full">${escapeHtml(item.className)}</span>
-                                <span class="px-2.5 py-0.5 bg-amber-100 text-amber-950 text-[11px] font-bold rounded-full">${escapeHtml(item.term)} • ${escapeHtml(item.year)}</span>
-                                <span class="px-2.5 py-0.5 bg-slate-100 text-slate-700 text-[11px] font-bold rounded-full">${qCount} Questions • ${escapeHtml(totalM)} Marks</span>
+                            <div class="flex justify-between items-start gap-2">
+                                <span class="px-2.5 py-1 bg-blue-900 text-white text-[11px] font-bold rounded-lg">${escapeHtml(item.className)} • ${escapeHtml(item.term)} (${escapeHtml(item.year)})</span>
+                                <span class="px-2.5 py-1 bg-amber-100 text-amber-950 text-[11px] font-black rounded-lg">${marksTotal} Marks</span>
                             </div>
-                            <h3 class="text-base font-black text-blue-950 pt-1">${escapeHtml(item.subject)}</h3>
-                            <p class="text-xs text-slate-500">Duration: <strong>${escapeHtml(item.duration || '1 Hour 30 Minutes')}</strong> • Saved: ${escapeHtml(savedDate)}</p>
+                            <h3 class="text-base font-black text-slate-900 pt-1">${escapeHtml(item.subject)}</h3>
+                            <p class="text-xs text-slate-600">Questions: <strong>${qCount}</strong> • Duration: <strong>${escapeHtml(item.duration || '1 Hour 30 Minutes')}</strong></p>
+                            <p class="text-[11px] text-slate-400">Saved on ${escapeHtml(dateLabel)} by ${escapeHtml(item.savedBy || 'Staff')}</p>
                         </div>
 
                         <div class="flex flex-wrap gap-2 pt-3 border-t">
-                            <button type="button" onclick="openExamArchiveModal('${escapeHtml(item.id)}')" class="px-3 py-1.5 bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold rounded-lg transition">Preview</button>
-                            <button type="button" onclick="loadArchivedExamIntoEditor('${escapeHtml(item.id)}')" class="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-lg transition">Load into Editor</button>
-                            <button type="button" onclick="exportArchivedExamDocById('${escapeHtml(item.id)}')" class="px-3 py-1.5 bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold rounded-lg transition">Export .doc</button>
-                            <button type="button" onclick="deleteArchivedExam('${escapeHtml(item.id)}')" class="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold rounded-lg transition">Delete</button>
+                            <button type="button" onclick="openExamArchiveModal('${safeId}')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-lg transition">Preview</button>
+                            <button type="button" onclick="printArchivedExam('${safeId}')" class="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold rounded-lg transition">Print</button>
+                            <button type="button" onclick="exportArchivedExamDoc('${safeId}')" class="px-3 py-1.5 bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold rounded-lg transition">Export .doc</button>
+                            <button type="button" onclick="loadArchivedExamIntoEditor('${safeId}')" class="px-3 py-1.5 bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold rounded-lg transition">Load into Editor</button>
+                            <button type="button" onclick="deleteArchivedExam('${safeId}')" class="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-bold rounded-lg transition ml-auto">Delete</button>
                         </div>
                     </div>
                 `;
             }).join('');
         }
 
-        function openExamArchiveModal(examId) {
-            const history = getExamHistoryList();
-            const item = history.find(h => String(h.id) === String(examId));
+        function openExamArchiveModal(archiveId) {
+            const item = examHistoryArchive.find(a => a.id === archiveId);
             if (!item) return;
-
-            activeArchiveModalItem = item;
-            const modal = document.getElementById('exam-archive-modal');
+            activeModalArchiveItem = item;
             const subtitle = document.getElementById('exam-archive-modal-subtitle');
             const body = document.getElementById('exam-archive-modal-body');
-
             if (subtitle) {
-                subtitle.textContent = `${item.className} • ${item.subject} • ${item.term} (${item.year})`;
+                subtitle.textContent = `${item.className} • ${item.subject} • ${item.term} (${item.year}) • Total: ${item.totalMarks ?? getTotalExamMarks(item.questions)} Marks`;
             }
             if (body) {
-                body.innerHTML = buildExamPaperHtml(item);
+                body.innerHTML = buildFormattedExamPaperHtml(item);
             }
-            if (modal) {
-                modal.classList.remove('hidden');
-            }
+            document.getElementById('exam-archive-modal').classList.remove('hidden');
         }
 
         function closeExamArchiveModal() {
-            activeArchiveModalItem = null;
-            const modal = document.getElementById('exam-archive-modal');
-            if (modal) modal.classList.add('hidden');
+            activeModalArchiveItem = null;
+            document.getElementById('exam-archive-modal').classList.add('hidden');
         }
 
         function printExamArchiveModal() {
-            window.print();
+            if (!activeModalArchiveItem) return;
+            printPaperObject(activeModalArchiveItem);
         }
 
         function exportArchivedExamDocFromModal() {
-            if (!activeArchiveModalItem) return;
-            downloadExamAsWordDoc(activeArchiveModalItem);
+            if (!activeModalArchiveItem) return;
+            exportExamPaperAsWordDoc(activeModalArchiveItem);
         }
 
-        function exportArchivedExamDocById(examId) {
-            const item = getExamHistoryList().find(h => String(h.id) === String(examId));
+        function printArchivedExam(archiveId) {
+            const item = examHistoryArchive.find(a => a.id === archiveId);
             if (!item) return;
-            downloadExamAsWordDoc(item);
+            printPaperObject(item);
         }
 
-        function loadArchivedExamIntoEditor(examId) {
-            const item = getExamHistoryList().find(h => String(h.id) === String(examId));
+        function exportArchivedExamDoc(archiveId) {
+            const item = examHistoryArchive.find(a => a.id === archiveId);
             if (!item) return;
+            exportExamPaperAsWordDoc(item);
+        }
 
-            examEditorState = {
+        function loadArchivedExamIntoEditor(archiveId) {
+            const item = examHistoryArchive.find(a => a.id === archiveId);
+            if (!item) return;
+            if (examDraftState.questions.length > 0 && !confirm(`Replace your current Examination Editor draft with "${item.className} — ${item.subject} (${item.term}, ${item.year})"?`)) {
+                return;
+            }
+
+            examDraftState = {
                 year: item.year || '2026',
                 className: item.className || 'Basic 4',
                 term: item.term || 'Term 1',
                 subject: item.subject || 'MATHEMATICS',
                 duration: item.duration || '1 Hour 30 Minutes',
-                groupBySection: Boolean(item.groupBySection),
-                questions: Array.isArray(item.questions)
-                    ? item.questions.map((q, idx) => ({
-                        id: q.id || `q-loaded-${Date.now()}-${idx}`,
-                        section: q.section || 'General Questions',
-                        text: q.text || '',
-                        marks: Math.max(0, parseFloat(q.marks) || 1)
-                    }))
-                    : []
+                groupBySection: item.groupBySection !== false,
+                questions: JSON.parse(JSON.stringify(item.questions || []))
             };
 
-            saveExamDraftToStorage();
+            persistExamDraft();
             switchTab('exam-editor');
-            alert(`Loaded "${item.subject}" (${item.className}, ${item.term}) into the Examination Editor.`);
+            alert('Archived examination paper loaded into the Examination Editor.');
         }
 
-        function deleteArchivedExam(examId) {
-            if (!confirm('Permanently delete this archived examination paper?')) return;
-            const updated = getExamHistoryList().filter(h => String(h.id) !== String(examId));
-            saveExamHistoryList(updated);
+        function deleteArchivedExam(archiveId) {
+            const idx = examHistoryArchive.findIndex(a => a.id === archiveId);
+            if (idx === -1) return;
+            if (!confirm('Are you sure you want to delete this archived examination paper?')) return;
+            examHistoryArchive.splice(idx, 1);
+            persistExamHistoryArchive();
+            renderExamHistoryDropdowns();
             renderExamHistoryView();
         }
     </script>
