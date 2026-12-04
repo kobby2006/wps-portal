@@ -2281,75 +2281,83 @@ export default {
 
             const masterAssessmentSheetsHtml = subjectsToShow.map(subject => {
                 const rowsHtml = filtered.map((s, idx) => {
-                    const sub = s.subjectsData?.[histYear]?.[histTerm]?.[subject] || { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
-                    const { rawSba100, classScore50, examsScore50, totalScore100 } = getReportCardSubjectBreakdown(s, histYear, histTerm, subject);
-                    const subPos = savedSnapshot?.subjectPositions?.[subject]?.[s.id] || liveSubjectPosMap[subject]?.[s.id] || '-';
-                    return \`
-                        <tr>
-                            <td class="border border-black p-1 text-center font-bold">\${idx + 1}</td>
-                            <td class="border border-black p-1 pl-2 font-medium">\${s.name}</td>
-                            <td class="border border-black p-1 text-center">\${sub.indTest1 || 0}</td>
-                            <td class="border border-black p-1 text-center">\${sub.groupTest || 0}</td>
-                            <td class="border border-black p-1 text-center">\${sub.indTest2 || 0}</td>
-                            <td class="border border-black p-1 text-center">\${sub.homework || 0}</td>
-                            <td class="border border-black p-1 text-center font-bold bg-slate-50">\${rawSba100}</td>
-                            <td class="border border-black p-1 text-center font-semibold bg-blue-50">\${classScore50}</td>
-                            <td class="border border-black p-1 text-center">\${sub.exam || 0}</td>
-                            <td class="border border-black p-1 text-center font-semibold bg-blue-50">\${examsScore50}</td>
-                            <td class="border border-black p-1 text-center font-black bg-amber-50">\${totalScore100}</td>
-                            <td class="border border-black p-1 text-center font-bold">\${subPos}</td>
-                            <td class="border border-black p-1 text-center font-bold">\${computeGrade(totalScore100)}</td>
-                        </tr>
-                    \`;
-                }).join('');
+    const sub = s.subjectsData?.[histYear]?.[histTerm]?.[subject] || { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
+    const { rawSba100, classScore50, examsScore50, totalScore100 } = getReportCardSubjectBreakdown(s, histYear, histTerm, subject);
+    const subPos = savedSnapshot?.subjectPositions?.[subject]?.[s.id] || liveSubjectPosMap[subject]?.[s.id] || '-';
+    const subGrade = typeof getGrade === 'function' ? getGrade(totalScore100) : (sub.grade || '');
+    return \`
+        <tr>
+            <td class="border border-black p-1.5 text-center">\${idx + 1}</td>
+            <td class="border border-black p-1.5 text-left pl-2">\${s.name || ''}</td>
+            <td class="border border-black p-1.5 text-center">\${sub.indTest1 ?? 0}</td>
+            <td class="border border-black p-1.5 text-center">\${sub.groupTest ?? 0}</td>
+            <td class="border border-black p-1.5 text-center">\${sub.indTest2 ?? 0}</td>
+            <td class="border border-black p-1.5 text-center">\${sub.homework ?? 0}</td>
+            <td class="border border-black p-1.5 text-center">\${rawSba100}</td>
+            <td class="border border-black p-1.5 text-center">\${classScore50}</td>
+            <td class="border border-black p-1.5 text-center">\${sub.exam ?? 0}</td>
+            <td class="border border-black p-1.5 text-center">\${examsScore50}</td>
+            <td class="border border-black p-1.5 text-center font-bold">\${totalScore100}</td>
+            <td class="border border-black p-1.5 text-center">\${subPos}</td>
+            <td class="border border-black p-1.5 text-center">\${subGrade}</td>
+            <td class="border border-black p-1.5 text-center font-semibold">\${getSubjectRemark(totalScore100, subGrade)}</td>
+        </tr>
+    \`;
+}).join('');
+
 
                 return \`
-                    <div class="assessment-print-page bg-white p-6 md:p-8 rounded-xl shadow-lg border-2 border-slate-300 max-w-4xl mx-auto space-y-4 text-slate-900 font-sans">
-                        <div class="flex flex-wrap justify-between items-center gap-2 border-b-2 border-black pb-3">
-                            <div class="text-center flex-1 space-y-1">
-                                <h2 class="font-black text-xl tracking-wide">\${schoolProfile.name.toUpperCase()}</h2>
-                                <p class="text-xs font-bold text-slate-700">SCHOOL BASED ASSESSMENT AT BASIC EDUCATIONAL LEVEL</p>
-                                <p class="text-xs font-bold text-slate-700 uppercase">TERMLY RECORDINGS FOR PRIMARY AND JUNIOR HIGH SCHOOLS</p>
-                            </div>
-                            \${positionActionButtonHtml}
-                        </div>
-                        <div class="text-xs space-y-1 font-bold flex flex-wrap justify-between gap-2">
-                            <div>
-                                <p>CLASS: <span class="underline uppercase">\${histClass}</span></p>
-                                <p>TERM: <span class="underline uppercase">\${histTerm}</span></p>
-                            </div>
-                            <div>
-                                <p>YEAR: <span class="underline text-blue-900">\${histYear}</span></p>
-                                <p>SUBJECT: <span class="underline uppercase text-blue-900">\${subject}</span></p>
-                            </div>
-                            <div>
-                                <p>NO. ON ROLL: <span class="underline">\${filtered.length}</span></p>
-                                <p>NAME OF TEACHER: <span class="underline uppercase">\${registeredTeacherName}</span></p>
-                            </div>
-                        </div>
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-xs border-collapse border border-black mt-2">
-                                                                <thead>
-                                    <tr class="bg-slate-100 text-center font-bold text-[10px]">
-                                        <th class="border border-black p-1.5 w-10">NO.</th>
-                                        <th class="border border-black p-1.5 text-left pl-2">NAME</th>
-                                        <th class="border border-black p-1.5">IND. TEST 1 (30)</th>
-                                        <th class="border border-black p-1.5">GROUP TEST (20)</th>
-                                        <th class="border border-black p-1.5">IND. TEST 2 (30)</th>
-                                        <th class="border border-black p-1.5">PROJECT / HW (20)</th>
-                                        <th class="border border-black p-1.5">TOTAL SBA (100)</th>
-                                        <th class="border border-black p-1.5">50%</th>
-                                        <th class="border border-black p-1.5">EXAMS (100)</th>
-                                        <th class="border border-black p-1.5">50%</th>
-                                        <th class="border border-black p-1.5">OVERALL TOTAL</th>
-                                        <th class="border border-black p-1.5">POS.</th>
-                                        <th class="border border-black p-1.5">GRADE</th>
-                                        <th class="border border-black p-1.5">REMARKS</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    \${rowsHtml}
-                                </tbody>          
+    <div class="assessment-print-page bg-white p-6 md:p-8 rounded-xl shadow-lg border-2 border-slate-300 max-w-4xl mx-auto space-y-4 text-slate-900 font-sans">
+        <div class="flex flex-wrap justify-between items-center gap-2 border-b-2 border-black pb-3">
+            <div class="text-center flex-1 space-y-1">
+                <h2 class="font-black text-xl tracking-wide">\${schoolProfile.name.toUpperCase()}</h2>
+                <p class="text-xs font-bold text-slate-700">SCHOOL BASED ASSESSMENT AT BASIC EDUCATIONAL LEVEL</p>
+                <p class="text-xs font-bold text-slate-700 uppercase">TERMLY RECORDINGS FOR PRIMARY AND JUNIOR HIGH SCHOOLS</p>
+            </div>
+            \${positionActionButtonHtml}
+        </div>
+        <div class="text-xs space-y-1 font-bold flex flex-wrap justify-between gap-2">
+            <div>
+                <p>CLASS: <span class="underline uppercase">\${histClass}</span></p>
+                <p>TERM: <span class="underline uppercase">\${histTerm}</span></p>
+            </div>
+            <div>
+                <p>YEAR: <span class="underline text-blue-900">\${histYear}</span></p>
+                <p>SUBJECT: <span class="underline uppercase text-blue-900">\${subject}</span></p>
+            </div>
+            <div>
+                <p>NO. ON ROLL: <span class="underline">\${filtered.length}</span></p>
+                <p>NAME OF TEACHER: <span class="underline uppercase">\${registeredTeacherName}</span></p>
+            </div>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-xs border-collapse border border-black mt-2">
+                <thead>
+                    <tr class="bg-slate-100 text-center font-bold text-[10px]">
+                        <th class="border border-black p-1.5 w-10">NO.</th>
+                        <th class="border border-black p-1.5 text-left pl-2">NAME</th>
+                        <th class="border border-black p-1.5">IND. TEST 1 (30)</th>
+                        <th class="border border-black p-1.5">GROUP TEST (20)</th>
+                        <th class="border border-black p-1.5">IND. TEST 2 (30)</th>
+                        <th class="border border-black p-1.5">PROJECT / HW (20)</th>
+                        <th class="border border-black p-1.5">TOTAL SBA (100)</th>
+                        <th class="border border-black p-1.5">50%</th>
+                        <th class="border border-black p-1.5">EXAMS (100)</th>
+                        <th class="border border-black p-1.5">50%</th>
+                        <th class="border border-black p-1.5">OVERALL TOTAL</th>
+                        <th class="border border-black p-1.5">POS.</th>
+                        <th class="border border-black p-1.5">GRADE</th>
+                        <th class="border border-black p-1.5">REMARKS</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    \${rowsHtml}
+                </tbody>
+            </table>
+        </div>
+    </div>
+\`;
+
 
             const individualReportCardsHtml = filtered.map((s) => {
                 const arrears = parseFloat(s.arrearsFee) || 0;
