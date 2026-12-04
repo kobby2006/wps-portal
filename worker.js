@@ -1459,7 +1459,7 @@ export default {
                         promotedTo: s.promotedTo || 'Next Class',
                         conduct: s.conduct || 'Very Good',
                         interest: s.interest || 'Sports and Music',
-                        teacherRemarks: s.teacherRemarks || 'A brilliant student with great potential.',
+                        teacherRemarks: s.teacherRemarks || '',
                         headRemarks: s.headRemarks || 'Promoted. Keep up the good work!',
                         reopeningDate: s.reopeningDate || '04/05/2026'
                     }));
@@ -2884,20 +2884,27 @@ export default {
         }
 
         function populateReportCardRemarks(root = document) {
-            if (!root) return;
+            if (!root || typeof getSubjectRemark !== 'function') return;
+
             root.querySelectorAll('table').forEach(table => {
-                const headers = Array.from(table.querySelectorAll('thead th')).map(th => th.textContent.trim().toUpperCase());
-                const totalIdx = headers.findIndex(h => h.includes('TOTAL SCORE') || h.includes('OVERALL TOTAL') || h === 'TOTAL (100%)');
+                const headerRow = table.querySelector('thead tr');
+                if (!headerRow) return;
+
+                const headers = Array.from(headerRow.querySelectorAll('th')).map(th =>
+                    th.textContent.replace(/\\s+/g, ' ').trim().toUpperCase()
+                );
+
+                const totalIdx = headers.findIndex(h =>
+                    h.includes('TOTAL SCORE') || h.includes('OVERALL TOTAL') || h.includes('TOTAL (100%)')
+                );
                 const gradeIdx = headers.findIndex(h => h.includes('GRADE'));
-                const posIdx = headers.findIndex(h => h.includes('POSITION'));
 
                 if (totalIdx === -1 && gradeIdx === -1) return;
 
                 let remarkIdx = headers.findIndex(h => h.includes('REMARK'));
-                const headerRow = table.querySelector('thead tr');
-
-                if (remarkIdx === -1 && headerRow) {
+                if (remarkIdx === -1) {
                     const th = document.createElement('th');
+                    th.className = 'border border-black p-1.5';
                     th.textContent = 'REMARKS';
                     headerRow.appendChild(th);
                     remarkIdx = headerRow.children.length - 1;
@@ -2905,22 +2912,22 @@ export default {
 
                 table.querySelectorAll('tbody tr').forEach(tr => {
                     const cells = tr.children;
-                    if (!cells || cells.length <= Math.max(totalIdx, gradeIdx, posIdx)) return;
+                    if (!cells || cells.length === 0) return;
+                    const minRequired = Math.max(totalIdx, gradeIdx);
+                    if (minRequired >= 0 && cells.length <= minRequired) return;
 
-                    const totalVal = totalIdx !== -1 ? cells[totalIdx].textContent.trim() : '';
-                    const gradeVal = gradeIdx !== -1 ? cells[gradeIdx].textContent.trim() : '';
+                    const totalVal = totalIdx !== -1 && cells[totalIdx] ? cells[totalIdx].textContent.trim() : '';
+                    const gradeVal = gradeIdx !== -1 && cells[gradeIdx] ? cells[gradeIdx].textContent.trim() : '';
                     const remarkText = getSubjectRemark(totalVal, gradeVal);
 
-                    if (remarkIdx !== -1 && cells[remarkIdx]) {
+                    if (cells[remarkIdx]) {
                         cells[remarkIdx].textContent = remarkText;
+                        cells[remarkIdx].classList.add('font-semibold');
                     } else {
-                        let remarkCell = tr.querySelector('td.auto-remark-cell');
-                        if (!remarkCell) {
-                            remarkCell = document.createElement('td');
-                            remarkCell.className = 'auto-remark-cell font-semibold';
-                            tr.appendChild(remarkCell);
-                        }
-                        remarkCell.textContent = remarkText;
+                        const td = document.createElement('td');
+                        td.className = 'border border-black p-1.5 pl-2 font-semibold auto-remark-cell';
+                        td.textContent = remarkText;
+                        tr.appendChild(td);
                     }
                 });
             });
