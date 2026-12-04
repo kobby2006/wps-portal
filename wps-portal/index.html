@@ -4477,7 +4477,7 @@
                 </div>
             `;
 
-            const reportCardsHtml = classStudents.map((s) => {
+                        const reportCardsHtml = classStudents.map((s) => {
                 const summary = rankByStudentId[String(s.id)] || { grandTotal100: 0, subjectTotals: {}, subjectPositions: {} };
                 const termBucket = s.subjectsData?.[year]?.[selectedTerm] || {};
                 const positionDisplay = s.position || summary.student?.position || '-';
@@ -4488,29 +4488,29 @@
 
                 const photoHtml = includePhotos
                     ? (s.photo
-                        ? `<img src="${escapeHtml(s.photo)}" alt="${escapeHtml(s.name)}" class="w-20 h-20 object-cover rounded-xl border-2 border-slate-800 shadow">`
-                        : `<div class="w-20 h-20 rounded-xl bg-slate-100 border-2 border-slate-800 flex items-center justify-center text-[10px] font-bold text-slate-500 text-center p-1">NO PHOTO</div>`)
+                        ? `<img src="${escapeHtml(s.photo)}" alt="${escapeHtml(s.name)}" class="w-16 h-16 object-cover rounded-xl border-2 border-slate-800 shadow">`
+                        : `<div class="w-16 h-16 rounded-xl bg-slate-100 border-2 border-slate-800 flex items-center justify-center text-[10px] font-bold text-slate-500 text-center p-1">NO PHOTO</div>`)
                     : '';
 
                 return `
-                    <div class="bg-white rounded-2xl shadow-2xl border-2 border-slate-900 p-6 md:p-8 space-y-5 report-card-page">
+                    <div class="bg-white rounded-2xl shadow-xl border-2 border-slate-900 p-4 md:p-5 space-y-3 report-card-page">
                         <!-- Top School Header with Dual Badges -->
-                        <div class="flex flex-col sm:flex-row justify-between items-center gap-4 border-b-4 border-blue-950 pb-4">
-                            <div class="w-20 h-20 rounded-full border-2 border-blue-950 bg-amber-50 flex items-center justify-center overflow-hidden shadow">
+                        <div class="flex flex-col sm:flex-row justify-between items-center gap-3 border-b-2 border-blue-950 pb-3">
+                            <div class="w-16 h-16 rounded-full border-2 border-blue-950 bg-amber-50 flex items-center justify-center overflow-hidden shadow">
                                 <img src="badge.jpg" alt="School Badge" class="w-full h-full object-cover" onerror="this.style.display='none';">
                             </div>
 
                             <div class="text-center flex-1">
-                                <h2 class="text-2xl md:text-3xl font-black text-blue-950 uppercase tracking-tight">${escapeHtml(schoolProfile.name.toUpperCase())}</h2>
-                                <p class="text-xs font-extrabold text-amber-700 uppercase tracking-wider mt-0.5">${escapeHtml(schoolProfile.location.toUpperCase())} • "${escapeHtml(schoolProfile.motto.toUpperCase())}"</p>
-                                <div class="mt-2 inline-block px-4 py-1 bg-blue-950 text-white text-xs font-black uppercase tracking-wider rounded-full">
+                                <h2 class="text-xl md:text-2xl font-black text-blue-950 uppercase tracking-tight">${escapeHtml(schoolProfile.name.toUpperCase())}</h2>
+                                <p class="text-[11px] font-extrabold text-amber-700 uppercase tracking-wider">${escapeHtml(schoolProfile.location.toUpperCase())} • "${escapeHtml(schoolProfile.motto.toUpperCase())}"</p>
+                                <div class="mt-1.5 inline-block px-3 py-0.5 bg-blue-950 text-white text-[11px] font-black uppercase tracking-wider rounded-full">
                                     TERMINAL PUPIL'S REPORT SHEET
                                 </div>
                             </div>
 
                             <div class="flex items-center gap-2">
                                 ${photoHtml}
-                                <div class="w-20 h-20 rounded-full border-2 border-blue-950 bg-blue-950 text-amber-300 flex flex-col items-center justify-center text-center p-1 shadow">
+                                <div class="w-16 h-16 rounded-full border-2 border-blue-950 bg-blue-950 text-amber-300 flex flex-col items-center justify-center text-center p-1 shadow">
                                     <span class="text-[8px] font-bold uppercase leading-tight">GES / WESLEY</span>
                                     <span class="text-xs font-black text-white">WPS</span>
                                     <span class="text-[8px] font-bold uppercase leading-tight">${escapeHtml(selectedTerm)}</span>
@@ -4519,16 +4519,16 @@
                         </div>
 
                         <!-- Student & Term Metadata Grid -->
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-300 text-xs">
-                            <div><span class="font-bold text-slate-500 uppercase block">Pupil Name</span><strong class="text-sm text-blue-950">${escapeHtml(s.name)}</strong></div>
-                            <div><span class="font-bold text-slate-500 uppercase block">Class</span><strong class="text-sm text-slate-900">${escapeHtml(selectedClass)}</strong></div>
-                            <div><span class="font-bold text-slate-500 uppercase block">Term &amp; Academic Year</span><strong class="text-sm text-slate-900">${escapeHtml(selectedTerm)} (${escapeHtml(year)})</strong></div>
-                            <div><span class="font-bold text-slate-500 uppercase block">Position in Class</span><strong class="text-sm text-emerald-800">${escapeHtml(positionDisplay)} of ${totalStudentsInClass}</strong></div>
+                        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-300 text-xs">
+                            <div><span class="font-bold text-slate-500 uppercase block text-[10px]">Pupil Name</span><strong class="text-xs text-blue-950">${escapeHtml(s.name)}</strong></div>
+                            <div><span class="font-bold text-slate-500 uppercase block text-[10px]">Class</span><strong class="text-xs text-slate-900">${escapeHtml(selectedClass)}</strong></div>
+                            <div><span class="font-bold text-slate-500 uppercase block text-[10px]">Term &amp; Academic Year</span><strong class="text-xs text-slate-900">${escapeHtml(selectedTerm)} (${escapeHtml(year)})</strong></div>
+                            <div><span class="font-bold text-slate-500 uppercase block text-[10px]">Position in Class</span><strong class="text-xs text-emerald-800">${escapeHtml(positionDisplay)} of ${totalStudentsInClass}</strong></div>
 
-                            <div><span class="font-bold text-slate-500 uppercase block">Attendance</span><strong class="text-slate-900">${s.attendanceMade ?? 65} out of ${s.attendanceTotal ?? 70} days</strong></div>
-                            <div><span class="font-bold text-slate-500 uppercase block">Grand Total / Average</span><strong class="text-blue-950">${summary.grandTotal100} marks (${avgScore}%)</strong></div>
-                            <div><span class="font-bold text-slate-500 uppercase block">Class Teacher</span><strong class="text-slate-900">${escapeHtml(classTeacher)}</strong></div>
-                            <div><span class="font-bold text-slate-500 uppercase block">Next Term Reopening</span><strong class="text-red-700">${escapeHtml(reopeningDateDisplay)}</strong></div>
+                            <div><span class="font-bold text-slate-500 uppercase block text-[10px]">Attendance</span><strong class="text-slate-900">${s.attendanceMade ?? 65} out of ${s.attendanceTotal ?? 70} days</strong></div>
+                            <div><span class="font-bold text-slate-500 uppercase block text-[10px]">Grand Total / Average</span><strong class="text-blue-950">${summary.grandTotal100} marks (${avgScore}%)</strong></div>
+                            <div><span class="font-bold text-slate-500 uppercase block text-[10px]">Class Teacher</span><strong class="text-slate-900">${escapeHtml(classTeacher)}</strong></div>
+                            <div><span class="font-bold text-slate-500 uppercase block text-[10px]">Next Term Reopening</span><strong class="text-red-700">${escapeHtml(reopeningDateDisplay)}</strong></div>
                         </div>
 
                         <!-- Subjects Table: Class 50%, Exams 50%, Total 100%, Grade, Position, Remarks -->
@@ -4536,13 +4536,13 @@
                             <table class="w-full border-collapse border border-slate-800 text-xs">
                                 <thead>
                                     <tr class="bg-blue-950 text-white uppercase text-center">
-                                        <th class="border border-slate-800 p-2 text-left">SUBJECT</th>
-                                        <th class="border border-slate-800 p-2">CLASS SCORE (50%)</th>
-                                        <th class="border border-slate-800 p-2">EXAM SCORE (50%)</th>
-                                        <th class="border border-slate-800 p-2">TOTAL SCORE (100%)</th>
-                                        <th class="border border-slate-800 p-2">GRADE</th>
-                                        <th class="border border-slate-800 p-2">POSITION</th>
-                                        <th class="border border-slate-800 p-2">REMARKS</th>
+                                        <th class="border border-slate-800 p-1.5 text-left">SUBJECT</th>
+                                        <th class="border border-slate-800 p-1.5">CLASS SCORE (50%)</th>
+                                        <th class="border border-slate-800 p-1.5">EXAM SCORE (50%)</th>
+                                        <th class="border border-slate-800 p-1.5">TOTAL SCORE (100%)</th>
+                                        <th class="border border-slate-800 p-1.5">GRADE</th>
+                                        <th class="border border-slate-800 p-1.5">POSITION</th>
+                                        <th class="border border-slate-800 p-1.5">REMARKS</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -4558,16 +4558,77 @@
 
                                         return `
                                             <tr>
-                                                <td class="border border-slate-800 p-2 font-bold text-slate-900">${escapeHtml(subName)}</td>
-                                                <td class="border border-slate-800 p-2 text-center font-semibold">${class50}</td>
-                                                <td class="border border-slate-800 p-2 text-center font-semibold">${exam50}</td>
-                                                <td class="border border-slate-800 p-2 text-center font-black bg-amber-50 text-blue-950">${total100}</td>
-                                                <td class="border border-slate-800 p-2 text-center font-bold">${escapeHtml(grade)}</td>
-                                                <td class="border border-slate-800 p-2 text-center font-bold text-blue-900">${escapeHtml(subPos)}</td>
-                                                <td class="border border-slate-800 p-2 text-center font-extrabold text-slate-900">${escapeHtml(remark)}</td>
+                                                <td class="border border-slate-800 p-1.5 font-bold text-slate-900">${escapeHtml(subName)}</td>
+                                                <td class="border border-slate-800 p-1.5 text-center font-semibold">${class50}</td>
+                                                <td class="border border-slate-800 p-1.5 text-center font-semibold">${exam50}</td>
+                                                <td class="border border-slate-800 p-1.5 text-center font-black bg-amber-50 text-blue-950">${total100}</td>
+                                                <td class="border border-slate-800 p-1.5 text-center font-bold">${escapeHtml(grade)}</td>
+                                                <td class="border border-slate-800 p-1.5 text-center font-bold text-blue-900">${escapeHtml(subPos)}</td>
+                                                <td class="border border-slate-800 p-1.5 text-center font-extrabold text-slate-900">${escapeHtml(remark)}</td>
                                             </tr>
                                         `;
                                     }).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Compact Fee Summary (Grading & Remarks Scale removed) -->
+                        <div class="bg-amber-50/70 p-3 rounded-xl border border-amber-300 text-xs space-y-1">
+                            <h4 class="font-black uppercase text-amber-950 border-b border-amber-200 pb-1">Termly Fee &amp; Billing Summary</h4>
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-0.5">
+                                <div><span>Arrears:</span> <strong>GH₵ ${parseFloat(s.arrearsFee || 0).toFixed(2)}</strong></div>
+                                <div><span>Tuition:</span> <strong>GH₵ ${parseFloat(s.tuitionFee || 250).toFixed(2)}</strong></div>
+                                <div><span>Printing:</span> <strong>GH₵ ${parseFloat(s.printingFee || 25).toFixed(2)}</strong></div>
+                                <div><span>PTA &amp; Other:</span> <strong>GH₵ ${(parseFloat(s.ptaFee || 5) + parseFloat(s.otherFee || 20)).toFixed(2)}</strong></div>
+                            </div>
+                            <div class="flex justify-between pt-1.5 mt-1 border-t border-amber-300 text-sm font-black text-blue-950">
+                                <span>TOTAL BILL PAYABLE:</span>
+                                <span>GH₵ ${totalBill}</span>
+                            </div>
+                        </div>
+
+                        <!-- Remarks & Official Sign-Offs -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                            <div class="bg-slate-50 p-3 rounded-xl border border-slate-300 space-y-1.5">
+                                <div>
+                                    <span class="font-bold text-slate-600 uppercase">Conduct &amp; Interest:</span>
+                                    <span class="font-semibold text-slate-900 ml-1">${escapeHtml(s.conduct || 'Very Good')} • ${escapeHtml(s.interest || 'Sports and Music')}</span>
+                                </div>
+                                <div>
+                                    <label class="block font-bold text-slate-700 uppercase mb-0.5 text-[10px]">Class Teacher's Remark:</label>
+                                    <input type="text" value="${escapeHtml(s.teacherRemarks || 'A brilliant student with great potential.')}" onchange="updateReportRemarks('${escapeHtml(s.id)}', 'teacherRemarks', this.value)" class="w-full p-1.5 border rounded-lg bg-white text-xs font-medium">
+                                </div>
+                            </div>
+
+                            <div class="bg-slate-50 p-3 rounded-xl border border-slate-300 space-y-1.5">
+                                <div>
+                                    <span class="font-bold text-slate-600 uppercase">Promotion Status:</span>
+                                    <span class="font-bold text-blue-950 ml-1">${escapeHtml(s.promotedTo || 'Next Class')}</span>
+                                </div>
+                                <div>
+                                    <label class="block font-bold text-slate-700 uppercase mb-0.5 text-[10px]">Head Teacher's Remark:</label>
+                                    <input type="text" value="${escapeHtml(s.headRemarks || 'Promoted. Keep up the good work!')}" onchange="updateReportRemarks('${escapeHtml(s.id)}', 'headRemarks', this.value)" class="w-full p-1.5 border rounded-lg bg-white text-xs font-medium">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pt-3 border-t border-slate-300 flex flex-col sm:flex-row justify-between items-center gap-3 text-xs">
+                            <div class="text-center">
+                                <div class="w-36 border-b border-slate-800 pb-0.5 font-bold text-slate-800">${escapeHtml(classTeacher)}</div>
+                                <span class="text-[10px] font-bold uppercase text-slate-500">Class Teacher's Signature</span>
+                            </div>
+                            <div class="px-3 py-1.5 border-2 border-blue-900 rounded-xl text-center bg-blue-50/50">
+                                <p class="text-[10px] font-black uppercase text-blue-950">OFFICIAL HEAD TEACHER SEAL</p>
+                                <p class="text-[10px] font-bold text-amber-800">REOPENING: ${escapeHtml(reopeningDateDisplay)}</p>
+                            </div>
+                            <div class="text-center">
+                                <div class="w-36 border-b border-slate-800 pb-0.5 font-bold text-slate-800">Headteacher</div>
+                                <span class="text-[10px] font-bold uppercase text-slate-500">Headmaster / Headmistress</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
                                 </tbody>
                             </table>
                         </div>
