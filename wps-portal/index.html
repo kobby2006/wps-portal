@@ -73,13 +73,67 @@
         padding: 6px 8px !important;
         box-shadow: none !important;
         border-radius: 0 !important;
+@media print {
+    @page {
+        size: A4 portrait;
+        margin: 6mm;
+    }
+
+    html, body {
+        width: 100% !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+
+    .no-print,
+    aside,
+    nav,
+    header,
+    button {
+        display: none !important;
+    }
+
+    #history-container,
+    #history-container > div,
+    .report-card-page,
+    .assessment-print-page,
+    .sba-print-sheet,
+    .sba-print-page {
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+    }
+
+    #history-container,
+    #history-container > div {
+        margin-top: 0 !important;
+        margin-bottom: 0 !important;
+        padding: 0 !important;
+        gap: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+    }
+
+    .assessment-print-page,
+    .sba-print-sheet,
+    .sba-print-page,
+    .report-card-page {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 6px 8px !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
         break-inside: avoid !important;
         page-break-inside: avoid !important;
         break-after: page !important;
         page-break-after: always !important;
     }
 
-    /* Prevent a trailing blank page at the very end */
     .report-card-page:last-child,
     .assessment-print-page:last-child,
     .sba-print-sheet:last-child,
@@ -88,7 +142,6 @@
         page-break-after: auto !important;
     }
 
-    /* Tighten vertical spacing inside report cards & SBA tables so nothing spills over */
     .report-card-page *,
     .assessment-print-page *,
     .sba-print-sheet *,
@@ -112,7 +165,6 @@
     }
         }
         
-
     /* 3. SBA Table: Compact rows so all student names fit cleanly */
     table {
         width: 100% !important;
