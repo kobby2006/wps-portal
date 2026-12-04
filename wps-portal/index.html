@@ -14,22 +14,7 @@
             --accent: #991b1b;
         }
 @media print {
-    @page {
-        size: A4 portrait;
-        margin: 6mm;
-    }
-
-    html, body {
-        width: 100% !important;
-        height: auto !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        background: #ffffff !important;
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-    }
-
-    /* Hide menus, buttons, and filter bars */
+    /* 1. Hide navigation, buttons, and elements marked .no-print */
     .no-print,
     aside,
     nav,
@@ -37,134 +22,32 @@
     button {
         display: none !important;
     }
-
-    /* Remove shadows/gaps from parent containers during print */
-    #history-container,
-    #history-container > div {
-        margin: 0 !important;
-        padding: 0 !important;
-        gap: 0 !important;
-        space-y: 0 !important;
-        box-shadow: none !important;
-        border: none !important;
-    }
-
-    /* Master / SBA summary sheet: 1 single sheet */
-    .assessment-print-page,
-    .sba-print-sheet,
-    .sba-print-page {
-        width: 100% !important;
-        max-width: 100% !important;
-        margin: 0 !important;
-        padding: 6px 8px !important;
-        box-shadow: none !important;
-        border-radius: 0 !important;
-        break-inside: avoid !important;
-        page-break-inside: avoid !important;
-        break-after: page !important;
-        page-break-after: always !important;
-    }
-
-    /* Each pupil's report card: 1 single sheet */
-    .report-card-page {
-        width: 100% !important;
-        max-width: 100% !important;
-        margin: 0 !important;
-        padding: 6px 8px !important;
-        box-shadow: none !important;
-        border-radius: 0 !important;
-@media print {
-    @page {
-        size: A4 portrait;
-        margin: 6mm;
-    }
-
-    html, body {
-        width: 100% !important;
-        height: auto !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        background: #ffffff !important;
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-    }
-
-    .no-print,
-    aside,
-    nav,
-    header,
-    button {
-        display: none !important;
-    }
-
-    #history-container,
-    #history-container > div,
-    .report-card-page,
-    .assessment-print-page,
-    .sba-print-sheet,
-    .sba-print-page {
-        display: block !important;
-        visibility: visible !important;
-        opacity: 1 !important;
-    }
-
-    #history-container,
-    #history-container > div {
-        margin-top: 0 !important;
-        margin-bottom: 0 !important;
-        padding: 0 !important;
-        gap: 0 !important;
-        box-shadow: none !important;
-        border: none !important;
-    }
-
-    .assessment-print-page,
-    .sba-print-sheet,
-    .sba-print-page,
-    .report-card-page {
-        width: 100% !important;
-        max-width: 100% !important;
-        margin: 0 !important;
-        padding: 6px 8px !important;
-        box-shadow: none !important;
-        border-radius: 0 !important;
-        break-inside: avoid !important;
-        page-break-inside: avoid !important;
-        break-after: page !important;
-        page-break-after: always !important;
-    }
-
-    .report-card-page:last-child,
-    .assessment-print-page:last-child,
-    .sba-print-sheet:last-child,
-    .sba-print-page:last-child {
-        break-after: auto !important;
-        page-break-after: auto !important;
-    }
-
-    .report-card-page *,
-    .assessment-print-page *,
-    .sba-print-sheet *,
-    .sba-print-page * {
-        line-height: 1.15 !important;
-    }
-
-    .report-card-page table th,
-    .report-card-page table td,
-    .assessment-print-page table th,
-    .assessment-print-page table td,
-    .sba-print-sheet table th,
-    .sba-print-sheet table td,
-    .sba-print-page table th,
-    .sba-print-page table td {
-        padding-top: 2px !important;
-        padding-bottom: 2px !important;
-        padding-left: 4px !important;
-        padding-right: 4px !important;
-        font-size: 10px !important;
-    }
-        }
+}
         
+    /* 2. Remove background colors, shadows, and extra outer padding */
+    body,
+    html,
+    #app-container,
+    main {
+        background: #ffffff !important;
+        color: #000000 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        overflow: visible !important;
+    }
+
+    .container,
+    .main-content,
+    .card {
+        box-shadow: none !important;
+        border: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
     /* 3. SBA Table: Compact rows so all student names fit cleanly */
     table {
         width: 100% !important;
