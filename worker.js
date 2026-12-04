@@ -2329,7 +2329,7 @@ export default {
                         </div>
                         <div class="overflow-x-auto">
                             <table class="w-full text-xs border-collapse border border-black mt-2">
-                                <thead>
+                                                                <thead>
                                     <tr class="bg-slate-100 text-center font-bold text-[10px]">
                                         <th class="border border-black p-1.5 w-10">NO.</th>
                                         <th class="border border-black p-1.5 text-left pl-2">NAME</th>
@@ -2344,16 +2344,12 @@ export default {
                                         <th class="border border-black p-1.5">OVERALL TOTAL</th>
                                         <th class="border border-black p-1.5">POS.</th>
                                         <th class="border border-black p-1.5">GRADE</th>
+                                        <th class="border border-black p-1.5">REMARKS</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     \${rowsHtml}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                \`;
-            }).join('');
+                                </tbody>          
 
             const individualReportCardsHtml = filtered.map((s) => {
                 const arrears = parseFloat(s.arrearsFee) || 0;
