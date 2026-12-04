@@ -6102,6 +6102,30 @@
 
             window.print();
         }
+                            function getSubjectRemark(totalScore, gradeText = '') {
+    const score = parseFloat(totalScore);
+
+    // Primary rule: Total Score (100%) range
+    if (!isNaN(score)) {
+        if (score >= 80) return 'EXCELLENT';
+        if (score >= 70) return 'VERY GOOD';
+        if (score >= 60) return 'GOOD';
+        if (score >= 50) return 'CREDIT';
+        if (score >= 40) return 'PASS';
+        return 'FAIL';
+    }
+
+    // Fallback rule: Grade letter if score is missing/non-numeric
+    const upperGrade = String(gradeText).toUpperCase();
+    if (/\bA\b|\(A\)/.test(upperGrade)) return 'EXCELLENT';
+    if (/\bB\b|\(B\)/.test(upperGrade)) return 'VERY GOOD';
+    if (/\bC\b|\(C\)/.test(upperGrade)) return 'GOOD';
+    if (/\bD\b|\(D\)/.test(upperGrade)) return 'CREDIT';
+    if (/\bE\b|\(E\)/.test(upperGrade)) return 'PASS';
+    if (/\bF\b|\(F\)/.test(upperGrade)) return 'FAIL';
+
+    return 'FAIL';
+                            }
     </script>
 </body>
 </html>
