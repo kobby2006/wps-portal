@@ -13,18 +13,17 @@
             --primary: #1e3a8a;
             --accent: #991b1b;
         }
-        @media print {
-    /* 1. Hide navigation, buttons, and filter cards */
+@media print {
+    /* 1. Hide navigation, buttons, and elements marked .no-print */
     .no-print,
     aside,
     nav,
     header,
-    button,
-    select,
-    input[type="checkbox"] {
+    button {
         display: none !important;
     }
-
+}
+        
     /* 2. Remove background colors, shadows, and extra outer padding */
     body,
     html,
