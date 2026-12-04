@@ -320,7 +320,7 @@ export default {
                             </table>
                         </div>
                     </div>
-                    <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center justify-between gap-3 no-print">
                         <button onclick="refreshSubmittedScores()" class="px-5 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold rounded-xl text-xs transition flex items-center gap-2 shadow">
                             🔄 Refresh / Group & Rank Positions for this Class & Term
                         </button>
@@ -329,7 +329,7 @@ export default {
                             <span>Order rows from 1st to last on Refresh</span>
                         </label>
                     </div>
-                    <div class="flex flex-wrap justify-between items-center gap-3 pt-2">
+                    <div class="flex flex-wrap justify-between items-center gap-3 pt-2 no-print">
                         <div class="flex gap-2">
                             <button onclick="exportAssessmentSheet('pdf')" class="px-4 py-2 bg-slate-800 text-white text-xs font-semibold rounded-lg hover:bg-slate-700">Download Assessment PDF 📄</button>
                             <button onclick="exportAssessmentSheet('doc')" class="px-4 py-2 bg-blue-800 text-white text-xs font-semibold rounded-lg hover:bg-blue-700">Download Assessment Word 📝</button>
@@ -350,12 +350,12 @@ export default {
                                 <button type="button" onclick="finalizeAndSaveAllPositions()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-lg shadow transition cursor-pointer">
                                     🏆 Calculate & Save All Positions
                                 </button>
-                                <button type="button" onclick="window.print()" class="px-4 py-2 bg-slate-800 text-white text-xs font-semibold rounded-lg hover:bg-slate-700">
+                                <button type="button" onclick="printDocument('portrait')" class="px-4 py-2 bg-slate-800 text-white text-xs font-semibold rounded-lg hover:bg-slate-700">
                                     Print All Records
                                 </button>
                             </div>
                         </div>
-                        <div class="flex flex-wrap gap-4 pt-2 border-t items-center">
+                        <div class="flex flex-wrap gap-4 pt-2 border-t items-center no-print">
                             <div>
                                 <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Choose Academic Year</label>
                                 <select id="history-year-filter" onchange="renderHistoryView()" class="p-2 border rounded-xl text-sm bg-slate-50 font-medium w-40">
@@ -532,7 +532,7 @@ export default {
                                 </div>
                                 <div class="flex gap-2">
                                     <button onclick="downloadAiAsDoc()" class="px-3 py-1.5 bg-blue-900 text-white text-xs font-semibold rounded-lg hover:bg-blue-800 transition">Download PDF / Doc 📄</button>
-                                    <button onclick="window.print()" class="px-3 py-1.5 bg-slate-800 text-white text-xs font-semibold rounded-lg hover:bg-slate-700 transition">Print 🖨️</button>
+                                    <button onclick="printDocument('portrait')" class="px-3 py-1.5 bg-slate-800 text-white text-xs font-semibold rounded-lg hover:bg-slate-700 transition">Print 🖨️</button>
                                 </div>
                             </div>
                             <div id="ai-response-content" class="text-xs leading-relaxed space-y-2 whitespace-pre-wrap"></div>
@@ -543,7 +543,7 @@ export default {
                 <!-- TAB: ATTENDANCE REGISTER -->
                 <section id="tab-attendance" class="hidden space-y-6">
                     <div class="bg-white p-6 rounded-2xl shadow border border-slate-100 space-y-4">
-                        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 no-print">
                             <div>
                                 <h2 class="text-xl font-bold text-slate-900">Attendance Register (Direct "X out of Y" Entry)</h2>
                                 <p class="text-xs text-slate-500">Teachers can mark attendance manually on their physical register sheets, then enter each student's attendance as <strong class="text-blue-900">Days Present out of Total Days</strong> below. This updates report cards instantly.</p>
@@ -555,6 +555,7 @@ export default {
                                 </div>
                             </div>
                         </div>
+
                         <div class="overflow-x-auto pt-2">
                             <table class="w-full text-left border-collapse">
                                 <thead class="bg-slate-100 text-xs uppercase font-bold text-slate-600">
@@ -571,11 +572,13 @@ export default {
                                 </tbody>
                             </table>
                         </div>
-                        <div class="flex flex-wrap justify-between items-center gap-3 pt-4 border-t">
-                            <button onclick="submitAttendanceRecord()" class="px-6 py-3 bg-blue-900 text-white font-bold rounded-xl text-xs hover:bg-blue-800 shadow transition">Save Attendance to Student Records & Reports ➔</button>
-                            <div class="flex gap-2">
-                                <button onclick="exportAttendance('pdf')" class="px-4 py-2 bg-slate-800 text-white text-xs font-semibold rounded-lg">Download Attendance PDF 📄</button>
-                                <button onclick="exportAttendance('doc')" class="px-4 py-2 bg-blue-800 text-white text-xs font-semibold rounded-lg">Download Attendance Worksheet 📝</button>
+
+                        <div class="flex flex-wrap justify-between items-center gap-3 pt-4 border-t no-print">
+                            <button type="button" onclick="submitAttendanceRecord()" class="px-6 py-3 bg-blue-900 text-white font-bold rounded-xl text-xs hover:bg-blue-800 shadow transition">Save Attendance to Student Records &amp; Reports</button>
+                            <div class="flex flex-wrap gap-2">
+                                <button type="button" onclick="printDocument('landscape')" class="px-4 py-2 bg-emerald-700 text-white text-xs font-semibold rounded-lg hover:bg-emerald-600">Print Attendance (Landscape)</button>
+                                <button type="button" onclick="exportAttendance('pdf')" class="px-4 py-2 bg-slate-800 text-white text-xs font-semibold rounded-lg">Download Attendance PDF</button>
+                                <button type="button" onclick="exportAttendance('doc')" class="px-4 py-2 bg-blue-800 text-white text-xs font-semibold rounded-lg">Download Attendance Worksheet</button>
                             </div>
                         </div>
                     </div>
@@ -2140,15 +2143,16 @@ export default {
             const registeredTeacherName = teachersList.length > 0 ? teachersList[0] : (currentUser ? currentUser.name : 'Assigned Teacher');
             
             let content = \`\${schoolProfile.name.toUpperCase()}\\nSCHOOL BASED ASSESSMENT AT BASIC EDUCATIONAL LEVEL\\nTERMLY SCORING FOR PRIMARY AND JUNIOR HIGH SCHOOLS\\nYear: \${year} | Class: \${className} | Subject: \${subject} | Term: \${term} | Teacher: \${registeredTeacherName}\\n\\n\`;
-            content += "No.\\tNAME\\tInd.Test 1(30)\\tGroup Test(20)\\tInd.Test 2(30)\\tHomework(20)\\tTotal SBA(100)\\t50% SBA\\tExams(100)\\t50% Exam\\tOverall Total\\tGrade\\tPosition\\n";
-            content += "----------------------------------------------------------------------------------------------------------------------------------\\n";
+            content += "No.\\tNAME\\tInd.Test 1(30)\\tGroup Test(20)\\tInd.Test 2(30)\\tHomework(20)\\tTotal SBA(100)\\t50% SBA\\tExams(100)\\t50% Exam\\tOverall Total\\tGrade\\tPosition\\tRemarks\\n";
+            content += "--------------------------------------------------------------------------------------------------------------------------------------------------\\n";
             
             const subRankMap = computeSubjectPositionsForClass(className, year, term, subject);
             studentsData.filter(s => s.class === className).forEach((s, idx) => {
                 const sub = s.subjectsData?.[year]?.[term]?.[subject] || { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
                 const { rawSba100, classScore50, examsScore50, totalScore100 } = getReportCardSubjectBreakdown(s, year, term, subject);
                 const pos = subRankMap.get(s.id) || s.position || 'Pending';
-                content += \`\${idx + 1}\\t\${s.name}\\t\${sub.indTest1}\\t\${sub.groupTest}\\t\${sub.indTest2}\\t\${sub.homework}\\t\${rawSba100}\\t\${classScore50}\\t\${sub.exam}\\t\${examsScore50}\\t\${totalScore100}\\t\${computeGrade(totalScore100)}\\t\${pos}\\n\`;
+                const gradeText = computeGrade(totalScore100);
+                content += \`\${idx + 1}\\t\${s.name}\\t\${sub.indTest1}\\t\${sub.groupTest}\\t\${sub.indTest2}\\t\${sub.homework}\\t\${rawSba100}\\t\${classScore50}\\t\${sub.exam}\\t\${examsScore50}\\t\${totalScore100}\\t\${gradeText}\\t\${pos}\\t\${getSubjectRemark(totalScore100, gradeText)}\\n\`;
             });
             const blob = new Blob([content], { type: format === 'pdf' ? 'application/pdf' : 'application/msword' });
             const url = URL.createObjectURL(blob);
@@ -2237,7 +2241,7 @@ export default {
             if (topActions) {
                 topActions.innerHTML = \`
                     \${isAdmin ? \`<button type="button" onclick="finalizeAndSaveAllPositions()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-lg shadow transition cursor-pointer">🏆 Calculate & Save All Positions</button>\` : ''}
-                    <button type="button" onclick="window.print()" class="px-4 py-2 bg-slate-800 text-white text-xs font-semibold rounded-lg hover:bg-slate-700">Print All Records</button>
+                    <button type="button" onclick="printDocument('portrait')" class="px-4 py-2 bg-slate-800 text-white text-xs font-semibold rounded-lg hover:bg-slate-700">Print All Records</button>
                 \`;
             }
 
@@ -2281,83 +2285,82 @@ export default {
 
             const masterAssessmentSheetsHtml = subjectsToShow.map(subject => {
                 const rowsHtml = filtered.map((s, idx) => {
-    const sub = s.subjectsData?.[histYear]?.[histTerm]?.[subject] || { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
-    const { rawSba100, classScore50, examsScore50, totalScore100 } = getReportCardSubjectBreakdown(s, histYear, histTerm, subject);
-    const subPos = savedSnapshot?.subjectPositions?.[subject]?.[s.id] || liveSubjectPosMap[subject]?.[s.id] || '-';
-    const subGrade = typeof getGrade === 'function' ? getGrade(totalScore100) : (sub.grade || '');
-    return \`
-        <tr>
-            <td class="border border-black p-1.5 text-center">\${idx + 1}</td>
-            <td class="border border-black p-1.5 text-left pl-2">\${s.name || ''}</td>
-            <td class="border border-black p-1.5 text-center">\${sub.indTest1 ?? 0}</td>
-            <td class="border border-black p-1.5 text-center">\${sub.groupTest ?? 0}</td>
-            <td class="border border-black p-1.5 text-center">\${sub.indTest2 ?? 0}</td>
-            <td class="border border-black p-1.5 text-center">\${sub.homework ?? 0}</td>
-            <td class="border border-black p-1.5 text-center">\${rawSba100}</td>
-            <td class="border border-black p-1.5 text-center">\${classScore50}</td>
-            <td class="border border-black p-1.5 text-center">\${sub.exam ?? 0}</td>
-            <td class="border border-black p-1.5 text-center">\${examsScore50}</td>
-            <td class="border border-black p-1.5 text-center font-bold">\${totalScore100}</td>
-            <td class="border border-black p-1.5 text-center">\${subPos}</td>
-            <td class="border border-black p-1.5 text-center">\${subGrade}</td>
-            <td class="border border-black p-1.5 text-center font-semibold">\${getSubjectRemark(totalScore100, subGrade)}</td>
-        </tr>
-    \`;
-}).join('');
-
+                    const sub = s.subjectsData?.[histYear]?.[histTerm]?.[subject] || { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
+                    const { rawSba100, classScore50, examsScore50, totalScore100 } = getReportCardSubjectBreakdown(s, histYear, histTerm, subject);
+                    const subPos = savedSnapshot?.subjectPositions?.[subject]?.[s.id] || liveSubjectPosMap[subject]?.[s.id] || '-';
+                    const subGrade = computeGrade(totalScore100);
+                    return \`
+                        <tr>
+                            <td class="border border-black p-1.5 text-center">\${idx + 1}</td>
+                            <td class="border border-black p-1.5 text-left pl-2">\${s.name || ''}</td>
+                            <td class="border border-black p-1.5 text-center">\${sub.indTest1 ?? 0}</td>
+                            <td class="border border-black p-1.5 text-center">\${sub.groupTest ?? 0}</td>
+                            <td class="border border-black p-1.5 text-center">\${sub.indTest2 ?? 0}</td>
+                            <td class="border border-black p-1.5 text-center">\${sub.homework ?? 0}</td>
+                            <td class="border border-black p-1.5 text-center">\${rawSba100}</td>
+                            <td class="border border-black p-1.5 text-center">\${classScore50}</td>
+                            <td class="border border-black p-1.5 text-center">\${sub.exam ?? 0}</td>
+                            <td class="border border-black p-1.5 text-center">\${examsScore50}</td>
+                            <td class="border border-black p-1.5 text-center font-bold">\${totalScore100}</td>
+                            <td class="border border-black p-1.5 text-center">\${subPos}</td>
+                            <td class="border border-black p-1.5 text-center">\${subGrade}</td>
+                            <td class="border border-black p-1.5 text-center font-semibold">\${getSubjectRemark(totalScore100, subGrade)}</td>
+                        </tr>
+                    \`;
+                }).join('');
 
                 return \`
-    <div class="assessment-print-page bg-white p-6 md:p-8 rounded-xl shadow-lg border-2 border-slate-300 max-w-4xl mx-auto space-y-4 text-slate-900 font-sans">
-        <div class="flex flex-wrap justify-between items-center gap-2 border-b-2 border-black pb-3">
-            <div class="text-center flex-1 space-y-1">
-                <h2 class="font-black text-xl tracking-wide">\${schoolProfile.name.toUpperCase()}</h2>
-                <p class="text-xs font-bold text-slate-700">SCHOOL BASED ASSESSMENT AT BASIC EDUCATIONAL LEVEL</p>
-                <p class="text-xs font-bold text-slate-700 uppercase">TERMLY RECORDINGS FOR PRIMARY AND JUNIOR HIGH SCHOOLS</p>
-            </div>
-            \${positionActionButtonHtml}
-        </div>
-        <div class="text-xs space-y-1 font-bold flex flex-wrap justify-between gap-2">
-            <div>
-                <p>CLASS: <span class="underline uppercase">\${histClass}</span></p>
-                <p>TERM: <span class="underline uppercase">\${histTerm}</span></p>
-            </div>
-            <div>
-                <p>YEAR: <span class="underline text-blue-900">\${histYear}</span></p>
-                <p>SUBJECT: <span class="underline uppercase text-blue-900">\${subject}</span></p>
-            </div>
-            <div>
-                <p>NO. ON ROLL: <span class="underline">\${filtered.length}</span></p>
-                <p>NAME OF TEACHER: <span class="underline uppercase">\${registeredTeacherName}</span></p>
-            </div>
-        </div>
-        <div class="overflow-x-auto">
-            <table class="w-full text-xs border-collapse border border-black mt-2">
-                <thead>
-                    <tr class="bg-slate-100 text-center font-bold text-[10px]">
-                        <th class="border border-black p-1.5 w-10">NO.</th>
-                        <th class="border border-black p-1.5 text-left pl-2">NAME</th>
-                        <th class="border border-black p-1.5">IND. TEST 1 (30)</th>
-                        <th class="border border-black p-1.5">GROUP TEST (20)</th>
-                        <th class="border border-black p-1.5">IND. TEST 2 (30)</th>
-                        <th class="border border-black p-1.5">PROJECT / HW (20)</th>
-                        <th class="border border-black p-1.5">TOTAL SBA (100)</th>
-                        <th class="border border-black p-1.5">50%</th>
-                        <th class="border border-black p-1.5">EXAMS (100)</th>
-                        <th class="border border-black p-1.5">50%</th>
-                        <th class="border border-black p-1.5">OVERALL TOTAL</th>
-                        <th class="border border-black p-1.5">POS.</th>
-                        <th class="border border-black p-1.5">GRADE</th>
-                        <th class="border border-black p-1.5">REMARKS</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    \${rowsHtml}
-                </tbody>
-            </table>
-        </div>
-    </div>
-\`;
-
+                    <div class="assessment-print-page bg-white p-6 md:p-8 rounded-xl shadow-lg border-2 border-slate-300 max-w-4xl mx-auto space-y-4 text-slate-900 font-sans">
+                        <div class="flex flex-wrap justify-between items-center gap-2 border-b-2 border-black pb-3">
+                            <div class="text-center flex-1 space-y-1">
+                                <h2 class="font-black text-xl tracking-wide">\${schoolProfile.name.toUpperCase()}</h2>
+                                <p class="text-xs font-bold text-slate-700">SCHOOL BASED ASSESSMENT AT BASIC EDUCATIONAL LEVEL</p>
+                                <p class="text-xs font-bold text-slate-700 uppercase">TERMLY RECORDINGS FOR PRIMARY AND JUNIOR HIGH SCHOOLS</p>
+                            </div>
+                            \${positionActionButtonHtml}
+                        </div>
+                        <div class="text-xs space-y-1 font-bold flex flex-wrap justify-between gap-2">
+                            <div>
+                                <p>CLASS: <span class="underline uppercase">\${histClass}</span></p>
+                                <p>TERM: <span class="underline uppercase">\${histTerm}</span></p>
+                            </div>
+                            <div>
+                                <p>YEAR: <span class="underline text-blue-900">\${histYear}</span></p>
+                                <p>SUBJECT: <span class="underline uppercase text-blue-900">\${subject}</span></p>
+                            </div>
+                            <div>
+                                <p>NO. ON ROLL: <span class="underline">\${filtered.length}</span></p>
+                                <p>NAME OF TEACHER: <span class="underline uppercase">\${registeredTeacherName}</span></p>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-xs border-collapse border border-black mt-2">
+                                <thead>
+                                    <tr class="bg-slate-100 text-center font-bold text-[10px]">
+                                        <th class="border border-black p-1.5 w-10">NO.</th>
+                                        <th class="border border-black p-1.5 text-left pl-2">NAME</th>
+                                        <th class="border border-black p-1.5">IND. TEST 1 (30)</th>
+                                        <th class="border border-black p-1.5">GROUP TEST (20)</th>
+                                        <th class="border border-black p-1.5">IND. TEST 2 (30)</th>
+                                        <th class="border border-black p-1.5">PROJECT / HW (20)</th>
+                                        <th class="border border-black p-1.5">TOTAL SBA (100)</th>
+                                        <th class="border border-black p-1.5">50%</th>
+                                        <th class="border border-black p-1.5">EXAMS (100)</th>
+                                        <th class="border border-black p-1.5">50%</th>
+                                        <th class="border border-black p-1.5">OVERALL TOTAL</th>
+                                        <th class="border border-black p-1.5">POS.</th>
+                                        <th class="border border-black p-1.5">GRADE</th>
+                                        <th class="border border-black p-1.5">REMARKS</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    \${rowsHtml}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                \`;
+            }).join('');
 
             const individualReportCardsHtml = filtered.map((s) => {
                 const arrears = parseFloat(s.arrearsFee) || 0;
@@ -2377,10 +2380,13 @@ export default {
                     liveGrandTotalMap[s.id] ??
                     getReportCardGrandTotal(s, histYear, histTerm, subjectsToShow);
 
+                const studentRemarkSubjects = [];
                 const subjectsHtml = subjectsToShow.map(subName => {
                     const { classScore50, examsScore50, totalScore100 } = getReportCardSubjectBreakdown(s, histYear, histTerm, subName);
                     const grade = computeGrade(totalScore100);
                     const subPos = savedSnapshot?.subjectPositions?.[subName]?.[s.id] || liveSubjectPosMap[subName]?.[s.id] || '-';
+                    const remarkText = getSubjectRemark(totalScore100, grade);
+                    studentRemarkSubjects.push({ name: subName, total: totalScore100 });
                     return \`
                         <tr>
                             <td class="border border-black p-1 pl-2 font-medium">\${subName}</td>
@@ -2389,10 +2395,16 @@ export default {
                             <td class="border border-black p-1 text-center font-black bg-amber-50">\${totalScore100}</td>
                             <td class="border border-black p-1 text-center">\${subPos}</td>
                             <td class="border border-black p-1 text-center">\${grade}</td>
-                            <td class="border border-black p-1 pl-2">Satisfactory</td>
+                            <td class="border border-black p-1 pl-2 font-semibold">\${remarkText}</td>
                         </tr>
                     \`;
                 }).join('');
+
+                const autoClassTeacherRemark = generateAutoTeacherRemark(s.name, studentRemarkSubjects);
+                const resolvedTeacherRemark = (s.teacherRemarks && s.teacherRemarks.trim() && s.teacherRemarks !== 'A brilliant student with great potential.')
+                    ? s.teacherRemarks
+                    : autoClassTeacherRemark;
+                const escapedTeacherRemark = String(resolvedTeacherRemark).replace(/"/g, '&quot;');
 
                 const studentIdx = studentsData.findIndex(item => item.id === s.id);
 
@@ -2465,7 +2477,7 @@ export default {
                             </div>
                             <div class="flex flex-wrap items-center border-b border-black pb-1 gap-2">
                                 <span class="w-48">CLASS TEACHER'S REMARKS:</span>
-                                <input type="text" value="\${s.teacherRemarks}" onchange="updateStudentProp(\${studentIdx}, 'teacherRemarks', this.value)" class="flex-1 min-w-[160px] border-b border-black bg-transparent">
+                                <input type="text" value="\${escapedTeacherRemark}" onchange="updateStudentProp(\${studentIdx}, 'teacherRemarks', this.value)" class="flex-1 min-w-[160px] border-b border-black bg-transparent">
                             </div>
                             <div class="flex flex-wrap items-center border-b border-black pb-1 gap-2">
                                 <span class="w-48">HEAD TEACHER'S REMARKS:</span>
@@ -2509,13 +2521,17 @@ export default {
                             </table>
                         </div>
                         <div class="flex justify-end space-x-3 no-print pt-2">
-                            <button onclick="window.print()" class="px-4 py-2 bg-blue-900 text-white text-xs font-semibold rounded-lg">Print Report Card & Bill 🖨️</button>
+                            <button onclick="printDocument('portrait')" class="px-4 py-2 bg-blue-900 text-white text-xs font-semibold rounded-lg">Print Report Card & Bill 🖨️</button>
                         </div>
                     </div>
                 \`;
             }).join('');
 
             container.innerHTML = \`<div class="mb-8 space-y-6"><h3 class="font-bold text-lg text-blue-950 mb-3 border-b pb-2">📋 Master Class Assessment Sheets (\${histClass} - \${histYear} \${histTerm})</h3>\${masterAssessmentSheetsHtml}</div><div class="space-y-6 pb-12"><h3 class="font-bold text-lg text-blue-950 mb-3 border-b pb-2">🎓 Individual Report Cards & Billing Accounts</h3>\${individualReportCardsHtml}</div>\`;
+
+            if (typeof populateReportCardRemarks === 'function') {
+                populateReportCardRemarks(container);
+            }
         }
 
         function updateStudentProp(index, field, val) {
@@ -2767,6 +2783,148 @@ export default {
             if (typeof renderExamHistoryDropdowns === 'function') renderExamHistoryDropdowns();
             if (typeof renderExamHistoryView === 'function') renderExamHistoryView();
         });
+
+        function printDocument(orientation = 'portrait') {
+            const pageOrientation = orientation === 'landscape' ? 'landscape' : 'portrait';
+            const oldStyle = document.getElementById('dynamic-print-orientation');
+            if (oldStyle) oldStyle.remove();
+
+            const style = document.createElement('style');
+            style.id = 'dynamic-print-orientation';
+            style.innerHTML = \`@media print { @page { size: A4 \${pageOrientation}; margin: 10mm; } }\`;
+            document.head.appendChild(style);
+
+            window.print();
+        }
+
+        function getSubjectRemark(totalScore, gradeText = '') {
+            const score = parseFloat(totalScore);
+
+            if (!isNaN(score)) {
+                if (score >= 80) return 'EXCELLENT';
+                if (score >= 70) return 'VERY GOOD';
+                if (score >= 60) return 'GOOD';
+                if (score >= 50) return 'CREDIT';
+                if (score >= 40) return 'PASS';
+                return 'FAIL';
+            }
+
+            const upperGrade = String(gradeText).toUpperCase();
+            if (/\bA\b|\(A\)/.test(upperGrade)) return 'EXCELLENT';
+            if (/\bB\b|\(B\)/.test(upperGrade)) return 'VERY GOOD';
+            if (/\bC\b|\(C\)/.test(upperGrade)) return 'GOOD';
+            if (/\bD\b|\(D\)/.test(upperGrade)) return 'CREDIT';
+            if (/\bE\b|\(E\)/.test(upperGrade)) return 'PASS';
+            if (/\bF\b|\(F\)/.test(upperGrade)) return 'FAIL';
+
+            return 'FAIL';
+        }
+
+        function getRemarkLabelFromScore(score) {
+            return getSubjectRemark(score, '');
+        }
+
+        function generateAutoTeacherRemark(studentName, subjectsArray = []) {
+            const validSubjects = (subjectsArray || [])
+                .map(item => ({
+                    name: String(item.name || '').trim(),
+                    total: parseFloat(item.total)
+                }))
+                .filter(item => item.name && !isNaN(item.total));
+
+            if (validSubjects.length === 0) {
+                return \`\${studentName || 'Pupil'}'s subject scores are being compiled; consistent effort and regular class participation are encouraged.\`;
+            }
+
+            const sum = validSubjects.reduce((acc, s) => acc + s.total, 0);
+            const avg = sum / validSubjects.length;
+            const overallTier = getRemarkLabelFromScore(avg);
+
+            const sortedDesc = [...validSubjects].sort((a, b) => b.total - a.total);
+            const strongest = sortedDesc[0];
+            const weakest = sortedDesc[sortedDesc.length - 1];
+
+            const strongSubjects = validSubjects.filter(s => s.total >= 70).map(s => s.name);
+            const weakSubjects = validSubjects.filter(s => s.total < 50).map(s => s.name);
+            const nameLabel = studentName ? studentName.trim() : 'The pupil';
+
+            let opening = '';
+            switch (overallTier) {
+                case 'EXCELLENT':
+                    opening = \`\${nameLabel} has put up an EXCELLENT overall performance (average \${avg.toFixed(1)}%).\`;
+                    break;
+                case 'VERY GOOD':
+                    opening = \`\${nameLabel} has achieved a VERY GOOD overall performance (average \${avg.toFixed(1)}%).\`;
+                    break;
+                case 'GOOD':
+                    opening = \`\${nameLabel} has given a GOOD overall account this term (average \${avg.toFixed(1)}%).\`;
+                    break;
+                case 'CREDIT':
+                    opening = \`\${nameLabel} has earned a CREDIT overall performance (average \${avg.toFixed(1)}%) with room to push higher.\`;
+                    break;
+                case 'PASS':
+                    opening = \`\${nameLabel} has made a PASS overall (average \${avg.toFixed(1)}%) and needs closer focus to improve.\`;
+                    break;
+                default:
+                    opening = \`\${nameLabel}'s current overall score is \${avg.toFixed(1)}% (FAIL range), requiring urgent extra support and steady revision.\`;
+                    break;
+            }
+
+            let detail = '';
+            if (strongSubjects.length > 0 && weakSubjects.length === 0) {
+                detail = \` Strongest in \${strongest.name} (\${strongest.total}% — \${getRemarkLabelFromScore(strongest.total)}). Keep up this high standard.\`;
+            } else if (weakSubjects.length > 0) {
+                const focusList = weakSubjects.slice(0, 2).join(' and ');
+                detail = \` Strongest in \${strongest.name} (\${strongest.total}%), but needs more practice and support in \${focusList} (lowest: \${weakest.name} at \${weakest.total}% — \${getRemarkLabelFromScore(weakest.total)}).\`;
+            } else {
+                detail = \` Strongest in \${strongest.name} (\${strongest.total}%), while \${weakest.name} (\${weakest.total}% — \${getRemarkLabelFromScore(weakest.total)}) can be improved with extra practice.\`;
+            }
+
+            return \`\${opening}\${detail}\`.trim();
+        }
+
+        function populateReportCardRemarks(root = document) {
+            if (!root) return;
+            root.querySelectorAll('table').forEach(table => {
+                const headers = Array.from(table.querySelectorAll('thead th')).map(th => th.textContent.trim().toUpperCase());
+                const totalIdx = headers.findIndex(h => h.includes('TOTAL SCORE') || h.includes('OVERALL TOTAL') || h === 'TOTAL (100%)');
+                const gradeIdx = headers.findIndex(h => h.includes('GRADE'));
+                const posIdx = headers.findIndex(h => h.includes('POSITION'));
+
+                if (totalIdx === -1 && gradeIdx === -1) return;
+
+                let remarkIdx = headers.findIndex(h => h.includes('REMARK'));
+                const headerRow = table.querySelector('thead tr');
+
+                if (remarkIdx === -1 && headerRow) {
+                    const th = document.createElement('th');
+                    th.textContent = 'REMARKS';
+                    headerRow.appendChild(th);
+                    remarkIdx = headerRow.children.length - 1;
+                }
+
+                table.querySelectorAll('tbody tr').forEach(tr => {
+                    const cells = tr.children;
+                    if (!cells || cells.length <= Math.max(totalIdx, gradeIdx, posIdx)) return;
+
+                    const totalVal = totalIdx !== -1 ? cells[totalIdx].textContent.trim() : '';
+                    const gradeVal = gradeIdx !== -1 ? cells[gradeIdx].textContent.trim() : '';
+                    const remarkText = getSubjectRemark(totalVal, gradeVal);
+
+                    if (remarkIdx !== -1 && cells[remarkIdx]) {
+                        cells[remarkIdx].textContent = remarkText;
+                    } else {
+                        let remarkCell = tr.querySelector('td.auto-remark-cell');
+                        if (!remarkCell) {
+                            remarkCell = document.createElement('td');
+                            remarkCell.className = 'auto-remark-cell font-semibold';
+                            tr.appendChild(remarkCell);
+                        }
+                        remarkCell.textContent = remarkText;
+                    }
+                });
+            });
+        }
     </script>
 </body>
 </html>`;
