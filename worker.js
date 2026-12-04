@@ -838,6 +838,7 @@ export default {
         let examHistoryList = [];
         let examDraft = { meta: {}, groupBySection: false, questions: [] };
         let savedPositionsStore = {};
+        let classReopeningDatesStore = {};
 
         let lmsResources = [
             {
@@ -927,12 +928,82 @@ export default {
                     if (parsed && typeof parsed === 'object') savedPositionsStore = parsed;
                 }
             } catch (e) {}
+            try {
+                const rawDates = localStorage.getItem('wps_class_reopening_dates');
+                if (rawDates) {
+                    const parsedDates = JSON.parse(rawDates);
+                    if (parsedDates && typeof parsedDates === 'object') classReopeningDatesStore = parsedDates;
+                }
+            } catch (e) {}
         }
 
         function persistLocalPositionsStore() {
             try {
                 localStorage.setItem('wps_saved_positions', JSON.stringify(savedPositionsStore));
             } catch (e) {}
+            try {
+                localStorage.setItem('wps_class_reopening_dates', JSON.stringify(classReopeningDatesStore));
+            } catch (e) {}
+        }
+
+        async function applyReopeningDateToClass() {
+            const histYear = document.getElementById('history-year-filter')?.value || '2026';
+            const histClass = document.getElementById('history-class-filter')?.value || classesData[0];
+            const histTerm = document.getElementById('history-term-filter')?.value || 'Term 1';
+            const dateInput = document.getElementById('bulk-reopening-date-input');
+            const newDate = dateInput ? dateInput.value.trim() : '';
+
+            if (!newDate) {
+                alert('Please enter a re-opening date first (e.g. 12/01/2027 or 2027-01-12).');
+                return;
+            }
+
+            const classStudents = studentsData.filter(s => s.class === histClass);
+            if (classStudents.length === 0) {
+                alert(\`No students found in \${histClass}.\`);
+                return;
+            }
+
+            const key = getPositionKey(histYear, histClass, histTerm);
+            classReopeningDatesStore[key] = newDate;
+            persistLocalPositionsStore();
+
+            classStudents.forEach(s => {
+                s.reopeningDate = newDate;
+            });
+
+            try {
+                await supabaseClient.from('school_settings').upsert({
+                    id: 1,
+                    portal_locked: portalLocked,
+                    announcement_text: globalAnnouncementText,
+                    announcement_img: globalAnnouncementImgUrl,
+                    gemini_api_key: storedGeminiKey,
+                    gallery_photos: galleryPhotos,
+                    classes_list: classesData,
+                    saved_positions: savedPositionsStore
+                });
+            } catch (e) {
+                console.log('school_settings sync note:', e);
+            }
+
+            for (const s of classStudents) {
+                try {
+                    const { error } = await supabaseClient.from('students').update({
+                        reopeningDate: newDate
+                    }).eq('id', s.id);
+                    if (error) {
+                        await supabaseClient.from('students').update({
+                            reopening_date: newDate
+                        }).eq('id', s.id);
+                    }
+                } catch (err) {
+                    console.log('Student reopeningDate sync note:', err);
+                }
+            }
+
+            renderHistoryView();
+            alert(\`Re-opening date "\${newDate}" submitted and applied to all \${classStudents.length} student(s) in \${histClass} (\${histTerm} \${histYear})!\`);
         }
 
         async function syncPositionsToDatabase(year, className, term, snapshot, classStudents) {
@@ -1461,7 +1532,7 @@ export default {
                         interest: s.interest || 'Sports and Music',
                         teacherRemarks: s.teacherRemarks || '',
                         headRemarks: s.headRemarks || 'Promoted. Keep up the good work!',
-                        reopeningDate: s.reopeningDate || '04/05/2026'
+                        reopeningDate: s.reopeningDate || s.reopening_date || '04/05/2026'
                     }));
                 }
             } catch(err) {
@@ -1905,7 +1976,6 @@ export default {
             renderGradingTable();
         }
 
-        // Report Card helper: computes Class Score 50% + Exams Score 50% = Total Score 100%
         function getReportCardSubjectBreakdown(student, year, term, subjectName) {
             const sub = student?.subjectsData?.[year]?.[term]?.[subjectName] || {
                 indTest1: 0,
@@ -2237,10 +2307,22 @@ export default {
             const filtered = studentsData.filter(s => s.class === histClass);
 
             const isAdmin = currentUser?.role === 'admin';
+            const posKey = getPositionKey(histYear, histClass, histTerm);
+            const savedClassReopeningDate = classReopeningDatesStore[posKey] || (filtered[0]?.reopeningDate) || '04/05/2026';
+
             const topActions = document.getElementById('history-top-actions');
             if (topActions) {
                 topActions.innerHTML = \`
-                    \${isAdmin ? \`<button type="button" onclick="finalizeAndSaveAllPositions()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-lg shadow transition cursor-pointer">🏆 Calculate & Save All Positions</button>\` : ''}
+                    \${isAdmin ? \`
+                        <div class="flex items-center gap-1.5 bg-blue-50 border border-blue-200 px-2.5 py-1.5 rounded-lg">
+                            <label for="bulk-reopening-date-input" class="text-[11px] font-bold text-blue-950 whitespace-nowrap">Re-opening Date:</label>
+                            <input type="text" id="bulk-reopening-date-input" value="\${savedClassReopeningDate}" placeholder="e.g. 12/01/2027" class="p-1.5 border border-blue-300 rounded text-xs font-bold text-slate-900 bg-white w-32">
+                            <button type="button" onclick="applyReopeningDateToClass()" class="px-3 py-1.5 bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold rounded-lg shadow transition cursor-pointer whitespace-nowrap">
+                                Submit to Class
+                            </button>
+                        </div>
+                        <button type="button" onclick="finalizeAndSaveAllPositions()" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-lg shadow transition cursor-pointer">🏆 Calculate & Save All Positions</button>
+                    \` : ''}
                     <button type="button" onclick="printDocument('portrait')" class="px-4 py-2 bg-slate-800 text-white text-xs font-semibold rounded-lg hover:bg-slate-700">Print All Records</button>
                 \`;
             }
@@ -2254,7 +2336,6 @@ export default {
                 ? currentUser.teacherSubjects
                 : standardSubjects;
 
-            const posKey = getPositionKey(histYear, histClass, histTerm);
             const savedSnapshot = savedPositionsStore[posKey] || null;
 
             const rankedOverall = assignCompetitionRanks(filtered, st =>
@@ -2380,6 +2461,8 @@ export default {
                     liveGrandTotalMap[s.id] ??
                     getReportCardGrandTotal(s, histYear, histTerm, subjectsToShow);
 
+                const effectiveReopeningDate = classReopeningDatesStore[posKey] || s.reopeningDate || '04/05/2026';
+
                 const studentRemarkSubjects = [];
                 const subjectsHtml = subjectsToShow.map(subName => {
                     const { classScore50, examsScore50, totalScore100 } = getReportCardSubjectBreakdown(s, histYear, histTerm, subName);
@@ -2437,7 +2520,7 @@ export default {
                                 <div class="flex flex-1"><span class="w-28">ALL SUBJECTS TOTAL:</span><span class="underline text-blue-900 font-black">\${studentGrandTotal}</span></div>
                             </div>
                             <div class="flex flex-wrap justify-between border-b border-black pb-1 gap-2">
-                                <div class="flex flex-1"><span class="w-32">RE-OPENING DATE:</span><span class="underline"><input type="text" value="\${s.reopeningDate}" onchange="updateStudentProp(\${studentIdx}, 'reopeningDate', this.value)" class="border-none w-32 bg-transparent text-xs font-bold"></span></div>
+                                <div class="flex flex-1 items-center"><span class="w-32">RE-OPENING DATE:</span><span class="underline text-blue-950 font-black">\${effectiveReopeningDate}</span></div>
                             </div>
                         </div>
                         <div class="overflow-x-auto">
@@ -2810,12 +2893,12 @@ export default {
             }
 
             const upperGrade = String(gradeText).toUpperCase();
-            if (/\bA\b|\(A\)/.test(upperGrade)) return 'EXCELLENT';
-            if (/\bB\b|\(B\)/.test(upperGrade)) return 'VERY GOOD';
-            if (/\bC\b|\(C\)/.test(upperGrade)) return 'GOOD';
-            if (/\bD\b|\(D\)/.test(upperGrade)) return 'CREDIT';
-            if (/\bE\b|\(E\)/.test(upperGrade)) return 'PASS';
-            if (/\bF\b|\(F\)/.test(upperGrade)) return 'FAIL';
+            if (/\\bA\\b|\\(A\\)/.test(upperGrade)) return 'EXCELLENT';
+            if (/\\bB\\b|\\(B\\)/.test(upperGrade)) return 'VERY GOOD';
+            if (/\\bC\\b|\\(C\\)/.test(upperGrade)) return 'GOOD';
+            if (/\\bD\\b|\\(D\\)/.test(upperGrade)) return 'CREDIT';
+            if (/\\bE\\b|\\(E\\)/.test(upperGrade)) return 'PASS';
+            if (/\\bF\\b|\\(F\\)/.test(upperGrade)) return 'FAIL';
 
             return 'FAIL';
         }
@@ -2913,8 +2996,6 @@ export default {
                 table.querySelectorAll('tbody tr').forEach(tr => {
                     const cells = tr.children;
                     if (!cells || cells.length === 0) return;
-                    const minRequired = Math.max(totalIdx, gradeIdx);
-                    if (minRequired >= 0 && cells.length <= minRequired) return;
 
                     const totalVal = totalIdx !== -1 && cells[totalIdx] ? cells[totalIdx].textContent.trim() : '';
                     const gradeVal = gradeIdx !== -1 && cells[gradeIdx] ? cells[gradeIdx].textContent.trim() : '';
