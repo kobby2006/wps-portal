@@ -1404,75 +1404,49 @@
                 </section>
 
                 <!-- TAB: HOLIDAY & EVENT THEMES (Admin) -->
-<section id="tab-admin-themes" class="hidden space-y-6">
-    <div class="bg-white p-6 rounded-2xl shadow border border-slate-100 space-y-6">
-        <div>
-            <h2 class="text-xl font-bold text-slate-900">Ghanaian Holidays &amp; Event Themes</h2>
-            <p class="text-xs text-slate-500 mt-1">Select professional motifs and national holiday color schemes, manage the official school badge, or export/import custom configurations.</p>
-        </div>
+                <section id="tab-admin-themes" class="hidden space-y-6">
+                    <div class="bg-white p-6 rounded-2xl shadow border border-slate-100 space-y-6">
+                        <div>
+                            <h2 class="text-xl font-bold text-slate-900">Ghanaian Holidays &amp; Event Themes</h2>
+                            <p class="text-xs text-slate-500 mt-1">Select professional motifs and national holiday color schemes or export/import custom configurations.</p>
+                        </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <button type="button" onclick="setTheme('navy')" class="p-5 rounded-2xl border-2 border-blue-900 bg-blue-50 text-left transition hover:shadow-md space-y-1">
-                <h4 class="font-bold text-blue-900 text-sm">Standard School Navy</h4>
-                <p class="text-xs text-slate-600">Classic professional navy &amp; blue tones.</p>
-            </button>
-            <button type="button" onclick="setTheme('independence')" class="p-5 rounded-2xl border-2 border-red-600 bg-amber-50 text-left transition hover:shadow-md space-y-1">
-                <h4 class="font-bold text-red-600 text-sm">Independence Day (6th March)</h4>
-                <p class="text-xs text-slate-600">Red, Gold &amp; Green national heritage theme.</p>
-            </button>
-            <button type="button" onclick="setTheme('constitution')" class="p-5 rounded-2xl border-2 border-amber-800 bg-amber-50 text-left transition hover:shadow-md space-y-1">
-                <h4 class="font-bold text-amber-800 text-sm">Constitution Day / Republic</h4>
-                <p class="text-xs text-slate-600">Burgundy &amp; Gold executive theme.</p>
-            </button>
-            <button type="button" onclick="setTheme('farmers')" class="p-5 rounded-2xl border-2 border-emerald-700 bg-emerald-50 text-left transition hover:shadow-md space-y-1">
-                <h4 class="font-bold text-emerald-700 text-sm">Farmer's Day Celebration</h4>
-                <p class="text-xs text-slate-600">Agrarian Green &amp; Gold harvest motif.</p>
-            </button>
-            <button type="button" onclick="setTheme('christmas')" class="p-5 rounded-2xl border-2 border-red-700 bg-red-50 text-left transition hover:shadow-md space-y-1">
-                <h4 class="font-bold text-red-700 text-sm">Christmas &amp; End of Year</h4>
-                <p class="text-xs text-slate-600">Festive Red &amp; Pine Green celebration theme.</p>
-            </button>
-            <button type="button" onclick="setTheme('slate')" class="p-5 rounded-2xl border-2 border-slate-700 bg-slate-100 text-left transition hover:shadow-md space-y-1">
-                <h4 class="font-bold text-slate-700 text-sm">Modern Slate Professional</h4>
-                <p class="text-xs text-slate-600">Clean neutral grey &amp; slate corporate look.</p>
-            </button>
-        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <button type="button" onclick="setTheme('navy')" class="p-5 rounded-2xl border-2 border-blue-900 bg-blue-50 text-left transition hover:shadow-md space-y-1">
+                                <h4 class="font-bold text-blue-900 text-sm">Standard School Navy</h4>
+                                <p class="text-xs text-slate-600">Classic professional navy &amp; blue tones.</p>
+                            </button>
+                            <button type="button" onclick="setTheme('independence')" class="p-5 rounded-2xl border-2 border-red-600 bg-amber-50 text-left transition hover:shadow-md space-y-1">
+                                <h4 class="font-bold text-red-600 text-sm">Independence Day (6th March)</h4>
+                                <p class="text-xs text-slate-600">Red, Gold &amp; Green national heritage theme.</p>
+                            </button>
+                            <button type="button" onclick="setTheme('constitution')" class="p-5 rounded-2xl border-2 border-amber-800 bg-amber-50 text-left transition hover:shadow-md space-y-1">
+                                <h4 class="font-bold text-amber-800 text-sm">Constitution Day / Republic</h4>
+                                <p class="text-xs text-slate-600">Burgundy &amp; Gold executive theme.</p>
+                            </button>
+                            <button type="button" onclick="setTheme('farmers')" class="p-5 rounded-2xl border-2 border-emerald-700 bg-emerald-50 text-left transition hover:shadow-md space-y-1">
+                                <h4 class="font-bold text-emerald-700 text-sm">Farmer's Day Celebration</h4>
+                                <p class="text-xs text-slate-600">Agrarian Green &amp; Gold harvest motif.</p>
+                            </button>
+                            <button type="button" onclick="setTheme('christmas')" class="p-5 rounded-2xl border-2 border-red-700 bg-red-50 text-left transition hover:shadow-md space-y-1">
+                                <h4 class="font-bold text-red-700 text-sm">Christmas &amp; End of Year</h4>
+                                <p class="text-xs text-slate-600">Festive Red &amp; Pine Green celebration theme.</p>
+                            </button>
+                            <button type="button" onclick="setTheme('slate')" class="p-5 rounded-2xl border-2 border-slate-700 bg-slate-100 text-left transition hover:shadow-md space-y-1">
+                                <h4 class="font-bold text-slate-700 text-sm">Modern Slate Professional</h4>
+                                <p class="text-xs text-slate-600">Clean neutral grey &amp; slate corporate look.</p>
+                            </button>
+                        </div>
 
-        <!-- SCHOOL BADGE UPLOAD & CLOUD SYNC -->
-        <div class="border-t pt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-                <h3 class="text-sm font-bold text-slate-900">Official School Badge (All Teachers)</h3>
-                <p class="text-xs text-slate-500 mt-0.5">Upload a new badge image to sync across the login screen, navigation bar, and report cards for all teachers.</p>
-            </div>
-            <div class="flex items-center gap-4">
-                <div class="w-16 h-16 rounded-full border-2 border-blue-900 overflow-hidden bg-amber-50 flex items-center justify-center shrink-0">
-                    <img id="admin-badge-preview"
-                         src="badge.jpg"
-                         alt="School Badge Preview"
-                         class="w-full h-full object-cover"
-                         onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 fill=%22%23172554%22/><text x=%2250%22 y=%2256%22 font-size=%2224%22 fill=%22%23f59e0b%22 text-anchor=%22middle%22 font-family=%22sans-serif%22 font-weight=%22bold%22>WPS</text></svg>'">
-                </div>
-                <div class="flex flex-col gap-2">
-                    <label class="px-4 py-2 bg-blue-900 text-white font-semibold text-xs rounded-xl hover:bg-blue-800 cursor-pointer text-center shadow">
-                        Upload Badge
-                        <input type="file" id="admin-badge-input" accept="image/*" onchange="uploadSchoolBadge(event)" class="hidden">
-                    </label>
-                    <button type="button" onclick="resetSchoolBadge()" class="px-4 py-1.5 bg-slate-200 text-slate-700 font-semibold text-[11px] rounded-lg hover:bg-slate-300">
-                        Use Default (badge.jpg)
-                    </button>
-                </div>
-            </div>
-        </div>
+                        <div class="border-t pt-4 flex flex-wrap gap-4 items-center">
+                            <button type="button" onclick="exportThemeJson()" class="px-5 py-2.5 bg-slate-800 text-white font-semibold text-xs rounded-xl hover:bg-slate-900 shadow">Export Theme JSON</button>
+                            <label class="px-5 py-2.5 bg-slate-200 text-slate-800 font-semibold text-xs rounded-xl hover:bg-slate-300 cursor-pointer shadow">
+                                Import Theme JSON <input type="file" accept=".json" onchange="importThemeJson(event)" class="hidden">
+                            </label>
+                        </div>
+                    </div>
+                </section>
 
-        <div class="border-t pt-4 flex flex-wrap gap-4 items-center">
-            <button type="button" onclick="exportThemeJson()" class="px-5 py-2.5 bg-slate-800 text-white font-semibold text-xs rounded-xl hover:bg-slate-900 shadow">Export Theme JSON</button>
-            <label class="px-5 py-2.5 bg-slate-200 text-slate-800 font-semibold text-xs rounded-xl hover:bg-slate-300 cursor-pointer shadow">
-                Import Theme JSON <input type="file" accept=".json" onchange="importThemeJson(event)" class="hidden">
-            </label>
-        </div>
-    </div>
-</section>
-                
                 <!-- TAB: TEACHER PHOTO GALLERY (Teacher View) -->
                 <section id="tab-teacher-gallery" class="hidden space-y-6">
                     <div class="bg-white p-6 rounded-2xl shadow border border-slate-100">
@@ -2911,212 +2885,6 @@
                 try {
                     const data = JSON.parse(e.target.result);
                     if (data.activeTheme) {
-        window.schoolBadgeUrl = window.schoolBadgeUrl || localStorage.getItem('wps_school_badge_url') || '';
-
-        function applySchoolBadge(url) {
-            const finalUrl = (url || '').trim();
-            const resolvedSrc = finalUrl || 'badge.jpg';
-
-            window.schoolBadgeUrl = finalUrl;
-
-            if (finalUrl) {
-                try {
-                    localStorage.setItem('wps_school_badge_url', finalUrl);
-                } catch (e) {}
-            } else {
-                try {
-                    localStorage.removeItem('wps_school_badge_url');
-                } catch (e) {}
-            }
-
-            document.querySelectorAll('img[src="badge.jpg"], img[data-school-badge="true"]').forEach(img => {
-                img.setAttribute('data-school-badge', 'true');
-                img.style.display = '';
-                img.src = resolvedSrc;
-            });
-
-            const preview = document.getElementById('admin-badge-preview');
-            if (preview) {
-                preview.style.display = '';
-                preview.src = resolvedSrc;
-            }
-
-            const fallback = document.getElementById('badge-fallback');
-            if (fallback && finalUrl) {
-                fallback.classList.add('hidden');
-            }
-        }
-
-        function uploadSchoolBadge(event) {
-            const input = event && event.target;
-            const file = input && input.files && input.files[0];
-            if (!file) return;
-
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                const img = new Image();
-                img.onload = async function() {
-                    const canvas = document.createElement('canvas');
-                    const size = 256;
-                    canvas.width = size;
-                    canvas.height = size;
-                    const ctx = canvas.getContext('2d');
-                    ctx.drawImage(img, 0, 0, size, size);
-
-                    const dataUrl = canvas.toDataURL('image/png', 0.9);
-                    applySchoolBadge(dataUrl);
-                    await saveCloudSettings();
-                    if (input) input.value = '';
-                    alert('School badge updated and synced to cloud! All teachers will now see it.');
-                };
-                img.src = e.target.result;
-            };
-            reader.readAsDataURL(file);
-        }
-
-        async function resetSchoolBadge() {
-            applySchoolBadge('');
-            const input = document.getElementById('admin-badge-input');
-            if (input) input.value = '';
-            await saveCloudSettings();
-            alert('School badge reset to default (badge.jpg).');
-        }
-
-        async function fetchCloudSettings() {
-            try {
-                const { data, error } = await supabaseClient
-                    .from('school_settings')
-                    .select('*')
-                    .eq('id', 1)
-                    .single();
-
-                if (error) throw error;
-
-                if (data) {
-                    portalLocked = data.portal_locked ?? false;
-                    globalAnnouncementText = data.announcement_text || globalAnnouncementText;
-                    globalAnnouncementImgUrl = data.announcement_img || '';
-                    if (data.reopening_date) {
-                        globalReopeningDate = data.reopening_date;
-                        localStorage.setItem('wps_global_reopening_date', globalReopeningDate);
-                    }
-                    storedGeminiKey = data.gemini_api_key || '';
-                    galleryPhotos = Array.isArray(data.gallery_photos) ? data.gallery_photos : [];
-                    lmsDocuments = Array.isArray(data.lms_documents) ? data.lms_documents : [];
-                    activeThemeColor = data.active_theme || 'navy';
-                    if (Array.isArray(data.classes_list) && data.classes_list.length > 0) {
-                        classesData = data.classes_list;
-                        localStorage.setItem('wps_classes_data', JSON.stringify(classesData));
-                    }
-                    applyThemeColor(activeThemeColor);
-
-                    if (typeof data.badge_url === 'string' && data.badge_url.trim() !== '') {
-                        applySchoolBadge(data.badge_url.trim());
-                    } else {
-                        applySchoolBadge(window.schoolBadgeUrl || '');
-                    }
-                }
-            } catch (err) {
-                console.log('Cloud settings fetch note:', err);
-                applySchoolBadge(window.schoolBadgeUrl || '');
-            }
-
-            const globalReopeningInput = document.getElementById('admin-global-reopening-date');
-            if (globalReopeningInput) globalReopeningInput.value = globalReopeningDate;
-
-            updateLockStatusUI();
-            renderGalleryGrids();
-            renderLMSDocuments();
-
-            const announcementTextarea = document.getElementById('announcement-text');
-            if (announcementTextarea) announcementTextarea.value = globalAnnouncementText;
-
-            const keyInput = document.getElementById('gemini-api-key');
-            if (keyInput && storedGeminiKey) keyInput.value = storedGeminiKey;
-        }
-
-        async function saveCloudSettings() {
-            try {
-                const payload = {
-                    id: 1,
-                    portal_locked: portalLocked,
-                    announcement_text: globalAnnouncementText,
-                    announcement_img: globalAnnouncementImgUrl,
-                    reopening_date: globalReopeningDate,
-                    gemini_api_key: storedGeminiKey,
-                    gallery_photos: galleryPhotos,
-                    lms_documents: lmsDocuments,
-                    active_theme: activeThemeColor,
-                    badge_url: window.schoolBadgeUrl || ''
-                };
-
-                const { error } = await supabaseClient
-                    .from('school_settings')
-                    .upsert([payload], { onConflict: 'id' });
-
-                if (error) {
-                    console.error('Error saving settings to Supabase:', error);
-                }
-            } catch (err) {
-                console.error('Cloud save exception:', err);
-            }
-        }
-
-        function setTheme(theme) {
-            activeThemeColor = theme;
-            applyThemeColor(theme);
-            saveCloudSettings();
-            alert(`Theme successfully changed to "${theme.toUpperCase()}"!`);
-        }
-
-        function applyThemeColor(theme) {
-            const header = document.getElementById('theme-header');
-            if (!header) return;
-
-            if (theme === 'independence') {
-                header.className = "bg-red-700 text-white shadow-md px-6 py-3 flex justify-between items-center no-print border-b-2 border-amber-400 transition-colors duration-300";
-            } else if (theme === 'constitution') {
-                header.className = "bg-amber-900 text-white shadow-md px-6 py-3 flex justify-between items-center no-print border-b-2 border-amber-400 transition-colors duration-300";
-            } else if (theme === 'farmers') {
-                header.className = "bg-emerald-800 text-white shadow-md px-6 py-3 flex justify-between items-center no-print border-b-2 border-amber-400 transition-colors duration-300";
-            } else if (theme === 'christmas') {
-                header.className = "bg-rose-800 text-white shadow-md px-6 py-3 flex justify-between items-center no-print border-b-2 border-amber-400 transition-colors duration-300";
-            } else if (theme === 'slate') {
-                header.className = "bg-slate-800 text-white shadow-md px-6 py-3 flex justify-between items-center no-print border-b-2 border-amber-400 transition-colors duration-300";
-            } else {
-                header.className = "bg-blue-950 text-white shadow-md px-6 py-3 flex justify-between items-center no-print border-b-2 border-amber-500 transition-colors duration-300";
-            }
-        }
-
-        function exportThemeJson() {
-            const config = {
-                schoolName: schoolProfile.name,
-                location: schoolProfile.location,
-                motto: schoolProfile.motto,
-                activeTheme: activeThemeColor,
-                badgeUrl: window.schoolBadgeUrl || '',
-                timestamp: new Date().toISOString()
-            };
-            const blob = new Blob([JSON.stringify(config, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `Wesley_Theme_Config_${activeThemeColor}.json`;
-            a.click();
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
-            alert('Theme configuration successfully exported as JSON!');
-        }
-
-        function importThemeJson(event) {
-            const input = event && event.target;
-            const file = input && input.files && input.files[0];
-            if (!file) return;
-
-            const reader = new FileReader();
-            reader.onload = async function(e) {
-                try {
-                    const data = JSON.parse(e.target.result);
-                    if (data.activeTheme) {
                         activeThemeColor = data.activeTheme;
                         applyThemeColor(activeThemeColor);
                     }
@@ -3129,12 +2897,8 @@
                         localStorage.setItem('wps_school_profile', JSON.stringify(schoolProfile));
                         applyProfileToUI();
                     }
-                    if (typeof data.badgeUrl === 'string') {
-                        applySchoolBadge(data.badgeUrl);
-                    }
 
                     await saveCloudSettings();
-                    if (input) input.value = '';
                     alert('Theme configuration successfully imported!');
                 } catch (err) {
                     alert('Invalid JSON file format.');
@@ -3142,7 +2906,6 @@
             };
             reader.readAsText(file);
         }
-        
 
         document.getElementById('login-form').addEventListener('submit', async (e) => {
             e.preventDefault();
