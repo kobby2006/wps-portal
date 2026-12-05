@@ -13,131 +13,257 @@
             --primary: #1e3a8a;
             --accent: #991b1b;
         }
-@media print {
-    /* 1. Hide navigation, buttons, and elements marked .no-print */
-    .no-print,
-    aside,
-    nav,
-    header,
-    button {
-        display: none !important;
-    }
-}
-        
-    /* 2. Remove background colors, shadows, and extra outer padding */
-    body,
-    html,
-    #app-container,
-    main {
-        background: #ffffff !important;
-        color: #000000 !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        width: 100% !important;
-        overflow: visible !important;
-    }
 
-    .container,
-    .main-content,
-    .card {
-        box-shadow: none !important;
-        border: none !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        width: 100% !important;
-        max-width: 100% !important;
-    }
+        @media print {
+            /* Keep @page flexible without hard-locking size so Android Print Dialog Paper & Layout dropdowns remain clickable */
+            @page {
+                margin: 5mm;
+            }
 
-    /* 3. SBA Table: Compact rows so all student names fit cleanly */
-    table {
-        width: 100% !important;
-        border-collapse: collapse !important;
-        font-size: 11px !important;
-        page-break-inside: auto !important;
-    }
+            /* 1. Hide navigation, buttons, and elements marked .no-print */
+            .no-print,
+            aside,
+            nav,
+            header,
+            button {
+                display: none !important;
+            }
 
-    thead {
-        display: table-header-group !important;
-    }
+            /* 2. Remove background colors, shadows, and extra outer padding */
+            body,
+            html,
+            #app-shell,
+            #app-container,
+            main {
+                background: #ffffff !important;
+                color: #000000 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+                height: auto !important;
+                overflow: visible !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
 
-    tr {
-        page-break-inside: avoid !important;
-        break-inside: avoid !important;
-    }
+            .container,
+            .main-content,
+            .card,
+            #history-container {
+                box-shadow: none !important;
+                border: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+            }
 
-    th,
-    td {
-        padding: 4px 6px !important;
-    }
+            /* Targeted Print Modes so Master Sheet & Report Cards print cleanly without extra pages */
+            body.print-only-master .report-card-page {
+                display: none !important;
+            }
 
-    td input {
-        border: none !important;
-        background: transparent !important;
-        padding: 0 !important;
-        width: 100% !important;
-        text-align: center !important;
-        font-size: 11px !important;
-    }
+            body.print-only-reports .assessment-print-page {
+                display: none !important;
+            }
 
-    /* 4. Assessment Sheets & Report Cards: One per page cleanly */
-    .assessment-print-page {
-        page-break-after: always;
-        break-after: page;
-        border: 2px solid black !important;
-        padding: 20px !important;
-        margin: 0 !important;
-    }
+            /* Show SBA Print Header when printing from SBA & Exam Grading tab */
+            #sba-print-header {
+                display: block !important;
+                margin-bottom: 6px !important;
+            }
 
-    .report-card-page,
-    .report-card,
-    .report-sheet {
-        page-break-after: always !important;
-        break-after: page !important;
-        page-break-inside: avoid !important;
-        break-inside: avoid !important;
-        border: 2px solid black !important;
-        padding: 15px !important;
-        margin: 0 auto !important;
-        width: 100% !important;
-    }
+            #sba-table-wrapper {
+                border: 1.5px solid #000 !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+                overflow: visible !important;
+            }
 
-    .assessment-print-page:last-child,
-    .report-card-page:last-child,
-    .report-card:last-child,
-    .report-sheet:last-child {
-        page-break-after: auto !important;
-        break-after: auto !important;
-    }
+            #sba-table-wrapper .overflow-x-auto {
+                overflow: visible !important;
+            }
 
-    /* 5. Flashcards Print Layout */
-    body.printing-flashcards * {
-        visibility: hidden;
-    }
-    body.printing-flashcards #flashcards-print-sheet,
-    body.printing-flashcards #flashcards-print-sheet * {
-        visibility: visible;
-    }
-    body.printing-flashcards #flashcards-print-sheet {
-        position: fixed;
-        left: 0;
-        top: 0;
-        width: 100%;
-        display: grid !important;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 16px;
-        padding: 15mm;
-        background: white;
-    }
-    .flashcard-print-box {
-        border: 2px dashed #1e3a8a;
-        border-radius: 12px;
-        padding: 16px;
-        page-break-inside: avoid;
-        min-height: 180px;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-    }
+            /* 3. SBA & Master Tables: Compact rows so full class fits cleanly on paper */
+            table {
+                width: 100% !important;
+                border-collapse: collapse !important;
+                font-size: 9.5px !important;
+                page-break-inside: auto !important;
+            }
+
+            thead {
+                display: table-header-group !important;
+            }
+
+            tr {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+
+            th,
+            td {
+                padding: 2.5px 4px !important;
+                line-height: 1.15 !important;
+            }
+
+            td input {
+                border: none !important;
+                background: transparent !important;
+                padding: 0 !important;
+                width: 100% !important;
+                text-align: center !important;
+                font-size: 9.5px !important;
+                font-weight: 700 !important;
+            }
+
+            /* 4. Master Assessment Sheet: Full single page */
+            .assessment-print-page {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+                page-break-after: always !important;
+                break-after: page !important;
+                border: 1.5px solid #000000 !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+                padding: 8px 10px !important;
+                margin: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                overflow: visible !important;
+            }
+
+            /* 5. Individual Report Cards: Fill 1 full sheet per student with zero leftover spillover */
+            .report-card-page,
+            .report-card,
+            .report-sheet {
+                page-break-after: always !important;
+                break-after: page !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+                border: 1.5px solid #000000 !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+                padding: 8px 12px !important;
+                margin: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                box-sizing: border-box !important;
+            }
+
+            /* Compact inner spacing inside Report Cards so entire card fits 100% on 1 page */
+            .report-card-page > * + * {
+                margin-top: 6px !important;
+            }
+
+            .report-card-page .rc-header {
+                padding-bottom: 6px !important;
+                border-bottom-width: 2px !important;
+                gap: 8px !important;
+            }
+
+            .report-card-page .rc-badge {
+                width: 52px !important;
+                height: 52px !important;
+            }
+
+            .report-card-page .rc-school-title {
+                font-size: 18px !important;
+                line-height: 1.1 !important;
+            }
+
+            .report-card-page .rc-meta-grid {
+                padding: 6px 8px !important;
+                gap: 4px 8px !important;
+                grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+                font-size: 9.5px !important;
+            }
+
+            .report-card-page .rc-meta-grid strong {
+                font-size: 10px !important;
+            }
+
+            .report-card-page table th,
+            .report-card-page table td {
+                padding: 3px 5px !important;
+                font-size: 9.5px !important;
+                line-height: 1.15 !important;
+            }
+
+            .report-card-page .rc-fee-box {
+                padding: 6px 8px !important;
+                font-size: 9.5px !important;
+            }
+
+            .report-card-page .rc-fee-box > * + * {
+                margin-top: 2px !important;
+            }
+
+            .report-card-page .rc-remarks-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                gap: 6px !important;
+                padding-top: 0 !important;
+                font-size: 9.5px !important;
+            }
+
+            .report-card-page .rc-remarks-box {
+                padding: 6px 8px !important;
+            }
+
+            .report-card-page .rc-remarks-box input {
+                padding: 2px 4px !important;
+                font-size: 9.5px !important;
+                border: none !important;
+                border-bottom: 1px solid #94a3b8 !important;
+                border-radius: 0 !important;
+            }
+
+            .report-card-page .rc-signatures {
+                padding-top: 8px !important;
+                flex-direction: row !important;
+                justify-content: space-between !important;
+                align-items: flex-end !important;
+                gap: 8px !important;
+                font-size: 9.5px !important;
+            }
+
+            .assessment-print-page:last-child,
+            .report-card-page:last-child,
+            .report-card:last-child,
+            .report-sheet:last-child {
+                page-break-after: auto !important;
+                break-after: auto !important;
+            }
+
+            /* 6. Flashcards Print Layout */
+            body.printing-flashcards * {
+                visibility: hidden;
+            }
+            body.printing-flashcards #flashcards-print-sheet,
+            body.printing-flashcards #flashcards-print-sheet * {
+                visibility: visible;
+            }
+            body.printing-flashcards #flashcards-print-sheet {
+                position: fixed;
+                left: 0;
+                top: 0;
+                width: 100%;
+                display: grid !important;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 16px;
+                padding: 15mm;
+                background: white;
+            }
+            .flashcard-print-box {
+                border: 2px dashed #1e3a8a;
+                border-radius: 12px;
+                padding: 16px;
+                page-break-inside: avoid;
+                min-height: 180px;
+                display: flex;
+                flex-direction: column;
+                justify-content: space-between;
+            }
         }
         
         /* 3D Flip Card Styling */
@@ -673,7 +799,14 @@
                         </div>
                     </div>
 
-                    <div class="bg-white rounded-2xl shadow overflow-hidden border border-slate-100">
+                    <div id="sba-table-wrapper" class="bg-white rounded-2xl shadow overflow-hidden border border-slate-100">
+                        <!-- Print-Only Header for SBA Sheet -->
+                        <div id="sba-print-header" class="hidden text-center border-b-2 border-slate-900 pb-2 pt-2 px-3">
+                            <h3 id="sba-print-school" class="text-lg font-black text-blue-950 uppercase">WESLEY PREPARATORY SCHOOL</h3>
+                            <p id="sba-print-sub" class="text-[10px] font-bold text-slate-700 uppercase">TERMLY SBA &amp; EXAMINATION ASSESSMENT SHEET</p>
+                            <p id="sba-print-meta" class="text-[10px] font-bold text-slate-900 mt-0.5"></p>
+                        </div>
+
                         <div class="overflow-x-auto">
                             <table class="w-full text-left border-collapse text-xs">
                                 <thead class="bg-slate-100 uppercase font-bold text-slate-600 text-center">
@@ -707,7 +840,7 @@
 
                     <div class="flex flex-wrap justify-between items-center gap-3 pt-2 no-print">
                         <div class="flex flex-wrap gap-2">
-                            <button type="button" onclick="printDocument('landscape')" class="px-4 py-2 bg-emerald-700 text-white text-xs font-semibold rounded-lg hover:bg-emerald-600">Print SBA Sheet (Landscape)</button>
+                            <button type="button" onclick="printDocument('sba')" class="px-4 py-2 bg-emerald-700 text-white text-xs font-semibold rounded-lg hover:bg-emerald-600">Print SBA Sheet (Landscape)</button>
                             <button type="button" onclick="exportAssessmentSheet('pdf')" class="px-4 py-2 bg-slate-800 text-white text-xs font-semibold rounded-lg hover:bg-slate-700">Download Assessment PDF</button>
                             <button type="button" onclick="exportAssessmentSheet('doc')" class="px-4 py-2 bg-blue-800 text-white text-xs font-semibold rounded-lg hover:bg-blue-700">Download Assessment Word</button>
                         </div>
@@ -772,8 +905,8 @@
                                 <button type="button" id="admin-compute-positions-btn" onclick="computeAndSaveClassPositions()" class="hidden px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-black rounded-xl shadow-md transition flex items-center gap-1.5">
                                     Compute All Positions &amp; Totals (1st – Last)
                                 </button>
-                                <button type="button" onclick="printDocument('landscape')" class="px-4 py-2.5 bg-blue-900 text-white text-xs font-semibold rounded-xl hover:bg-blue-800">Print Assessment Sheet (Landscape)</button>
-                                <button type="button" onclick="printDocument('portrait')" class="px-4 py-2.5 bg-slate-800 text-white text-xs font-semibold rounded-xl hover:bg-slate-700">Print Report Cards (Portrait)</button>
+                                <button type="button" onclick="printDocument('master')" class="px-4 py-2.5 bg-blue-900 text-white text-xs font-semibold rounded-xl hover:bg-blue-800">Print Assessment Sheet (Landscape)</button>
+                                <button type="button" onclick="printDocument('reports')" class="px-4 py-2.5 bg-slate-800 text-white text-xs font-semibold rounded-xl hover:bg-slate-700">Print Report Cards (Portrait)</button>
                             </div>
                         </div>
 
@@ -1542,7 +1675,6 @@
         function getSubjectRemark(totalScore, gradeText = '') {
             const score = parseFloat(totalScore);
 
-            // Primary rule: Total Score (100%) range
             if (!isNaN(score)) {
                 if (score >= 80) return 'EXCELLENT';
                 if (score >= 70) return 'VERY GOOD';
@@ -1552,7 +1684,6 @@
                 return 'FAIL';
             }
 
-            // Fallback rule: Grade letter if score is missing/non-numeric
             const upperGrade = String(gradeText).toUpperCase();
             if (/\bA\b|\(A\)/.test(upperGrade)) return 'EXCELLENT';
             if (/\bB\b|\(B\)/.test(upperGrade)) return 'VERY GOOD';
@@ -3526,6 +3657,7 @@
 
             if (lblT1) lblT1.innerText = `${t1Avg}%`;
             if (lblT2) lblT2.innerText = `${t2Avg}%`;
+            if (lblT3) lblT3.innerText = `${t3Avg}%`;
             if (lblCum) lblCum.innerText = `${cumAvg}% (Distinction)`;
 
             if (lblStrengths) {
@@ -3923,6 +4055,13 @@
             const term = document.getElementById('grading-term-filter') ? document.getElementById('grading-term-filter').value : 'Term 1';
             const subject = document.getElementById('grading-subject-filter') ? document.getElementById('grading-subject-filter').value : 'MATHEMATICS';
 
+            const printSchool = document.getElementById('sba-print-school');
+            const printSub = document.getElementById('sba-print-sub');
+            const printMeta = document.getElementById('sba-print-meta');
+            if (printSchool) printSchool.innerText = schoolProfile.name.toUpperCase();
+            if (printSub) printSub.innerText = `${schoolProfile.location.toUpperCase()} • TERMLY SBA & EXAMINATION ASSESSMENT SHEET`;
+            if (printMeta) printMeta.innerText = `YEAR: ${year} | CLASS: ${selectedClass} | TERM: ${term} | SUBJECT: ${subject} | TEACHER: ${getTeacherNameForDocument(selectedClass, subject)}`;
+
             if (!isClassAllowed(selectedClass)) {
                 const tbody = document.getElementById('grading-table-body');
                 if (tbody) tbody.innerHTML = `<tr><td colspan="12" class="p-6 text-center text-red-500 font-bold">Access restricted: You are not assigned to teach ${escapeHtml(selectedClass)}.</td></tr>`;
@@ -4025,7 +4164,6 @@
             const classStudents = studentsData.filter(s => s.class === className);
             const classSubjects = getSubjectsForClass(className);
 
-            // 1. Compute 50% SBA + 50% Exam = 100% Total Score per subject, and sum across all subjects for each student
             const studentSummaries = classStudents.map(s => {
                 if (!s.subjectsData || typeof s.subjectsData !== 'object') s.subjectsData = {};
                 if (!s.subjectsData[year]) s.subjectsData[year] = {};
@@ -4057,7 +4195,6 @@
                 };
             });
 
-            // 2. Compute subject-level positions (1st to last) for each subject in the class
             classSubjects.forEach(subName => {
                 const sortedBySub = [...studentSummaries].sort((a, b) => (b.subjectTotals[subName] || 0) - (a.subjectTotals[subName] || 0));
                 sortedBySub.forEach((item, idx) => {
@@ -4070,7 +4207,6 @@
                 });
             });
 
-            // 3. Group & sort students in the class from highest overall total score to lowest to assign 1st to last position
             const sortedOverall = [...studentSummaries].sort((a, b) => b.grandTotal100 - a.grandTotal100);
             sortedOverall.forEach((item, idx) => {
                 let rank = idx + 1;
@@ -4192,7 +4328,7 @@
             }
 
             if (format === 'pdf') {
-                window.print();
+                printDocument('sba');
             } else {
                 const filteredStudents = studentsData.filter(s => s.class === className && isClassAllowed(s.class));
                 const teacherName = getTeacherNameForDocument(className, subject);
@@ -4214,42 +4350,42 @@
                             <h3 style="margin: 8px 0 0 0; text-decoration: underline;">TERMLY SBA &amp; EXAMINATION ASSESSMENT RECORD SHEET</h3>
                         </div>
                         <p style="font-family: Arial, sans-serif; font-size: 12px;">
-                            <strong>ACADEMIC YEAR:</strong> ${escapeHtml(year)} &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;
-                            <strong>CLASS:</strong> ${escapeHtml(className)} &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;
-                            <strong>TERM:</strong> ${escapeHtml(term)} &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;
-                            <strong>SUBJECT:</strong> ${escapeHtml(subject)} &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;
-                            <strong>TEACHER:</strong> ${escapeHtml(teacherName)}
+                            <strong>ACADEMIC YEAR:</strong> ${escapeHtml(year)} &nbsp;|&nbsp;
+                            <strong>CLASS:</strong> ${escapeHtml(className)} &nbsp;|&nbsp;
+                            <strong>TERM:</strong> ${escapeHtml(term)} &nbsp;|&nbsp;
+                            <strong>SUBJECT:</strong> ${escapeHtml(subject)}<br>
+                            <strong>ASSIGNED TEACHER:</strong> ${escapeHtml(teacherName)}
                         </p>
                         <table>
                             <thead>
                                 <tr>
-                                    <th>S/N</th>
-                                    <th class="left">STUDENT NAME</th>
-                                    <th>IND. TEST 1 (30)</th>
-                                    <th>GROUP TEST (20)</th>
-                                    <th>IND. TEST 2 (30)</th>
-                                    <th>PROJECT / HW (20)</th>
-                                    <th>TOTAL SBA (100)</th>
+                                    <th class="left">Student Name</th>
+                                    <th>Ind. Test 1 (30)</th>
+                                    <th>Group Test (20)</th>
+                                    <th>Ind. Test 2 (30)</th>
+                                    <th>Project / HW (20)</th>
+                                    <th>Total SBA (100)</th>
                                     <th>50% SBA</th>
-                                    <th>EXAM (100)</th>
-                                    <th>50% EXAM</th>
-                                    <th>OVERALL TOTAL</th>
-                                    <th>GRADE</th>
+                                    <th>Exams (100)</th>
+                                    <th>50% Exam</th>
+                                    <th>Overall Total</th>
+                                    <th>Grade</th>
+                                    <th>Position</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 ${filteredStudents.map((s, idx) => {
-                                    const sub = s.subjectsData?.[year]?.[term]?.[subject] || { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
+                                    const termData = (s.subjectsData && s.subjectsData[year] && s.subjectsData[year][term]) ? s.subjectsData[year][term] : {};
+                                    const sub = termData[subject] || { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
                                     const totalSba100 = (sub.indTest1 || 0) + (sub.groupTest || 0) + (sub.indTest2 || 0) + (sub.homework || 0);
                                     const sba50 = (totalSba100 * 0.5).toFixed(1);
                                     const exam50 = ((sub.exam || 0) * 0.5).toFixed(1);
-                                    const overall = (parseFloat(sba50) + parseFloat(exam50)).toFixed(1);
-                                    const grade = computeGrade(overall);
+                                    const overallTotal = (parseFloat(sba50) + parseFloat(exam50)).toFixed(1);
+                                    const grade = computeGrade(overallTotal);
 
                                     return `
                                         <tr>
-                                            <td>${idx + 1}</td>
-                                            <td class="left"><strong>${escapeHtml(s.name)}</strong></td>
+                                            <td class="left">${idx + 1}. ${escapeHtml(s.name)}</td>
                                             <td>${sub.indTest1 || 0}</td>
                                             <td>${sub.groupTest || 0}</td>
                                             <td>${sub.indTest2 || 0}</td>
@@ -4258,8 +4394,9 @@
                                             <td>${sba50}</td>
                                             <td>${sub.exam || 0}</td>
                                             <td>${exam50}</td>
-                                            <td><strong>${overall}</strong></td>
-                                            <td><strong>${escapeHtml(grade)}</strong></td>
+                                            <td><strong>${overallTotal}</strong></td>
+                                            <td>${escapeHtml(grade)}</td>
+                                            <td>${escapeHtml(s.position || 'Pending')}</td>
                                         </tr>
                                     `;
                                 }).join('')}
@@ -4269,11 +4406,11 @@
                     </html>
                 `;
 
-                const blob = new Blob(['\ufeff', tableHtml], { type: 'application/msword' });
+                const blob = new Blob([tableHtml], { type: 'application/msword' });
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
                 a.href = url;
-                a.download = `${className}_${subject}_${year}_${term}_Assessment.doc`;
+                a.download = `${className}_${subject}_${term}_${year}_SBA.doc`;
                 a.click();
                 setTimeout(() => URL.revokeObjectURL(url), 1000);
             }
@@ -4282,32 +4419,32 @@
         async function finalizeReports() {
             const yearInput = document.getElementById('grading-year-filter');
             const year = yearInput && yearInput.value.trim() ? yearInput.value.trim() : '2026';
-            const selectGrading = document.getElementById('grading-class-filter');
-            const className = selectGrading ? selectGrading.value : classesData[0];
-            const term = document.getElementById('grading-term-filter') ? document.getElementById('grading-term-filter').value : 'Term 1';
-            const subject = document.getElementById('grading-subject-filter') ? document.getElementById('grading-subject-filter').value : 'MATHEMATICS';
+            const className = document.getElementById('grading-class-filter').value;
+            const term = document.getElementById('grading-term-filter').value;
+            const subject = document.getElementById('grading-subject-filter').value;
 
             if (!isClassAllowed(className)) {
-                alert('You are not authorized to finalize reports for this class.');
+                alert('You are not permitted to finalize records for this class.');
                 return;
             }
 
             if (!isSubjectAllowed(subject)) {
-                alert('You are only permitted to submit scores for your assigned subjects.');
+                alert('You are not permitted to save records for this subject.');
                 return;
             }
 
-            const btn = event.target;
-            const originalText = btn.innerText;
-            btn.disabled = true;
-            btn.innerText = 'Saving to Cloud...';
+            const classStudents = studentsData.filter(s => s.class === className && isClassAllowed(s.class));
 
-            const classStudents = studentsData.filter(s => s.class === className);
+            if (classStudents.length === 0) {
+                alert('No students to save in this class.');
+                return;
+            }
+
+            computeRankingsForClassTerm(className, year, term);
 
             try {
                 for (let s of classStudents) {
                     const parsedId = !isNaN(s.id) && s.id !== '' ? Number(s.id) : s.id;
-
                     const { data: latestRow } = await supabaseClient
                         .from('students')
                         .select('subjectsData')
@@ -4324,12 +4461,14 @@
                     if (!mergedSubjectsData[year]) mergedSubjectsData[year] = {};
                     if (!mergedSubjectsData[year][term]) mergedSubjectsData[year][term] = {};
 
-                    const localSubjectScore = s.subjectsData?.[year]?.[term]?.[subject];
-                    if (localSubjectScore) {
-                        mergedSubjectsData[year][term][subject] = localSubjectScore;
+                    if (s.subjectsData && s.subjectsData[year] && s.subjectsData[year][term]) {
+                        if (s.subjectsData[year][term][subject]) {
+                            mergedSubjectsData[year][term][subject] = s.subjectsData[year][term][subject];
+                        }
+                        if (s.subjectsData[year][term]._positions) {
+                            mergedSubjectsData[year][term]._positions = s.subjectsData[year][term]._positions;
+                        }
                     }
-
-                    s.subjectsData = mergedSubjectsData;
 
                     const { error } = await supabaseClient
                         .from('students')
@@ -4337,292 +4476,256 @@
                         .eq('id', parsedId);
 
                     if (error) {
-                        console.error('Supabase save error for student ' + s.name + ':', error.message);
+                        console.error('Supabase sync error for ' + s.name, error.message);
                     }
                 }
-
-                await fetchStudentsFromSupabase();
-                renderHistoryView();
-                alert(`${subject} Assessment Sheet for ${className} (${term}, ${year}) successfully saved to cloud!`);
             } catch (err) {
-                alert('Error saving assessment to cloud: ' + err.message);
-            } finally {
-                btn.disabled = false;
-                btn.innerText = originalText;
-            }
-        }
-
-        function updateReportRemarks(studentId, field, value) {
-            const s = studentsData.find(item => String(item.id) === String(studentId));
-            if (s) s[field] = value;
-        }
-
-        async function applyGlobalReopeningDateToAllReports() {
-            if (!currentUser || currentUser.role !== 'admin') {
-                alert('Only the Headmaster / Admin can set the global reopening date for all report cards.');
-                return;
+                console.log('Cloud sync note:', err);
             }
 
-            const input = document.getElementById('admin-global-reopening-date');
-            const newDate = input ? input.value.trim() : '';
-            if (!newDate) {
-                alert('Please enter the actual reopening date.');
-                return;
-            }
+            alert(`Assessment scores & positions for "${subject}" (${className} - ${term}, ${year}) have been finalized and synced!`);
+            await fetchStudentsFromSupabase();
+            switchTab('history');
 
-            globalReopeningDate = newDate;
-            localStorage.setItem('wps_global_reopening_date', globalReopeningDate);
-
-            studentsData.forEach(s => {
-                s.reopeningDate = globalReopeningDate;
-            });
+            const histYear = document.getElementById('history-year-filter');
+            const histClass = document.getElementById('history-class-filter');
+            const histTerm = document.getElementById('history-term-filter');
+            if (histYear) histYear.value = year;
+            if (histClass) histClass.value = className;
+            if (histTerm) histTerm.value = term;
 
             renderHistoryView();
-            await saveCloudSettings();
-
-            let syncedCount = 0;
-            for (const s of studentsData) {
-                const parsedId = !isNaN(s.id) && s.id !== '' ? Number(s.id) : s.id;
-                try {
-                    const { error } = await supabaseClient
-                        .from('students')
-                        .update({ reopeningDate: globalReopeningDate })
-                        .eq('id', parsedId);
-                    if (!error) syncedCount++;
-                } catch (e) {}
-            }
-
-            alert(`Actual reopening date "${globalReopeningDate}" has been set for all report cards across every class (${syncedCount} student record(s) synced).`);
         }
 
         function renderHistoryView() {
-            const yearInput = document.getElementById('history-year-filter');
-            const year = yearInput && yearInput.value.trim() ? yearInput.value.trim() : '2026';
-            const selectedClass = document.getElementById('history-class-filter') ? document.getElementById('history-class-filter').value : classesData[0];
-            const selectedTerm = document.getElementById('history-term-filter') ? document.getElementById('history-term-filter').value : 'Term 1';
+            const histYearInput = document.getElementById('history-year-filter');
+            const histYear = histYearInput && histYearInput.value.trim() ? histYearInput.value.trim() : '2026';
+            const histClass = document.getElementById('history-class-filter')?.value || classesData[0];
+            const histTerm = document.getElementById('history-term-filter')?.value || 'Term 1';
+            const includePhotos = document.getElementById('include-photos-toggle') ? document.getElementById('include-photos-toggle').checked : true;
             const container = document.getElementById('history-container');
-            const includePhotosToggle = document.getElementById('include-photos-toggle');
-            const includePhotos = includePhotosToggle ? includePhotosToggle.checked : true;
 
             if (!container) return;
 
-            if (!isClassAllowed(selectedClass)) {
-                container.innerHTML = `<p class="text-red-500 font-bold p-4">Access restricted: You are not assigned to teach ${escapeHtml(selectedClass)}.</p>`;
+            if (!isClassAllowed(histClass)) {
+                container.innerHTML = `<p class="text-red-500 font-bold p-4">Access restricted: You are not assigned to view records for ${escapeHtml(histClass)}.</p>`;
                 return;
             }
 
-            const classStudents = studentsData.filter(s => s.class === selectedClass && isClassAllowed(s.class));
+            const filteredStudents = studentsData.filter(s => s.class === histClass && isClassAllowed(s.class));
 
-            if (classStudents.length === 0) {
-                container.innerHTML = `<p class="text-slate-500 italic p-4">No students registered in ${escapeHtml(selectedClass)} yet.</p>`;
+            if (filteredStudents.length === 0) {
+                container.innerHTML = `<p class="text-slate-500 italic p-4">No students registered in ${escapeHtml(histClass || 'this class')} yet.</p>`;
                 return;
             }
 
-            const classSubjects = getSubjectsForClass(selectedClass);
-            const classTeacher = getTeacherNameForDocument(selectedClass, '');
+            const computedRankings = computeRankingsForClassTerm(histClass, histYear, histTerm);
+            const rankingMap = new Map(computedRankings.map(r => [r.student.id, r]));
 
-            // Compute and rank student totals across all subjects for the selected class & term so positions (1st - last) are accurate
-            const rankedItems = computeRankingsForClassTerm(selectedClass, year, selectedTerm);
-            const rankByStudentId = {};
-            rankedItems.forEach(item => {
-                rankByStudentId[String(item.student.id)] = item;
-            });
+            const activeSubjects = getSubjectsForClass(histClass);
 
             const masterSheetHtml = `
-                <div class="bg-white rounded-2xl shadow-xl border-2 border-blue-950 p-6 space-y-4 overflow-x-auto assessment-print-page">
-                    <div class="text-center border-b-2 border-slate-800 pb-3">
-                        <h3 class="text-2xl font-black text-blue-950 uppercase tracking-tight">${escapeHtml(schoolProfile.name.toUpperCase())}</h3>
-                        <p class="text-xs font-bold text-slate-600 uppercase">${escapeHtml(schoolProfile.location.toUpperCase())} • ${escapeHtml(schoolProfile.motto.toUpperCase())}</p>
-                        <h4 class="text-base font-extrabold text-blue-900 mt-2 uppercase underline">MASTER CLASS ASSESSMENT &amp; END-OF-TERM SUMMARY SHEET</h4>
-                        <p class="text-xs font-bold text-slate-700 mt-1">
-                            ACADEMIC YEAR: <span class="text-blue-950">${escapeHtml(year)}</span> &nbsp;|&nbsp;
-                            CLASS: <span class="text-blue-950">${escapeHtml(selectedClass)}</span> &nbsp;|&nbsp;
-                            TERM: <span class="text-blue-950">${escapeHtml(selectedTerm)}</span> &nbsp;|&nbsp;
-                            CLASS TEACHER: <span class="text-blue-950">${escapeHtml(classTeacher)}</span>
-                        </p>
+                <div class="assessment-print-page bg-white rounded-2xl shadow-lg p-6 border-2 border-slate-800 space-y-4">
+                    <div class="flex justify-between items-center border-b-2 border-slate-800 pb-3">
+                        <div class="w-16 h-16 rounded-full border-2 border-blue-950 overflow-hidden bg-white flex items-center justify-center">
+                            <img src="badge.jpg" alt="Badge" class="w-full h-full object-cover" onerror="this.style.display='none';">
+                        </div>
+                        <div class="text-center flex-1">
+                            <h2 class="text-xl font-black text-blue-950 uppercase">${escapeHtml(schoolProfile.name)}</h2>
+                            <p class="text-xs font-bold text-slate-600 uppercase">${escapeHtml(schoolProfile.location)} • MASTER CLASS ASSESSMENT SHEET</p>
+                            <p class="text-xs font-bold text-blue-900 mt-0.5">Academic Year: ${escapeHtml(histYear)} | Class: ${escapeHtml(histClass)} | Term: ${escapeHtml(histTerm)}</p>
+                        </div>
+                        <div class="w-16 h-16 rounded-full border-2 border-amber-500 overflow-hidden bg-white flex items-center justify-center">
+                            <img src="badge.jpg" alt="Badge" class="w-full h-full object-cover" onerror="this.style.display='none';">
+                        </div>
                     </div>
 
-                    <table class="w-full border-collapse border border-slate-800 text-[11px]">
-                        <thead>
-                            <tr class="bg-slate-200 text-slate-900 font-bold uppercase text-center">
-                                <th class="border border-slate-800 p-1.5">S/N</th>
-                                <th class="border border-slate-800 p-1.5 text-left">STUDENT NAME</th>
-                                ${classSubjects.map(sub => `<th class="border border-slate-800 p-1.5">${escapeHtml(sub)}<br><span class="text-[9px] font-normal">(100%)</span></th>`).join('')}
-                                <th class="border border-slate-800 p-1.5 bg-amber-100">GRAND TOTAL</th>
-                                <th class="border border-slate-800 p-1.5 bg-blue-100">AVG (%)</th>
-                                <th class="border border-slate-800 p-1.5 bg-emerald-100">POS.</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            ${classStudents.map((s, idx) => {
-                                const summary = rankByStudentId[String(s.id)] || { grandTotal100: 0, subjectTotals: {} };
-                                const avgPct = classSubjects.length > 0 ? (summary.grandTotal100 / classSubjects.length).toFixed(1) : '0.0';
-                                return `
-                                    <tr class="text-center">
-                                        <td class="border border-slate-800 p-1.5 font-bold">${idx + 1}</td>
-                                        <td class="border border-slate-800 p-1.5 text-left font-bold text-slate-900">${escapeHtml(s.name)}</td>
-                                        ${classSubjects.map(subName => {
-                                            const subTot = summary.subjectTotals[subName] ?? 0;
-                                            return `<td class="border border-slate-800 p-1.5 font-semibold">${subTot}</td>`;
-                                        }).join('')}
-                                        <td class="border border-slate-800 p-1.5 font-black bg-amber-50 text-blue-950">${summary.grandTotal100}</td>
-                                        <td class="border border-slate-800 p-1.5 font-bold bg-blue-50 text-blue-900">${avgPct}%</td>
-                                        <td class="border border-slate-800 p-1.5 font-black bg-emerald-50 text-emerald-950">${escapeHtml(s.position || '-')}</td>
-                                    </tr>
-                                `;
-                            }).join('')}
-                        </tbody>
-                    </table>
+                    <div class="overflow-x-auto">
+                        <table class="w-full border-collapse border border-slate-400 text-[11px] text-center">
+                            <thead class="bg-blue-950 text-white uppercase font-bold">
+                                <tr>
+                                    <th class="border border-slate-400 p-1.5 text-left">Student Name</th>
+                                    ${activeSubjects.map(sub => `<th class="border border-slate-400 p-1.5">${escapeHtml(sub.substring(0, 6))}.</th>`).join('')}
+                                    <th class="border border-slate-400 p-1.5 bg-amber-600">Total</th>
+                                    <th class="border border-slate-400 p-1.5 bg-amber-700">Avg %</th>
+                                    <th class="border border-slate-400 p-1.5 bg-blue-900">Pos.</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${filteredStudents.map((s, idx) => {
+                                    const rankInfo = rankingMap.get(s.id);
+                                    let grandTotal = 0;
+                                    const subCells = activeSubjects.map(subName => {
+                                        const scoreVal = rankInfo ? (rankInfo.subjectTotals[subName] || 0) : 0;
+                                        grandTotal += scoreVal;
+                                        return `<td class="border border-slate-300 p-1.5 font-semibold">${scoreVal > 0 ? scoreVal.toFixed(1) : '-'}</td>`;
+                                    }).join('');
+
+                                    const avg = activeSubjects.length > 0 ? (grandTotal / activeSubjects.length).toFixed(1) : '0.0';
+                                    const posText = (rankInfo && rankInfo.student.position) ? rankInfo.student.position : (s.position || `${idx + 1}${getOrdinal(idx + 1)}`);
+                                    return `
+                                        <tr class="even:bg-slate-50">
+                                            <td class="border border-slate-300 p-1.5 text-left font-bold text-slate-900">${idx + 1}. ${escapeHtml(s.name)}</td>
+                                            ${subCells}
+                                            <td class="border border-slate-300 p-1.5 font-black bg-amber-50">${grandTotal.toFixed(1)}</td>
+                                            <td class="border border-slate-300 p-1.5 font-bold bg-blue-50">${avg}%</td>
+                                            <td class="border border-slate-300 p-1.5 font-black text-blue-950">${escapeHtml(posText)}</td>
+                                        </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="pt-4 flex justify-between items-end text-xs font-bold text-slate-700">
+                        <div>Class / Subject Teacher: <span class="underline">${escapeHtml(getTeacherNameForDocument(histClass, ''))}</span></div>
+                        <div class="text-right">Headmaster's Stamp &amp; Signature: _________________________</div>
+                    </div>
                 </div>
             `;
 
-            const reportCardsHtml = classStudents.map((s) => {
-                const summary = rankByStudentId[String(s.id)] || { grandTotal100: 0, subjectTotals: {}, subjectPositions: {} };
-                const termBucket = s.subjectsData?.[year]?.[selectedTerm] || {};
-                const positionDisplay = s.position || summary.student?.position || '-';
-                const totalStudentsInClass = classStudents.length;
-                const avgScore = classSubjects.length > 0 ? (summary.grandTotal100 / classSubjects.length).toFixed(1) : '0.0';
-                const totalBill = (parseFloat(s.arrearsFee || 0) + parseFloat(s.tuitionFee || 0) + parseFloat(s.printingFee || 0) + parseFloat(s.ptaFee || 0) + parseFloat(s.otherFee || 0)).toFixed(2);
-                const reopeningDateDisplay = globalReopeningDate || s.reopeningDate || '04/05/2026';
+            const reportCardsHtml = filteredStudents.map((s, idx) => {
+                const rankInfo = rankingMap.get(s.id);
+                const termData = (s.subjectsData && s.subjectsData[histYear] && s.subjectsData[histYear][histTerm]) ? s.subjectsData[histYear][histTerm] : {};
+                const savedSubPositions = (termData._positions && termData._positions.subjects) ? termData._positions.subjects : {};
+                let grandTotal = 0;
 
-                const photoHtml = includePhotos
-                    ? (s.photo
-                        ? `<img src="${escapeHtml(s.photo)}" alt="${escapeHtml(s.name)}" class="w-20 h-20 object-cover rounded-xl border-2 border-slate-800 shadow">`
-                        : `<div class="w-20 h-20 rounded-xl bg-slate-100 border-2 border-slate-800 flex items-center justify-center text-[10px] font-bold text-slate-500 text-center p-1">NO PHOTO</div>`)
-                    : '';
+                const subjectRowsHtml = activeSubjects.map(subName => {
+                    const sub = termData[subName] || { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
+                    const totalSba100 = (parseFloat(sub.indTest1) || 0) + (parseFloat(sub.groupTest) || 0) + (parseFloat(sub.indTest2) || 0) + (parseFloat(sub.homework) || 0);
+                    const sba50 = parseFloat((totalSba100 * 0.5).toFixed(1));
+                    const exam50 = parseFloat(((parseFloat(sub.exam) || 0) * 0.5).toFixed(1));
+                    const total100 = parseFloat((sba50 + exam50).toFixed(1));
+                    grandTotal += total100;
+
+                    const grade = total100 > 0 ? computeGrade(total100) : '-';
+                    const remark = total100 > 0 ? getSubjectRemark(total100, grade) : '-';
+                    const subPos = (rankInfo && rankInfo.subjectPositions && rankInfo.subjectPositions[subName])
+                        ? rankInfo.subjectPositions[subName]
+                        : (savedSubPositions[subName] || '-');
+
+                    return `
+                        <tr>
+                            <td class="border border-slate-400 p-2 font-bold text-slate-900 text-left">${escapeHtml(subName)}</td>
+                            <td class="border border-slate-400 p-2 text-center font-semibold">${total100 > 0 ? sba50.toFixed(1) : '-'}</td>
+                            <td class="border border-slate-400 p-2 text-center font-semibold">${total100 > 0 ? exam50.toFixed(1) : '-'}</td>
+                            <td class="border border-slate-400 p-2 text-center font-black bg-amber-50/70">${total100 > 0 ? total100.toFixed(1) : '-'}</td>
+                            <td class="border border-slate-400 p-2 text-center font-bold text-blue-950">${escapeHtml(subPos)}</td>
+                            <td class="border border-slate-400 p-2 text-center font-bold text-blue-900">${escapeHtml(grade)}</td>
+                            <td class="border border-slate-400 p-2 text-center text-[11px] font-semibold">${escapeHtml(remark)}</td>
+                        </tr>
+                    `;
+                }).join('');
+
+                const avgPct = activeSubjects.length > 0 ? (grandTotal / activeSubjects.length).toFixed(1) : '0.0';
+                const totalBill = ((s.arrearsFee || 0) + (s.tuitionFee || 250) + (s.printingFee || 25) + (s.ptaFee || 5) + (s.otherFee || 20)).toFixed(2);
+                const photoHtml = (includePhotos && s.photo)
+                    ? `<img src="${escapeHtml(s.photo)}" alt="${escapeHtml(s.name)}" class="w-16 h-16 object-cover rounded-lg border-2 border-blue-950 shadow">`
+                    : `<div class="w-16 h-16 rounded-full border-2 border-amber-500 overflow-hidden bg-white flex items-center justify-center"><img src="badge.jpg" alt="Badge" class="w-full h-full object-cover" onerror="this.style.display='none';"></div>`;
+
+                const canEditCard = currentUser && currentUser.role === 'admin';
+                const readonlyAttr = canEditCard ? '' : 'readonly';
+                const overallPosDisplay = (rankInfo && rankInfo.student.position)
+                    ? rankInfo.student.position
+                    : ((termData._positions && termData._positions.overall) ? termData._positions.overall : (s.position || `${idx + 1}${getOrdinal(idx + 1)}`));
+                const effectiveReopeningDate = globalReopeningDate || s.reopeningDate || '04/05/2026';
 
                 return `
-                    <div class="bg-white rounded-2xl shadow-2xl border-2 border-slate-900 p-6 md:p-8 space-y-5 report-card-page">
-                        <!-- Top School Header with Dual Badges -->
-                        <div class="flex flex-col sm:flex-row justify-between items-center gap-4 border-b-4 border-blue-950 pb-4">
-                            <div class="w-20 h-20 rounded-full border-2 border-blue-950 bg-amber-50 flex items-center justify-center overflow-hidden shadow">
-                                <img src="badge.jpg" alt="School Badge" class="w-full h-full object-cover" onerror="this.style.display='none';">
+                    <div class="report-card-page bg-white rounded-2xl shadow-lg p-6 md:p-8 border-2 border-slate-900 space-y-5 relative">
+                        <div class="rc-header flex items-center justify-between border-b-4 border-double border-blue-950 pb-4 gap-3">
+                            <div class="rc-badge w-16 h-16 rounded-full border-2 border-blue-950 overflow-hidden bg-white flex items-center justify-center flex-shrink-0">
+                                <img src="badge.jpg" alt="Badge" class="w-full h-full object-cover" onerror="this.style.display='none';">
                             </div>
-
                             <div class="text-center flex-1">
-                                <h2 class="text-2xl md:text-3xl font-black text-blue-950 uppercase tracking-tight">${escapeHtml(schoolProfile.name.toUpperCase())}</h2>
-                                <p class="text-xs font-extrabold text-amber-700 uppercase tracking-wider mt-0.5">${escapeHtml(schoolProfile.location.toUpperCase())} • "${escapeHtml(schoolProfile.motto.toUpperCase())}"</p>
-                                <div class="mt-2 inline-block px-4 py-1 bg-blue-950 text-white text-xs font-black uppercase tracking-wider rounded-full">
-                                    TERMINAL PUPIL'S REPORT SHEET
-                                </div>
+                                <h1 class="rc-school-title text-2xl font-black text-blue-950 tracking-tight uppercase">${escapeHtml(schoolProfile.name)}</h1>
+                                <p class="text-xs font-bold text-slate-600 uppercase tracking-wider">${escapeHtml(schoolProfile.location)} • MOTTO: ${escapeHtml(schoolProfile.motto)}</p>
+                                <span class="inline-block mt-1 px-3 py-0.5 bg-blue-950 text-white text-[11px] font-bold uppercase tracking-widest rounded">TERMLY PUPIL PERFORMANCE REPORT CARD</span>
                             </div>
-
-                            <div class="flex items-center gap-2">
-                                ${photoHtml}
-                                <div class="w-20 h-20 rounded-full border-2 border-blue-950 bg-blue-950 text-amber-300 flex flex-col items-center justify-center text-center p-1 shadow">
-                                    <span class="text-[8px] font-bold uppercase leading-tight">GES / WESLEY</span>
-                                    <span class="text-xs font-black text-white">WPS</span>
-                                    <span class="text-[8px] font-bold uppercase leading-tight">${escapeHtml(selectedTerm)}</span>
-                                </div>
-                            </div>
+                            <div class="rc-badge flex-shrink-0">${photoHtml}</div>
                         </div>
 
-                        <!-- Student & Term Metadata Grid -->
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-300 text-xs">
-                            <div><span class="font-bold text-slate-500 uppercase block">Pupil Name</span><strong class="text-sm text-blue-950">${escapeHtml(s.name)}</strong></div>
-                            <div><span class="font-bold text-slate-500 uppercase block">Class</span><strong class="text-sm text-slate-900">${escapeHtml(selectedClass)}</strong></div>
-                            <div><span class="font-bold text-slate-500 uppercase block">Term &amp; Academic Year</span><strong class="text-sm text-slate-900">${escapeHtml(selectedTerm)} (${escapeHtml(year)})</strong></div>
-                            <div><span class="font-bold text-slate-500 uppercase block">Position in Class</span><strong class="text-sm text-emerald-800">${escapeHtml(positionDisplay)} of ${totalStudentsInClass}</strong></div>
-
-                            <div><span class="font-bold text-slate-500 uppercase block">Attendance</span><strong class="text-slate-900">${s.attendanceMade ?? 65} out of ${s.attendanceTotal ?? 70} days</strong></div>
-                            <div><span class="font-bold text-slate-500 uppercase block">Grand Total / Average</span><strong class="text-blue-950">${summary.grandTotal100} marks (${avgScore}%)</strong></div>
-                            <div><span class="font-bold text-slate-500 uppercase block">Class Teacher</span><strong class="text-slate-900">${escapeHtml(classTeacher)}</strong></div>
-                            <div><span class="font-bold text-slate-500 uppercase block">Next Term Reopening</span><strong class="text-red-700">${escapeHtml(reopeningDateDisplay)}</strong></div>
+                        <div class="rc-meta-grid grid grid-cols-2 md:grid-cols-4 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-300 text-xs">
+                            <div><span class="text-slate-500 font-semibold block">PUPIL'S NAME:</span><strong class="text-slate-900 text-sm uppercase">${escapeHtml(s.name)}</strong></div>
+                            <div><span class="text-slate-500 font-semibold block">CLASS / LEVEL:</span><strong class="text-blue-950">${escapeHtml(s.class)}</strong></div>
+                            <div><span class="text-slate-500 font-semibold block">ACADEMIC YEAR / TERM:</span><strong class="text-slate-900">${escapeHtml(histYear)} — ${escapeHtml(histTerm)}</strong></div>
+                            <div><span class="text-slate-500 font-semibold block">CLASS POSITION:</span><strong class="text-red-700 text-sm">${escapeHtml(overallPosDisplay)} out of ${filteredStudents.length}</strong></div>
+                            <div><span class="text-slate-500 font-semibold block">OVERALL TOTAL:</span><strong class="text-blue-950 text-sm">${grandTotal.toFixed(1)}</strong></div>
+                            <div><span class="text-slate-500 font-semibold block">AVERAGE SCORE:</span><strong class="text-emerald-800">${avgPct}%</strong></div>
+                            <div><span class="text-slate-500 font-semibold block">ATTENDANCE:</span><strong class="text-slate-900">${s.attendanceMade ?? 65} out of ${s.attendanceTotal ?? 70}</strong></div>
+                            <div><span class="text-slate-500 font-semibold block">REOPENING DATE:</span><strong class="text-blue-950">${escapeHtml(effectiveReopeningDate)}</strong></div>
                         </div>
 
-                        <!-- Subjects Table: Class 50%, Exams 50%, Total 100%, Grade, Position, Remarks -->
                         <div class="overflow-x-auto">
-                            <table class="w-full border-collapse border border-slate-800 text-xs">
-                                <thead>
-                                    <tr class="bg-blue-950 text-white uppercase text-center">
-                                        <th class="border border-slate-800 p-2 text-left">SUBJECT</th>
-                                        <th class="border border-slate-800 p-2">CLASS SCORE (50%)</th>
-                                        <th class="border border-slate-800 p-2">EXAM SCORE (50%)</th>
-                                        <th class="border border-slate-800 p-2">TOTAL SCORE (100%)</th>
-                                        <th class="border border-slate-800 p-2">GRADE</th>
-                                        <th class="border border-slate-800 p-2">POSITION</th>
-                                        <th class="border border-slate-800 p-2">REMARKS</th>
+                            <table class="w-full border-collapse border border-slate-400 text-xs">
+                                <thead class="bg-blue-950 text-white uppercase font-bold">
+                                    <tr>
+                                        <th class="border border-slate-400 p-2 text-left">Subject</th>
+                                        <th class="border border-slate-400 p-2 text-center">Class Score (50%)</th>
+                                        <th class="border border-slate-400 p-2 text-center">Exam Score (50%)</th>
+                                        <th class="border border-slate-400 p-2 text-center bg-amber-600">Total (100%)</th>
+                                        <th class="border border-slate-400 p-2 text-center">Pos.</th>
+                                        <th class="border border-slate-400 p-2 text-center">Grade</th>
+                                        <th class="border border-slate-400 p-2 text-center">Remarks</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    ${classSubjects.map(subName => {
-                                        const sub = termBucket[subName] || { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
-                                        const totalSba100 = (parseFloat(sub.indTest1) || 0) + (parseFloat(sub.groupTest) || 0) + (parseFloat(sub.indTest2) || 0) + (parseFloat(sub.homework) || 0);
-                                        const class50 = (totalSba100 * 0.5).toFixed(1);
-                                        const exam50 = ((parseFloat(sub.exam) || 0) * 0.5).toFixed(1);
-                                        const total100 = (parseFloat(class50) + parseFloat(exam50)).toFixed(1);
-                                        const grade = computeGrade(total100);
-                                        const subPos = (summary.subjectPositions && summary.subjectPositions[subName]) ? summary.subjectPositions[subName] : '-';
-                                        const remark = getSubjectRemark(total100, grade);
-
-                                        return `
-                                            <tr>
-                                                <td class="border border-slate-800 p-2 font-bold text-slate-900">${escapeHtml(subName)}</td>
-                                                <td class="border border-slate-800 p-2 text-center font-semibold">${class50}</td>
-                                                <td class="border border-slate-800 p-2 text-center font-semibold">${exam50}</td>
-                                                <td class="border border-slate-800 p-2 text-center font-black bg-amber-50 text-blue-950">${total100}</td>
-                                                <td class="border border-slate-800 p-2 text-center font-bold">${escapeHtml(grade)}</td>
-                                                <td class="border border-slate-800 p-2 text-center font-bold text-blue-900">${escapeHtml(subPos)}</td>
-                                                <td class="border border-slate-800 p-2 text-center font-extrabold text-slate-900">${escapeHtml(remark)}</td>
-                                            </tr>
-                                        `;
-                                    }).join('')}
+                                    ${subjectRowsHtml}
                                 </tbody>
                             </table>
                         </div>
 
-                                                                        <!-- Termly Fee & Billing Summary Only -->
-                        <div class="grid grid-cols-1 text-xs">
-                            <div class="bg-amber-50/70 p-3.5 rounded-xl border border-amber-300 space-y-1.5">
-                                <h4 class="font-black uppercase text-amber-950 border-b border-amber-200 pb-1">Termly Fee &amp; Billing Summary</h4>
-                                <div class="flex justify-between"><span>Arrears / Old Balance:</span> <strong>GH₵ ${parseFloat(s.arrearsFee || 0).toFixed(2)}</strong></div>
-                                <div class="flex justify-between"><span>Tuition Fee:</span> <strong>GH₵ ${parseFloat(s.tuitionFee || 250).toFixed(2)}</strong></div>
-                                <div class="flex justify-between"><span>Printing Fee:</span> <strong>GH₵ ${parseFloat(s.printingFee || 25).toFixed(2)}</strong></div>
-                                <div class="flex justify-between"><span>PTA Dues &amp; Other:</span> <strong>GH₵ ${(parseFloat(s.ptaFee || 5) + parseFloat(s.otherFee || 20)).toFixed(2)}</strong></div>
-                                <div class="flex justify-between pt-1 border-t border-amber-300 text-sm font-black text-blue-950">
-                                    <span>TOTAL BILL PAYABLE:</span>
-                                    <span>GH₵ ${totalBill}</span>
-                                </div>
-                            </div>
-                        </div>
-                        
-                        <!-- Remarks & Official Sign-Offs -->
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs pt-1">
-                            <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-300 space-y-2">
-                                <div>
-                                    <span class="font-bold text-slate-600 uppercase">Conduct &amp; Interest:</span>
-                                    <span class="font-semibold text-slate-900 ml-1">${escapeHtml(s.conduct || 'Very Good')} • ${escapeHtml(s.interest || 'Sports and Music')}</span>
-                                </div>
-                                <div>
-                                    <label class="block font-bold text-slate-700 uppercase mb-1">Class Teacher's Remark:</label>
-                                    <input type="text" value="${escapeHtml(s.teacherRemarks || 'A brilliant student with great potential.')}" onchange="updateReportRemarks('${escapeHtml(s.id)}', 'teacherRemarks', this.value)" class="w-full p-2 border rounded-lg bg-white text-xs font-medium">
-                                </div>
-                            </div>
-
-                            <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-300 space-y-2">
-                                <div>
-                                    <span class="font-bold text-slate-600 uppercase">Promotion Status:</span>
-                                    <span class="font-bold text-blue-950 ml-1">${escapeHtml(s.promotedTo || 'Next Class')}</span>
-                                </div>
-                                <div>
-                                    <label class="block font-bold text-slate-700 uppercase mb-1">Head Teacher's Remark:</label>
-                                    <input type="text" value="${escapeHtml(s.headRemarks || 'Promoted. Keep up the good work!')}" onchange="updateReportRemarks('${escapeHtml(s.id)}', 'headRemarks', this.value)" class="w-full p-2 border rounded-lg bg-white text-xs font-medium">
-                                </div>
+                        <div class="rc-fee-box bg-amber-50/70 border border-amber-300 rounded-xl p-3.5 text-xs space-y-2">
+                            <div class="font-bold text-amber-950 uppercase border-b border-amber-200 pb-1">Next Term School Fees &amp; Billing Statement</div>
+                            <div class="grid grid-cols-2 md:grid-cols-6 gap-2 text-slate-800">
+                                <div>Arrears: <strong>GH₵ ${(s.arrearsFee || 0).toFixed(2)}</strong></div>
+                                <div>Tuition: <strong>GH₵ ${(s.tuitionFee || 250).toFixed(2)}</strong></div>
+                                <div>Printing: <strong>GH₵ ${(s.printingFee || 25).toFixed(2)}</strong></div>
+                                <div>PTA: <strong>GH₵ ${(s.ptaFee || 5).toFixed(2)}</strong></div>
+                                <div>Other: <strong>GH₵ ${(s.otherFee || 20).toFixed(2)}</strong></div>
+                                <div class="text-blue-950 font-black">TOTAL DUE: GH₵ ${totalBill}</div>
                             </div>
                         </div>
 
-                        <div class="pt-4 border-t border-slate-300 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs">
-                            <div class="text-center">
-                                <div class="w-40 border-b border-slate-800 pb-1 font-bold text-slate-800">${escapeHtml(classTeacher)}</div>
-                                <span class="text-[10px] font-bold uppercase text-slate-500">Class Teacher's Signature</span>
+                        <div class="rc-remarks-grid grid grid-cols-1 md:grid-cols-2 gap-4 text-xs pt-1">
+                            <div class="rc-remarks-box space-y-2 bg-slate-50 p-3.5 rounded-xl border">
+                                <div>
+                                    <label class="font-bold text-slate-700 block">Conduct &amp; Attitude:</label>
+                                    <input type="text" value="${escapeHtml(s.conduct || 'Very Good')}" ${readonlyAttr} onchange="updateReportRemarkField('${escapeHtml(s.id)}', 'conduct', this.value)" class="w-full mt-1 p-1.5 border rounded bg-white font-medium text-slate-900">
+                                </div>
+                                <div>
+                                    <label class="font-bold text-slate-700 block">Interest / Talent:</label>
+                                    <input type="text" value="${escapeHtml(s.interest || 'Sports and Music')}" ${readonlyAttr} onchange="updateReportRemarkField('${escapeHtml(s.id)}', 'interest', this.value)" class="w-full mt-1 p-1.5 border rounded bg-white font-medium text-slate-900">
+                                </div>
+                                <div>
+                                    <label class="font-bold text-slate-700 block">Promoted To / Status:</label>
+                                    <input type="text" value="${escapeHtml(s.promotedTo || 'Next Class')}" ${readonlyAttr} onchange="updateReportRemarkField('${escapeHtml(s.id)}', 'promotedTo', this.value)" class="w-full mt-1 p-1.5 border rounded bg-white font-bold text-blue-950">
+                                </div>
                             </div>
-                            <div class="px-4 py-2 border-2 border-blue-900 rounded-xl text-center bg-blue-50/50">
-                                <p class="text-[10px] font-black uppercase text-blue-950">OFFICIAL HEAD TEACHER SEAL</p>
-                                <p class="text-[10px] font-bold text-amber-800">REOPENING: ${escapeHtml(reopeningDateDisplay)}</p>
+
+                            <div class="rc-remarks-box space-y-2 bg-slate-50 p-3.5 rounded-xl border">
+                                <div>
+                                    <label class="font-bold text-slate-700 block">Class Teacher's Remarks:</label>
+                                    <input type="text" value="${escapeHtml(s.teacherRemarks || 'A brilliant student with great potential.')}" ${readonlyAttr} onchange="updateReportRemarkField('${escapeHtml(s.id)}', 'teacherRemarks', this.value)" class="w-full mt-1 p-1.5 border rounded bg-white font-medium text-slate-900">
+                                </div>
+                                <div>
+                                    <label class="font-bold text-slate-700 block">Headmaster's Remarks:</label>
+                                    <input type="text" value="${escapeHtml(s.headRemarks || 'Keep up the good work!')}" ${readonlyAttr} onchange="updateReportRemarkField('${escapeHtml(s.id)}', 'headRemarks', this.value)" class="w-full mt-1 p-1.5 border rounded bg-white font-medium text-slate-900">
+                                </div>
+                                <div>
+                                    <label class="font-bold text-slate-700 block">Actual Reopening Date (All Classes):</label>
+                                    <input type="text" value="${escapeHtml(effectiveReopeningDate)}" readonly class="w-full mt-1 p-1.5 border rounded bg-slate-100 font-bold text-blue-950 cursor-not-allowed">
+                                </div>
                             </div>
-                            <div class="text-center">
-                                <div class="w-40 border-b border-slate-800 pb-1 font-bold text-slate-800">Headteacher</div>
-                                <span class="text-[10px] font-bold uppercase text-slate-500">Headmaster / Headmistress</span>
+                        </div>
+
+                        <div class="rc-signatures pt-6 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4 text-xs font-bold text-slate-800">
+                            <div>
+                                <p>Class Teacher: <span class="underline">${escapeHtml(getTeacherNameForDocument(s.class, ''))}</span></p>
+                                <p class="text-[11px] text-slate-500 mt-1">Signature: _______________________</p>
+                            </div>
+                            <div class="text-left sm:text-right">
+                                <p class="text-blue-950 uppercase">Headmaster's Official Seal &amp; Signature</p>
+                                <p class="text-[11px] text-slate-500 mt-2">___________________________________</p>
                             </div>
                         </div>
                     </div>
@@ -4632,92 +4735,80 @@
             container.innerHTML = masterSheetHtml + reportCardsHtml;
         }
 
-        function renderFeesTable() {
-            const feeFilter = document.getElementById('fee-class-filter');
-            const selectedClass = feeFilter ? feeFilter.value : classesData[0];
-
-            if (!isClassAllowed(selectedClass)) {
-                const tbody = document.getElementById('fees-table-body');
-                if (tbody) tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-red-500 font-bold">Access restricted: You are not assigned to view billing for ${escapeHtml(selectedClass)}.</td></tr>`;
+        async function applyGlobalReopeningDateToAllReports() {
+            if (!currentUser || currentUser.role !== 'admin') {
+                alert('Only Administrators can set the global reopening date.');
+                return;
+            }
+            const inputEl = document.getElementById('admin-global-reopening-date');
+            const newDate = inputEl ? inputEl.value.trim() : '';
+            if (!newDate) {
+                alert('Please enter the actual reopening date (e.g. 04/05/2026).');
                 return;
             }
 
-            const filteredStudents = studentsData.filter(s => s.class === selectedClass && isClassAllowed(s.class));
-            const tbody = document.getElementById('fees-table-body');
+            globalReopeningDate = newDate;
+            try {
+                localStorage.setItem('wps_global_reopening_date', globalReopeningDate);
+            } catch (e) {}
 
-            if (!tbody) return;
+            studentsData.forEach(s => {
+                s.reopeningDate = globalReopeningDate;
+            });
 
-            if (filteredStudents.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-400 italic">No student fee accounts found for ${escapeHtml(selectedClass || 'this class')}.</td></tr>`;
-                return;
-            }
-
-            tbody.innerHTML = filteredStudents.map((s) => {
-                const globalIdx = studentsData.findIndex(item => item.id === s.id);
-                const total = (parseFloat(s.arrearsFee || 0) + parseFloat(s.tuitionFee || 0) + parseFloat(s.printingFee || 0) + parseFloat(s.ptaFee || 0) + parseFloat(s.otherFee || 0)).toFixed(2);
-
-                return `
-                    <tr>
-                        <td class="p-3 font-medium">${escapeHtml(s.name)}</td>
-                        <td class="p-3"><input type="number" step="0.01" value="${s.arrearsFee || 0}" onchange="updateFee(${globalIdx}, 'arrearsFee', this.value)" class="w-20 p-1.5 border rounded text-right font-semibold"></td>
-                        <td class="p-3"><input type="number" step="0.01" value="${s.tuitionFee || 0}" onchange="updateFee(${globalIdx}, 'tuitionFee', this.value)" class="w-20 p-1.5 border rounded text-right font-semibold"></td>
-                        <td class="p-3"><input type="number" step="0.01" value="${s.printingFee || 0}" onchange="updateFee(${globalIdx}, 'printingFee', this.value)" class="w-20 p-1.5 border rounded text-right font-semibold"></td>
-                        <td class="p-3"><input type="number" step="0.01" value="${s.ptaFee || 0}" onchange="updateFee(${globalIdx}, 'ptaFee', this.value)" class="w-20 p-1.5 border rounded text-right font-semibold"></td>
-                        <td class="p-3"><input type="number" step="0.01" value="${s.otherFee || 0}" onchange="updateFee(${globalIdx}, 'otherFee', this.value)" class="w-20 p-1.5 border rounded text-right font-semibold"></td>
-                        <td class="p-3 font-extrabold text-blue-900 bg-blue-50">GH₵ ${total}</td>
-                        <td class="p-3 no-print"><button type="button" onclick="openReceipt(${globalIdx})" class="px-3 py-1 bg-blue-900 text-white font-semibold rounded-lg text-xs">Receipt</button></td>
-                    </tr>
-                `;
-            }).join('');
-        }
-
-        function updateFee(index, field, value) {
-            if (!studentsData[index]) return;
-            studentsData[index][field] = parseFloat(value) || 0;
-            renderFeesTable();
             renderHistoryView();
-        }
 
-        function openReceipt(studentIdx) {
-            const s = studentsData[studentIdx];
-            if (!s) return;
-            const total = (parseFloat(s.arrearsFee || 0) + parseFloat(s.tuitionFee || 0) + parseFloat(s.printingFee || 0) + parseFloat(s.ptaFee || 0) + parseFloat(s.otherFee || 0)).toFixed(2);
-            const rc = document.getElementById('receipt-content');
-            if (rc) {
-                rc.innerHTML = `
-                    <div class="text-center border-b pb-3">
-                        <h3 class="font-black text-lg text-blue-950 uppercase">${escapeHtml(schoolProfile.name.toUpperCase())}</h3>
-                        <p class="text-xs font-bold text-slate-500">${escapeHtml(schoolProfile.location.toUpperCase())} • OFFICIAL FEE RECEIPT</p>
-                    </div>
-                    <div class="text-xs space-y-1.5">
-                        <div class="flex justify-between"><span>Student Name:</span> <strong>${escapeHtml(s.name)}</strong></div>
-                        <div class="flex justify-between"><span>Class:</span> <strong>${escapeHtml(s.class)}</strong></div>
-                        <div class="flex justify-between"><span>Arrears / Old Balance:</span> <strong>GH₵ ${parseFloat(s.arrearsFee || 0).toFixed(2)}</strong></div>
-                        <div class="flex justify-between"><span>Tuition Fee:</span> <strong>GH₵ ${parseFloat(s.tuitionFee || 0).toFixed(2)}</strong></div>
-                        <div class="flex justify-between"><span>Printing Fee:</span> <strong>GH₵ ${parseFloat(s.printingFee || 0).toFixed(2)}</strong></div>
-                        <div class="flex justify-between"><span>PTA Dues:</span> <strong>GH₵ ${parseFloat(s.ptaFee || 0).toFixed(2)}</strong></div>
-                        <div class="flex justify-between"><span>Other Charges:</span> <strong>GH₵ ${parseFloat(s.otherFee || 0).toFixed(2)}</strong></div>
-                        <div class="flex justify-between border-t pt-2 text-sm font-black text-blue-950"><span>TOTAL BILL:</span> <span>GH₵ ${total}</span></div>
-                    </div>
-                `;
+            try {
+                await saveCloudSettings();
+                await supabaseClient
+                    .from('students')
+                    .update({ reopeningDate: globalReopeningDate })
+                    .neq('id', -1);
+            } catch (err) {
+                console.log('Cloud reopening date sync note:', err);
             }
-            document.getElementById('receipt-modal').classList.remove('hidden');
+
+            alert(`Reopening date "${globalReopeningDate}" has been applied to all report cards across every class!`);
         }
 
-        function closeReceiptModal() {
-            document.getElementById('receipt-modal').classList.add('hidden');
+        async function updateReportRemarkField(studentId, field, value) {
+            const student = studentsData.find(s => String(s.id) === String(studentId));
+            if (!student) return;
+            student[field] = value;
+
+            try {
+                const parsedId = !isNaN(studentId) && studentId !== '' ? Number(studentId) : studentId;
+                await supabaseClient
+                    .from('students')
+                    .update({ [field]: value })
+                    .eq('id', parsedId);
+            } catch (err) {
+                console.log('Remark update sync note:', err);
+            }
+        }
+
+        function printDocument(mode) {
+            document.body.classList.remove('print-only-master', 'print-only-reports');
+            if (mode === 'master') {
+                document.body.classList.add('print-only-master');
+            } else if (mode === 'reports' || mode === 'portrait') {
+                document.body.classList.add('print-only-reports');
+            } else if (mode === 'landscape') {
+                document.body.classList.add('print-only-master');
+            }
+
+            const cleanupPrintClasses = () => {
+                document.body.classList.remove('print-only-master', 'print-only-reports');
+            };
+
+            window.addEventListener('afterprint', cleanupPrintClasses, { once: true });
+            window.print();
+            setTimeout(cleanupPrintClasses, 1000);
         }
 
         function renderAttendanceRegister() {
             const attFilter = document.getElementById('attendance-class-filter');
             const selectedClass = attFilter ? attFilter.value : classesData[0];
-
-            if (!isClassAllowed(selectedClass)) {
-                const tbody = document.getElementById('attendance-table-body');
-                if (tbody) tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-red-500 font-bold">Access restricted: You are not assigned to mark attendance for ${escapeHtml(selectedClass)}.</td></tr>`;
-                return;
-            }
-
             const filteredStudents = studentsData.filter(s => s.class === selectedClass && isClassAllowed(s.class));
             const tbody = document.getElementById('attendance-table-body');
 
@@ -4728,219 +4819,278 @@
                 return;
             }
 
-            tbody.innerHTML = filteredStudents.map((s) => {
-                const globalIdx = studentsData.findIndex(item => item.id === s.id);
+            tbody.innerHTML = filteredStudents.map((s, idx) => {
+                const made = s.attendanceMade ?? 65;
+                const total = s.attendanceTotal ?? 70;
                 return `
                     <tr>
-                        <td class="p-3 font-medium">${escapeHtml(s.name)}</td>
-                        <td class="p-3"><span class="px-2 py-1 bg-slate-100 rounded text-xs font-bold">${escapeHtml(s.class)}</span></td>
+                        <td class="p-3 font-semibold text-slate-900">${idx + 1}. ${escapeHtml(s.name)}</td>
+                        <td class="p-3 text-slate-600 font-medium">${escapeHtml(s.class)}</td>
                         <td class="p-3 text-center">
-                            <input type="number" min="0" value="${s.attendanceMade ?? 65}" onchange="updateAttendanceDirect(${globalIdx}, 'attendanceMade', this.value)" class="w-24 p-2 border rounded text-center font-bold text-blue-900 bg-white">
+                            <input type="number" min="0" max="365" value="${made}" oninput="updateStudentAttendanceValue('${escapeHtml(s.id)}', 'attendanceMade', this.value)" class="w-20 p-1.5 border rounded-lg text-center font-bold bg-slate-50">
                         </td>
                         <td class="p-3 text-center">
-                            <input type="number" min="1" value="${s.attendanceTotal ?? 70}" onchange="updateAttendanceDirect(${globalIdx}, 'attendanceTotal', this.value)" class="w-24 p-2 border rounded text-center font-bold text-slate-800 bg-white">
+                            <input type="number" min="1" max="365" value="${total}" oninput="updateStudentAttendanceValue('${escapeHtml(s.id)}', 'attendanceTotal', this.value)" class="w-20 p-1.5 border rounded-lg text-center font-bold bg-slate-50">
                         </td>
-                        <td class="p-3 text-center font-bold text-emerald-700 bg-emerald-50/60">
-                            ${s.attendanceMade ?? 65} out of ${s.attendanceTotal ?? 70} days
+                        <td class="p-3 text-center">
+                            <span id="att-preview-${escapeHtml(s.id)}" class="px-3 py-1 bg-blue-50 text-blue-950 font-bold rounded-full text-xs">${made} out of ${total}</span>
                         </td>
                     </tr>
                 `;
             }).join('');
         }
 
-        function updateAttendanceDirect(studentIdx, field, value) {
-            if (!studentsData[studentIdx]) return;
-            studentsData[studentIdx][field] = parseInt(value, 10) || 0;
-            renderAttendanceRegister();
-            renderHistoryView();
+        function updateStudentAttendanceValue(studentId, field, value) {
+            const student = studentsData.find(s => String(s.id) === String(studentId));
+            if (!student) return;
+            student[field] = Math.max(0, parseInt(value, 10) || 0);
+
+            const preview = document.getElementById(`att-preview-${studentId}`);
+            if (preview) {
+                preview.innerText = `${student.attendanceMade ?? 65} out of ${student.attendanceTotal ?? 70}`;
+            }
         }
 
         async function submitAttendanceRecord() {
             const attFilter = document.getElementById('attendance-class-filter');
             const selectedClass = attFilter ? attFilter.value : classesData[0];
+            const filteredStudents = studentsData.filter(s => s.class === selectedClass && isClassAllowed(s.class));
 
-            if (!isClassAllowed(selectedClass)) {
-                alert('You are not authorized to save attendance for this class.');
+            if (filteredStudents.length === 0) {
+                alert('No students in this class to save attendance for.');
                 return;
             }
 
-            const classStudents = studentsData.filter(s => s.class === selectedClass);
-
-            for (let s of classStudents) {
-                const parsedId = !isNaN(s.id) && s.id !== '' ? Number(s.id) : s.id;
-                try {
-                    const { error } = await supabaseClient.from('students').update({
-                        attendanceMade: s.attendanceMade,
-                        attendanceTotal: s.attendanceTotal
-                    }).eq('id', parsedId);
-                    if (error) console.log('Attendance sync note:', error);
-                } catch (e) {}
+            try {
+                for (const s of filteredStudents) {
+                    const parsedId = !isNaN(s.id) && s.id !== '' ? Number(s.id) : s.id;
+                    await supabaseClient
+                        .from('students')
+                        .update({
+                            attendanceMade: s.attendanceMade ?? 65,
+                            attendanceTotal: s.attendanceTotal ?? 70
+                        })
+                        .eq('id', parsedId);
+                }
+            } catch (err) {
+                console.log('Attendance sync note:', err);
             }
 
-            alert(`Attendance records for ${selectedClass} successfully saved to student profiles & report cards!`);
             renderHistoryView();
+            alert(`Attendance for ${selectedClass} successfully saved and synced to report cards!`);
         }
 
         function exportAttendance(format) {
-            const attFilter = document.getElementById('attendance-class-filter');
-            const selectedClass = attFilter ? attFilter.value : classesData[0];
-
-            if (!isClassAllowed(selectedClass)) {
-                alert('You are not authorized to export attendance for this class.');
+            if (format === 'pdf') {
+                window.print();
                 return;
             }
 
-            if (format === 'pdf') {
-                window.print();
-            } else {
-                const filteredStudents = studentsData.filter(s => s.class === selectedClass && isClassAllowed(s.class));
-                const teacherName = getTeacherNameForDocument(selectedClass, '');
+            const selectedClass = document.getElementById('attendance-class-filter')?.value || classesData[0];
+            const filteredStudents = studentsData.filter(s => s.class === selectedClass && isClassAllowed(s.class));
 
-                let tableHtml = `
-                    <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
-                    <head><meta charset='utf-8'><title>${escapeHtml(selectedClass)} Attendance Register</title>
-                    <style>
-                        table { width: 100%; border-collapse: collapse; font-family: Arial, sans-serif; font-size: 12px; }
-                        th, td { border: 1px solid #000; padding: 6px; text-align: center; }
-                        th { background-color: #f1f5f9; font-weight: bold; }
-                        .left { text-align: left; }
-                    </style>
-                    </head>
-                    <body>
-                        <div style="text-align: center; margin-bottom: 15px;">
-                            <h2 style="margin: 0; color: #1e3a8a;">${escapeHtml(schoolProfile.name.toUpperCase())}</h2>
-                            <p style="margin: 3px 0; font-size: 11px; font-weight: bold;">${escapeHtml(schoolProfile.location.toUpperCase())} • ${escapeHtml(schoolProfile.motto.toUpperCase())}</p>
-                            <h3 style="margin: 8px 0 0 0; text-decoration: underline;">STUDENT ATTENDANCE REGISTER RECORD SHEET</h3>
-                        </div>
-                        <p style="font-family: Arial, sans-serif; font-size: 12px;">
-                            <strong>CLASS:</strong> ${escapeHtml(selectedClass)} &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;
-                            <strong>CLASS TEACHER:</strong> ${escapeHtml(teacherName)}
-                        </p>
-                        <table>
-                            <thead>
+            const docHtml = `
+                <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+                <head><meta charset='utf-8'><title>${escapeHtml(selectedClass)} Attendance Register</title>
+                <style>
+                    table { width: 100%; border-collapse: collapse; font-family: Arial, sans-serif; font-size: 12px; }
+                    th, td { border: 1px solid #000; padding: 8px; }
+                    th { background-color: #f1f5f9; }
+                </style>
+                </head>
+                <body>
+                    <h2>${escapeHtml(schoolProfile.name.toUpperCase())} — ATTENDANCE REGISTER (${escapeHtml(selectedClass)})</h2>
+                    <table>
+                        <thead>
+                            <tr><th>#</th><th>Student Name</th><th>Days Present</th><th>Total Days</th><th>Ratio</th></tr>
+                        </thead>
+                        <tbody>
+                            ${filteredStudents.map((s, idx) => `
                                 <tr>
-                                    <th>S/N</th>
-                                    <th class="left">STUDENT NAME</th>
-                                    <th>DAYS PRESENT</th>
-                                    <th>TOTAL DAYS</th>
-                                    <th>ATTENDANCE RATIO</th>
+                                    <td>${idx + 1}</td>
+                                    <td>${escapeHtml(s.name)}</td>
+                                    <td>${s.attendanceMade ?? 65}</td>
+                                    <td>${s.attendanceTotal ?? 70}</td>
+                                    <td>${s.attendanceMade ?? 65} out of ${s.attendanceTotal ?? 70}</td>
                                 </tr>
-                            </thead>
-                            <tbody>
-                                ${filteredStudents.map((s, idx) => `
-                                    <tr>
-                                        <td>${idx + 1}</td>
-                                        <td class="left"><strong>${escapeHtml(s.name)}</strong></td>
-                                        <td>${s.attendanceMade ?? 65}</td>
-                                        <td>${s.attendanceTotal ?? 70}</td>
-                                        <td><strong>${s.attendanceMade ?? 65} out of ${s.attendanceTotal ?? 70} days</strong></td>
-                                    </tr>
-                                `).join('')}
-                            </tbody>
-                        </table>
-                    </body>
-                    </html>
-                `;
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </body>
+                </html>
+            `;
 
-                const blob = new Blob(['\ufeff', tableHtml], { type: 'application/msword' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `${selectedClass}_Attendance_Register.doc`;
-                a.click();
-                setTimeout(() => URL.revokeObjectURL(url), 1000);
-            }
+            const blob = new Blob([docHtml], { type: 'application/msword' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${selectedClass}_Attendance_Register.doc`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
         }
 
-        function editTimetable() {
-            const newSchedule = prompt("Edit School Timetable Schedule:", timetableText);
-            if (newSchedule !== null && newSchedule.trim() !== "") {
-                timetableText = newSchedule.trim();
-                try {
-                    localStorage.setItem('wps_timetable_text', timetableText);
-                } catch (e) {}
-                document.getElementById('timetable-display').innerText = timetableText;
-                alert('Timetable successfully updated!');
+        function renderFeesTable() {
+            const feeFilter = document.getElementById('fee-class-filter');
+            const selectedClass = feeFilter ? feeFilter.value : classesData[0];
+            const filteredStudents = studentsData.filter(s => s.class === selectedClass && isClassAllowed(s.class));
+            const tbody = document.getElementById('fees-table-body');
+
+            if (!tbody) return;
+
+            if (filteredStudents.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-400 italic">No students found in ${escapeHtml(selectedClass || 'this class')}.</td></tr>`;
+                return;
             }
+
+            tbody.innerHTML = filteredStudents.map((s, idx) => {
+                const arrears = parseFloat(s.arrearsFee ?? 0);
+                const tuition = parseFloat(s.tuitionFee ?? 250);
+                const printing = parseFloat(s.printingFee ?? 25);
+                const pta = parseFloat(s.ptaFee ?? 5);
+                const other = parseFloat(s.otherFee ?? 20);
+                const total = (arrears + tuition + printing + pta + other).toFixed(2);
+
+                return `
+                    <tr>
+                        <td class="p-3 font-semibold text-slate-900">${idx + 1}. ${escapeHtml(s.name)}</td>
+                        <td class="p-3"><input type="number" step="0.01" value="${arrears}" onchange="updateStudentFee('${escapeHtml(s.id)}', 'arrearsFee', this.value)" class="w-20 p-1.5 border rounded text-center font-semibold"></td>
+                        <td class="p-3"><input type="number" step="0.01" value="${tuition}" onchange="updateStudentFee('${escapeHtml(s.id)}', 'tuitionFee', this.value)" class="w-20 p-1.5 border rounded text-center font-semibold"></td>
+                        <td class="p-3"><input type="number" step="0.01" value="${printing}" onchange="updateStudentFee('${escapeHtml(s.id)}', 'printingFee', this.value)" class="w-20 p-1.5 border rounded text-center font-semibold"></td>
+                        <td class="p-3"><input type="number" step="0.01" value="${pta}" onchange="updateStudentFee('${escapeHtml(s.id)}', 'ptaFee', this.value)" class="w-20 p-1.5 border rounded text-center font-semibold"></td>
+                        <td class="p-3"><input type="number" step="0.01" value="${other}" onchange="updateStudentFee('${escapeHtml(s.id)}', 'otherFee', this.value)" class="w-20 p-1.5 border rounded text-center font-semibold"></td>
+                        <td class="p-3 font-black bg-blue-50 text-blue-950" id="fee-total-${escapeHtml(s.id)}">GH₵ ${total}</td>
+                        <td class="p-3 no-print">
+                            <button type="button" onclick="openFeeReceiptModal('${escapeHtml(s.id)}')" class="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-lg">Receipt</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        async function updateStudentFee(studentId, field, value) {
+            const student = studentsData.find(s => String(s.id) === String(studentId));
+            if (!student) return;
+            student[field] = Math.max(0, parseFloat(value) || 0);
+
+            const total = (
+                (student.arrearsFee || 0) +
+                (student.tuitionFee || 0) +
+                (student.printingFee || 0) +
+                (student.ptaFee || 0) +
+                (student.otherFee || 0)
+            ).toFixed(2);
+
+            const totalCell = document.getElementById(`fee-total-${studentId}`);
+            if (totalCell) totalCell.innerText = `GH₵ ${total}`;
+
+            try {
+                const parsedId = !isNaN(studentId) && studentId !== '' ? Number(studentId) : studentId;
+                await supabaseClient
+                    .from('students')
+                    .update({ [field]: student[field] })
+                    .eq('id', parsedId);
+            } catch (err) {
+                console.log('Fee update sync note:', err);
+            }
+
+            renderHistoryView();
+        }
+
+        function openFeeReceiptModal(studentId) {
+            const s = studentsData.find(item => String(item.id) === String(studentId));
+            if (!s) return;
+
+            const arrears = parseFloat(s.arrearsFee ?? 0);
+            const tuition = parseFloat(s.tuitionFee ?? 250);
+            const printing = parseFloat(s.printingFee ?? 25);
+            const pta = parseFloat(s.ptaFee ?? 5);
+            const other = parseFloat(s.otherFee ?? 20);
+            const total = (arrears + tuition + printing + pta + other).toFixed(2);
+
+            const content = document.getElementById('receipt-content');
+            if (content) {
+                content.innerHTML = `
+                    <div class="text-center border-b pb-3">
+                        <h3 class="font-black text-lg text-blue-950 uppercase">${escapeHtml(schoolProfile.name)}</h3>
+                        <p class="text-xs text-slate-500 font-semibold">${escapeHtml(schoolProfile.location)} • Official Fee Statement</p>
+                    </div>
+                    <div class="text-xs space-y-1">
+                        <p><strong>Student Name:</strong> ${escapeHtml(s.name)}</p>
+                        <p><strong>Class:</strong> ${escapeHtml(s.class)}</p>
+                        <p><strong>Date Issued:</strong> ${new Date().toLocaleDateString()}</p>
+                    </div>
+                    <table class="w-full text-xs border-collapse border border-slate-300">
+                        <tbody>
+                            <tr><td class="border p-2">Arrears / Old Balance</td><td class="border p-2 text-right font-semibold">GH₵ ${arrears.toFixed(2)}</td></tr>
+                            <tr><td class="border p-2">Tuition Fee</td><td class="border p-2 text-right font-semibold">GH₵ ${tuition.toFixed(2)}</td></tr>
+                            <tr><td class="border p-2">Printing &amp; Stationery</td><td class="border p-2 text-right font-semibold">GH₵ ${printing.toFixed(2)}</td></tr>
+                            <tr><td class="border p-2">PTA Dues</td><td class="border p-2 text-right font-semibold">GH₵ ${pta.toFixed(2)}</td></tr>
+                            <tr><td class="border p-2">Other Levies</td><td class="border p-2 text-right font-semibold">GH₵ ${other.toFixed(2)}</td></tr>
+                            <tr class="bg-blue-50 font-black"><td class="border p-2">TOTAL BILLING AMOUNT</td><td class="border p-2 text-right text-blue-950">GH₵ ${total}</td></tr>
+                        </tbody>
+                    </table>
+                `;
+            }
+
+            document.getElementById('receipt-modal').classList.remove('hidden');
+        }
+
+        function closeReceiptModal() {
+            document.getElementById('receipt-modal').classList.add('hidden');
         }
 
         async function addClass() {
             const input = document.getElementById('new-class-input');
-            const val = input.value.trim();
+            const val = input ? input.value.trim() : '';
             if (!val) {
                 alert('Please enter a class name.');
                 return;
             }
-            if (!classesData.includes(val)) {
-                classesData.push(val);
-                input.value = '';
-                await persistClassesData();
-                renderAll();
-                alert(`Class "${val}" added successfully!`);
-            } else {
-                alert('This class already exists in the system.');
+            if (classesData.some(c => c.toLowerCase() === val.toLowerCase())) {
+                alert(`Class "${val}" already exists.`);
+                return;
             }
-        }
-
-        function saveSchoolProfile() {
-            const name = document.getElementById('profile-school-name').value.trim();
-            const location = document.getElementById('profile-school-location').value.trim();
-            const motto = document.getElementById('profile-school-motto').value.trim();
-
-            schoolProfile = {
-                name: name || "Wesley Preparatory School",
-                location: location || "Assorko-Essaman",
-                motto: motto || "Knowledge and Integrity"
-            };
-
-            try {
-                localStorage.setItem('wps_school_profile', JSON.stringify(schoolProfile));
-            } catch (e) {}
-
-            applyProfileToUI();
-            alert('School profile, location, and official motto successfully saved and updated across the portal!');
+            classesData.push(val);
+            await persistClassesData();
+            if (input) input.value = '';
+            renderAll();
+            alert(`Class "${val}" added successfully!`);
         }
 
         async function postAnnouncement() {
-            const textInput = document.getElementById('announcement-text');
-            const photoInput = document.getElementById('announcement-photo-input');
-            const text = textInput ? textInput.value.trim() : '';
+            const textEl = document.getElementById('announcement-text');
+            const photoEl = document.getElementById('announcement-photo-input');
+            const msg = textEl ? textEl.value.trim() : '';
 
-            if (!text) {
-                alert('Please enter an announcement message.');
+            if (!msg && (!photoEl || !photoEl.files || !photoEl.files[0])) {
+                alert('Please type an announcement message or attach a photo.');
                 return;
             }
 
-            globalAnnouncementText = text;
-
-            if (photoInput && photoInput.files && photoInput.files[0]) {
-                const reader = new FileReader();
-                reader.onload = async function(e) {
-                    const photoUrl = e.target.result;
-                    globalAnnouncementImgUrl = photoUrl;
-                    galleryPhotos.push({
-                        url: photoUrl,
-                        name: `Announcement_${Date.now()}.jpg`
+            const finalizePublish = async (imgDataUrl) => {
+                if (msg) globalAnnouncementText = msg;
+                if (imgDataUrl) {
+                    globalAnnouncementImgUrl = imgDataUrl;
+                    galleryPhotos.unshift({
+                        url: imgDataUrl,
+                        caption: msg || 'School Announcement Photo',
+                        uploadedAt: new Date().toLocaleDateString()
                     });
-
-                    await saveCloudSettings();
-                    renderGalleryGrids();
-
-                    const teacherDisplay = document.getElementById('teacher-announcement-display');
-                    if (teacherDisplay) teacherDisplay.innerText = globalAnnouncementText;
-                    const imgPrev = document.getElementById('teacher-announcement-img-preview');
-                    const imgDisp = document.getElementById('teacher-announcement-image-display');
-                    if (imgPrev) imgPrev.src = globalAnnouncementImgUrl;
-                    if (imgDisp) imgDisp.classList.remove('hidden');
-
-                    alert('Announcement and celebration photo published to cloud and shared to Gallery!');
-                };
-                reader.readAsDataURL(photoInput.files[0]);
-            } else {
+                }
                 await saveCloudSettings();
-                const teacherDisplay = document.getElementById('teacher-announcement-display');
-                if (teacherDisplay) teacherDisplay.innerText = globalAnnouncementText;
-                alert('Announcement published to cloud and made visible to all teachers!');
+                renderGalleryGrids();
+                if (photoEl) photoEl.value = '';
+                alert('Announcement and photo published to cloud successfully!');
+            };
+
+            if (photoEl && photoEl.files && photoEl.files[0]) {
+                const reader = new FileReader();
+                reader.onload = async function(evt) {
+                    await finalizePublish(evt.target.result);
+                };
+                reader.readAsDataURL(photoEl.files[0]);
+            } else {
+                await finalizePublish(globalAnnouncementImgUrl);
             }
         }
 
@@ -4948,76 +5098,100 @@
             document.getElementById('announcement-modal').classList.add('hidden');
         }
 
-        async function uploadMultiplePhotos() {
+        function uploadMultiplePhotos() {
             const fileInput = document.getElementById('multi-photo-file');
             if (!fileInput || !fileInput.files || fileInput.files.length === 0) {
-                alert('Please select one or more photos to upload.');
+                alert('Please select one or more image files to upload.');
                 return;
             }
 
             const files = Array.from(fileInput.files);
-            let uploadedCount = 0;
+            let loadedCount = 0;
 
-            for (let i = 0; i < files.length; i++) {
-                const file = files[i];
+            files.forEach(file => {
                 const reader = new FileReader();
-
-                await new Promise((resolve) => {
-                    reader.onload = function(e) {
-                        const base64Url = e.target.result;
-                        galleryPhotos.push({
-                            url: base64Url,
-                            name: file.name || `Gallery_${Date.now()}_${i}.jpg`
-                        });
-                        uploadedCount++;
-                        resolve();
-                    };
-                    reader.readAsDataURL(file);
-                });
-            }
-
-            await saveCloudSettings();
-            renderGalleryGrids();
-            fileInput.value = '';
-            alert(`${uploadedCount} photo(s) successfully uploaded to cloud and available for JPG download!`);
+                reader.onload = async function(evt) {
+                    galleryPhotos.unshift({
+                        url: evt.target.result,
+                        caption: file.name,
+                        uploadedAt: new Date().toLocaleDateString()
+                    });
+                    loadedCount++;
+                    if (loadedCount === files.length) {
+                        await saveCloudSettings();
+                        renderGalleryGrids();
+                        fileInput.value = '';
+                        alert(`${files.length} photo(s) uploaded to the school gallery!`);
+                    }
+                };
+                reader.readAsDataURL(file);
+            });
         }
 
         function renderGalleryGrids() {
             const adminGrid = document.getElementById('gallery-grid');
             const teacherGrid = document.getElementById('teacher-gallery-grid');
 
-            if (galleryPhotos.length === 0) {
-                if (adminGrid) adminGrid.innerHTML = `<p class="text-slate-400 italic text-sm">No photos uploaded yet.</p>`;
-                if (teacherGrid) teacherGrid.innerHTML = `<p class="text-slate-400 italic text-sm">No photos uploaded by administration yet.</p>`;
-                return;
-            }
-
-            const cardsHtml = galleryPhotos.map((p, idx) => `
-                <div class="bg-slate-50 p-3 rounded-xl border space-y-2 shadow-sm">
-                    <div class="relative">
-                        <img src="${escapeHtml(p.url)}" alt="${escapeHtml(p.name || 'Gallery Photo')}" class="w-full h-36 object-cover rounded-lg border">
-                        ${currentUser && currentUser.role === 'admin' ? `
-                            <button type="button" onclick="discardGalleryPhoto(${idx})" title="Delete photo" class="absolute top-1.5 right-1.5 w-7 h-7 bg-red-700 hover:bg-red-800 text-white font-black rounded-full text-xs shadow">&times;</button>
-                        ` : ''}
-                    </div>
-                    <div class="flex justify-between items-center gap-1 pt-1">
-                        <span class="text-[11px] font-semibold text-slate-700 truncate">${escapeHtml(p.name || 'Photo')}</span>
-                        <a href="${escapeHtml(p.url)}" download="${escapeHtml((p.name || 'Wesley_Photo').replace(/\.[^/.]+$/, ''))}.jpg" class="px-2.5 py-1 bg-blue-900 hover:bg-blue-800 text-white font-bold text-[10px] rounded-lg whitespace-nowrap">Download JPG</a>
-                    </div>
-                </div>
-            `).join('');
+            const cardsHtml = galleryPhotos.length === 0
+                ? `<p class="text-slate-400 italic text-sm col-span-full">No photos uploaded yet.</p>`
+                : galleryPhotos.map((item, idx) => {
+                    const url = typeof item === 'string' ? item : item.url;
+                    const caption = typeof item === 'string' ? `School Event Photo #${idx + 1}` : (item.caption || `School Photo #${idx + 1}`);
+                    return `
+                        <div class="bg-slate-50 border rounded-xl overflow-hidden shadow-sm flex flex-col justify-between">
+                            <img src="${escapeHtml(url)}" alt="${escapeHtml(caption)}" class="w-full h-40 object-cover">
+                            <div class="p-2.5 flex justify-between items-center gap-2">
+                                <span class="text-[11px] font-semibold text-slate-700 truncate">${escapeHtml(caption)}</span>
+                                <a href="${escapeHtml(url)}" download="Wesley_Prep_Photo_${idx + 1}.jpg" class="px-2.5 py-1 bg-blue-900 text-white text-[10px] font-bold rounded hover:bg-blue-800 whitespace-nowrap">Download JPG</a>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
 
             if (adminGrid) adminGrid.innerHTML = cardsHtml;
             if (teacherGrid) teacherGrid.innerHTML = cardsHtml;
         }
 
-        async function discardGalleryPhoto(index) {
-            if (!currentUser || currentUser.role !== 'admin') return;
-            if (!galleryPhotos[index]) return;
-            if (!confirm('Remove this photo from the gallery?')) return;
-            galleryPhotos.splice(index, 1);
-            await saveCloudSettings();
-            renderGalleryGrids();
+        function saveSchoolProfile() {
+            const nameVal = document.getElementById('profile-school-name')?.value.trim();
+            const locVal = document.getElementById('profile-school-location')?.value.trim();
+            const mottoVal = document.getElementById('profile-school-motto')?.value.trim();
+
+            schoolProfile = {
+                name: nameVal || 'Wesley Preparatory School',
+                location: locVal || 'Assorko-Essaman',
+                motto: mottoVal || 'Knowledge and Integrity'
+            };
+
+            try {
+                localStorage.setItem('wps_school_profile', JSON.stringify(schoolProfile));
+            } catch (e) {}
+
+            applyProfileToUI();
+            renderHistoryView();
+            alert('School profile and branding updated successfully!');
+        }
+
+        function editTimetable() {
+            const updated = prompt('Enter or update the school timetable schedule:', timetableText);
+            if (updated !== null && updated.trim() !== '') {
+                timetableText = updated.trim();
+                try {
+                    localStorage.setItem('wps_timetable_text', timetableText);
+                } catch (e) {}
+                applyProfileToUI();
+                alert('Timetable schedule updated!');
+            }
+        }
+
+        function generateCustomPrompt() {
+            const grade = document.getElementById('prompt-grade')?.value || 'Basic 4';
+            const subject = document.getElementById('prompt-subject')?.value || 'Mathematics';
+            const goal = document.getElementById('prompt-goal')?.value.trim() || 'Core curriculum lesson objectives';
+
+            const builtPrompt = `Create a comprehensive Ghana Education Service (GES) standard 60-minute lesson plan for ${grade} ${subject} on the topic: "${goal}". Include Performance Objectives, Low-Cost Local Teaching & Learning Materials (TLMs), Starter (10 mins), Main Activity (35 mins), Plenary/Assessment (15 mins), and Core Competencies.`;
+            setAiPrompt(builtPrompt);
+            askAICopilot();
         }
 
         let genderChartInstance = null;
@@ -5026,91 +5200,57 @@
         function renderCharts() {
             const genderCanvas = document.getElementById('genderChart');
             const classCanvas = document.getElementById('classChart');
+            if (!genderCanvas || !classCanvas || typeof Chart === 'undefined') return;
 
-            let maleCount = 0;
-            let femaleCount = 0;
-            const classCounts = {};
+            const maleCount = studentsData.filter(s => (s.gender || '').toLowerCase() === 'male').length;
+            const femaleCount = studentsData.filter(s => (s.gender || '').toLowerCase() === 'female').length;
 
-            classesData.forEach(c => classCounts[c] = 0);
-
-            studentsData.forEach(s => {
-                if (s.gender && s.gender.toLowerCase() === 'male') maleCount++;
-                else femaleCount++;
-
-                if (s.class) {
-                    classCounts[s.class] = (classCounts[s.class] || 0) + 1;
+            if (genderChartInstance) genderChartInstance.destroy();
+            genderChartInstance = new Chart(genderCanvas.getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Male', 'Female'],
+                    datasets: [{
+                        data: [maleCount, femaleCount],
+                        backgroundColor: ['#1e3a8a', '#d97706'],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'bottom' }
+                    }
                 }
             });
 
-            const totalStudents = Math.max(1, maleCount + femaleCount);
-            const malePct = Math.round((maleCount / totalStudents) * 100);
+            const classLabels = classesData;
+            const classCounts = classLabels.map(c => studentsData.filter(s => s.class === c).length);
 
-            const genderCard = document.getElementById('card-gender');
-            const classCard = document.getElementById('card-class');
-            if (genderCard) genderCard.style.setProperty('--fill-pct', `${malePct}%`);
-            if (classCard) classCard.style.setProperty('--fill-pct', `${Math.min(90, Math.max(25, studentsData.length * 8))}%`);
-
-            if (genderCanvas) {
-                if (genderChartInstance) genderChartInstance.destroy();
-                genderChartInstance = new Chart(genderCanvas.getContext('2d'), {
-                    type: 'doughnut',
-                    data: {
-                        labels: [`Male (${maleCount})`, `Female (${femaleCount})`],
-                        datasets: [{
-                            data: [maleCount, femaleCount],
-                            backgroundColor: ['#1e3a8a', '#ec4899'],
-                            borderWidth: 2,
-                            borderColor: '#ffffff'
-                        }]
+            if (classChartInstance) classChartInstance.destroy();
+            classChartInstance = new Chart(classCanvas.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: classLabels,
+                    datasets: [{
+                        label: 'Students',
+                        data: classCounts,
+                        backgroundColor: '#1e3a8a',
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
                     },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: { legend: { position: 'bottom' } }
+                    scales: {
+                        y: { beginAtZero: true, ticks: { precision: 0 } }
                     }
-                });
-            }
-
-            if (classCanvas) {
-                if (classChartInstance) classChartInstance.destroy();
-                const labels = Object.keys(classCounts);
-                const dataValues = Object.values(classCounts);
-
-                classChartInstance = new Chart(classCanvas.getContext('2d'), {
-                    type: 'bar',
-                    data: {
-                        labels: labels,
-                        datasets: [{
-                            label: 'Students Enrolled',
-                            data: dataValues,
-                            backgroundColor: '#1e3a8a',
-                            borderRadius: 6
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        scales: {
-                            y: {
-                                beginAtZero: true,
-                                ticks: { stepSize: 1 }
-                            }
-                        },
-                        plugins: { legend: { display: false } }
-                    }
-                });
-            }
-        }
-
-        function printDocument(orientation) {
-            let styleEl = document.getElementById('dynamic-print-orientation');
-            if (!styleEl) {
-                styleEl = document.createElement('style');
-                styleEl.id = 'dynamic-print-orientation';
-                document.head.appendChild(styleEl);
-            }
-            styleEl.innerHTML = `@media print { @page { size: A4 ${orientation}; margin: 8mm; } }`;
-            window.print();
+                }
+            });
         }
 
         function logout() {
@@ -5118,6 +5258,7 @@
             currentUser = null;
             document.getElementById('app-shell').classList.add('hidden');
             document.getElementById('auth-screen').classList.remove('hidden');
+            document.getElementById('login-pass').value = '';
         }
     </script>
 </body>
