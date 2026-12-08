@@ -488,9 +488,11 @@
                 <button type="button" onclick="switchTab('timetable')" class="w-full text-left px-4 py-2.5 rounded-xl font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-900 transition flex items-center space-x-3"><span>Timetable &amp; Time Mgmt</span></button>
 
                 <!-- Admin Only Nav Items -->
+                              <!-- Admin Only Nav Items -->
                 <div id="admin-nav-section" class="pt-4 border-t border-slate-200 space-y-2">
                     <p class="px-4 text-xs font-bold uppercase tracking-wider text-slate-400">Administration</p>
                     <button type="button" onclick="switchTab('fees')" class="w-full text-left px-4 py-2.5 rounded-xl font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-900 transition flex items-center space-x-3"><span>Billing Account &amp; Fees</span></button>
+                    <button type="button" onclick="switchTab('billing')" class="w-full text-left px-4 py-2.5 rounded-xl font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-900 transition flex items-center space-x-3"><span>Billing &amp; Fees Ledger (New)</span></button>
                     <button type="button" onclick="switchTab('students')" class="w-full text-left px-4 py-2.5 rounded-xl font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-900 transition flex items-center space-x-3"><span>Student Enrollment &amp; Edit</span></button>
                     <button type="button" onclick="switchTab('teachers')" class="w-full text-left px-4 py-2.5 rounded-xl font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-900 transition flex items-center space-x-3"><span>Teacher Accounts</span></button>
                     <button type="button" onclick="switchTab('admins')" class="w-full text-left px-4 py-2.5 rounded-xl font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-900 transition flex items-center space-x-3"><span>Admin Accounts</span></button>
@@ -500,6 +502,7 @@
                     <button type="button" onclick="switchTab('admin-themes')" class="w-full text-left px-4 py-2.5 rounded-xl font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-900 transition flex items-center space-x-3"><span>Holiday &amp; Event Themes</span></button>
                     <button type="button" onclick="switchTab('profile')" class="w-full text-left px-4 py-2.5 rounded-xl font-medium text-slate-700 hover:bg-blue-50 hover:text-blue-900 transition flex items-center space-x-3"><span>School Profile &amp; Branding</span></button>
                 </div>
+                
 
                 <!-- Teacher Nav -->
                 <div id="teacher-nav-section" class="hidden pt-4 border-t border-slate-200 space-y-2">
@@ -2716,7 +2719,12 @@
                     renderEditStudentsTable();
                 });
             }
-
+            if (tabId === 'students') {
+                fetchStudentsFromSupabase().then(() => {
+                    renderEditStudentClassDropdown();
+                    renderEditStudentsTable();
+                });
+        }
             if (tabId === 'history') {
                 const adminComputeBtn = document.getElementById('admin-compute-positions-btn');
                 const adminReopeningBox = document.getElementById('admin-reopening-date-box');
@@ -3010,31 +3018,24 @@
                     }
                     applyThemeColor(activeThemeColor);
 
-                    if (typeof data.badge_url === 'string' && data.badge_url.trim() !== '') {
+                    fee_categories: feeCategories,
+        
+
+                                if (typeof data.badge_url === 'string' && data.badge_url.trim() !== '') {
                         applySchoolBadge(data.badge_url.trim());
                     } else {
                         applySchoolBadge(window.schoolBadgeUrl || '');
+                    }
+
+                    if (Array.isArray(data.fee_categories) && data.fee_categories.length > 0) {
+                        feeCategories = data.fee_categories;
                     }
                 }
             } catch (err) {
                 console.log('Cloud settings fetch note:', err);
                 applySchoolBadge(window.schoolBadgeUrl || '');
-            }
-
-            const globalReopeningInput = document.getElementById('admin-global-reopening-date');
-            if (globalReopeningInput) globalReopeningInput.value = globalReopeningDate;
-
-            updateLockStatusUI();
-            renderGalleryGrids();
-            renderLMSDocuments();
-
-            const announcementTextarea = document.getElementById('announcement-text');
-            if (announcementTextarea) announcementTextarea.value = globalAnnouncementText;
-
-            const keyInput = document.getElementById('gemini-api-key');
-            if (keyInput && storedGeminiKey) keyInput.value = storedGeminiKey;
         }
-
+        
         async function saveCloudSettings() {
             try {
                 const payload = {
@@ -3048,6 +3049,7 @@
                     lms_documents: lmsDocuments,
                     active_theme: activeThemeColor,
                     badge_url: window.schoolBadgeUrl || ''
+                    fee_categories: feeCategories,
                 };
 
                 const { error } = await supabaseClient
@@ -4855,8 +4857,12 @@
                 }).join('');
 
                 const avgPct = activeSubjects.length > 0 ? (grandTotal / activeSubjects.length).toFixed(1) : '0.0';
-                const totalBill = ((s.arrearsFee || 0) + (s.tuitionFee || 250) + (s.printingFee || 25) + (s.ptaFee || 5) + (s.otherFee || 20)).toFixed(2);
-                const photoHtml = (includePhotos && s.photo)
+                                const billSummary = computeStudentBalance(s.id, histYear, histTerm);
+                const unpaidListText = billSummary.unpaidCategories.length > 0
+                    ? billSummary.unpaidCategories.join(', ')
+                    : 'None (Cleared)';
+                
+                 const photoHtml = (includePhotos && s.photo)
                     ? `<img src="${escapeHtml(s.photo)}" alt="${escapeHtml(s.name)}" class="w-16 h-16 object-cover rounded-lg border-2 border-blue-950 shadow">`
                     : `<div class="w-16 h-16 rounded-full border-2 border-amber-500 overflow-hidden bg-white flex items-center justify-center"><img src="badge.jpg" alt="Badge" class="w-full h-full object-cover" onerror="this.style.display='none';"></div>`;
 
@@ -4911,15 +4917,13 @@
                             </table>
                         </div>
 
-                        <div class="rc-fee-box bg-amber-50/70 border border-amber-300 rounded-xl p-3.5 text-xs space-y-2">
-                            <div class="font-bold text-amber-950 uppercase border-b border-amber-200 pb-1">Next Term School Fees &amp; Billing Statement</div>
-                            <div class="grid grid-cols-2 md:grid-cols-6 gap-2 text-slate-800">
-                                <div>Arrears: <strong>GH₵ ${(s.arrearsFee || 0).toFixed(2)}</strong></div>
-                                <div>Tuition: <strong>GH₵ ${(s.tuitionFee || 250).toFixed(2)}</strong></div>
-                                <div>Printing: <strong>GH₵ ${(s.printingFee || 25).toFixed(2)}</strong></div>
-                                <div>PTA: <strong>GH₵ ${(s.ptaFee || 5).toFixed(2)}</strong></div>
-                                <div>Other: <strong>GH₵ ${(s.otherFee || 20).toFixed(2)}</strong></div>
-                                <div class="text-blue-950 font-black">TOTAL DUE: GH₵ ${totalBill}</div>
+                                                <div class="rc-fee-box bg-amber-50/70 border border-amber-300 rounded-xl p-3.5 text-xs space-y-2">
+                            <div class="font-bold text-amber-950 uppercase border-b border-amber-200 pb-1">Term Fees &amp; Billing Statement (${escapeHtml(histYear)} • ${escapeHtml(histTerm)})</div>
+                            <div class="grid grid-cols-1 md:grid-cols-4 gap-2 text-slate-800">
+                                <div>Total Billed: <strong>GH₵ ${billSummary.totalOwed.toFixed(2)}</strong></div>
+                                <div>Total Paid: <strong class="text-emerald-800">GH₵ ${billSummary.totalPaid.toFixed(2)}</strong></div>
+                                <div>Balance Owed: <strong class="text-red-700">GH₵ ${billSummary.balance.toFixed(2)}</strong></div>
+                                <div>Unpaid Categories: <strong>${escapeHtml(unpaidListText)}</strong></div>
                             </div>
                         </div>
 
