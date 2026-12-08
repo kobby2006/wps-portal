@@ -3125,7 +3125,7 @@
             alert('School badge reset to default (badge.jpg).');
         }
 
-        async function fetchCloudSettings() {
+                async function fetchCloudSettings() {
             try {
                 const { data, error } = await supabaseClient
                     .from('school_settings')
@@ -3208,9 +3208,7 @@
             } catch (err) {
                 console.error('Cloud save exception:', err);
             }
-        }
-        
-
+                    }
         function setTheme(theme) {
             activeThemeColor = theme;
             applyThemeColor(theme);
