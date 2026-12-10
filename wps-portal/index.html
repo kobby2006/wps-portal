@@ -4810,7 +4810,7 @@
         /* =========================================================================
            SUPABASE CLOUD SETTINGS (INCLUDES fee_categories & active_animation)
         ========================================================================= */
-        async function fetchCloudSettings() {
+                async function fetchCloudSettings() {
             try {
                 const { data, error } = await supabaseClient
                     .from('school_settings')
@@ -4846,14 +4846,28 @@
                         activeLoginAnimation = data.active_animation;
                         localStorage.setItem('wps_active_animation', activeLoginAnimation);
                     }
+                } else {
+                    const cachedAnimation = localStorage.getItem('wps_active_animation');
+                    if (cachedAnimation && typeof activeLoginAnimation !== 'undefined') {
+                        activeLoginAnimation = cachedAnimation;
+                    }
                 }
             } catch (e) {
                 console.log('Cloud settings sync fallback:', e);
+                const cachedAnimation = localStorage.getItem('wps_active_animation');
+                if (cachedAnimation && typeof activeLoginAnimation !== 'undefined') {
+                    activeLoginAnimation = cachedAnimation;
+                }
             }
-            updatePortalLockUI();
-            applyLoginAnimation(activeLoginAnimation);
-        }
 
+            if (typeof updatePortalLockUI === 'function') {
+                updatePortalLockUI();
+            }
+            if (typeof applyLoginAnimation === 'function' && typeof activeLoginAnimation !== 'undefined') {
+                applyLoginAnimation(activeLoginAnimation);
+            }
+                }
+        
         async function saveCloudSettings() {
             try {
                 const badgeUrl = localStorage.getItem('wps_school_badge_url') || '';
@@ -5824,7 +5838,7 @@
             container.innerHTML = masterSheetHtml + reportCardsHtml;
         }
 
-                let dynamicPageStyleEl = null;
+                        let dynamicPageStyleEl = null;
 
         function setPrintPageOrientation(orientation) {
             if (!dynamicPageStyleEl) {
@@ -5944,7 +5958,7 @@
             window.addEventListener('afterprint', cleanup);
             window.print();
             setTimeout(cleanup, 1000);
-                                            }
+        }
         function exportAssessmentSheet(format) {
             window.print();
         }
