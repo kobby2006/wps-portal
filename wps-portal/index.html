@@ -188,6 +188,242 @@
 
             .report-card-page .rc-fee-box > * + * {
                 margin-top: 2px !important;
+        @media print {
+            @page {
+                margin: 5mm;
+            }
+
+            .no-print,
+            aside,
+            nav,
+            header,
+            button {
+                display: none !important;
+            }
+
+            body,
+            html,
+            #app-shell,
+            #app-container,
+            main {
+                background: #ffffff !important;
+                color: #000000 !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+                height: auto !important;
+                overflow: visible !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            .container,
+            .main-content,
+            .card,
+            #history-container {
+                box-shadow: none !important;
+                border: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+            }
+
+            body.print-only-master .report-card-page,
+            body.print-only-master .report-sheet-spread {
+                display: none !important;
+            }
+
+            body.print-only-reports .assessment-print-page {
+                display: none !important;
+            }
+
+            #sba-print-header {
+                display: block !important;
+                margin-bottom: 6px !important;
+            }
+
+            #sba-table-wrapper {
+                border: 1.5px solid #000 !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+                overflow: visible !important;
+            }
+
+            #sba-table-wrapper .overflow-x-auto {
+                overflow: visible !important;
+            }
+
+            table {
+                width: 100% !important;
+                border-collapse: collapse !important;
+                font-size: 9.5px !important;
+                page-break-inside: auto !important;
+            }
+
+            thead {
+                display: table-header-group !important;
+            }
+
+            tr {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+
+            th,
+            td {
+                padding: 2.5px 4px !important;
+                line-height: 1.15 !important;
+            }
+
+            td input {
+                border: none !important;
+                background: transparent !important;
+                padding: 0 !important;
+                width: 100% !important;
+                text-align: center !important;
+                font-size: 9.5px !important;
+                font-weight: 700 !important;
+            }
+
+            .assessment-print-page {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+                page-break-after: always !important;
+                break-after: page !important;
+                border: 1.5px solid #000000 !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+                padding: 8px 10px !important;
+                margin: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                overflow: visible !important;
+            }
+
+            .report-card-page,
+            .report-card,
+            .report-sheet {
+                page-break-after: always !important;
+                break-after: page !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+                border: 1.5px solid #000000 !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+                padding: 8px 12px !important;
+                margin: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                box-sizing: border-box !important;
+            }
+
+            /* === BOOKLET SPREADS (2 REPORT CARDS SIDE BY SIDE) === */
+            body.print-booklet-landscape .report-sheet-spread,
+            body.print-booklet-portrait .report-sheet-spread {
+                display: grid !important;
+                grid-template-columns: 1fr 1fr !important;
+                gap: 6mm !important;
+                width: 100% !important;
+                page-break-after: always !important;
+                break-after: page !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+
+            body.print-booklet-landscape .report-sheet-spread .report-card-page,
+            body.print-booklet-portrait .report-sheet-spread .report-card-page {
+                page-break-after: auto !important;
+                break-after: auto !important;
+                padding: 6px 8px !important;
+            }
+
+            body.print-booklet-landscape .report-card-page.booklet-blank,
+            body.print-booklet-portrait .report-card-page.booklet-blank {
+                border: 1px dashed #cbd5e1 !important;
+            }
+
+            /* Compact scaling inside 2-up booklet spreads so everything fits cleanly */
+            body.print-booklet-landscape .report-card-page .rc-school-title,
+            body.print-booklet-portrait .report-card-page .rc-school-title {
+                font-size: 13px !important;
+            }
+
+            body.print-booklet-landscape .report-card-page .rc-badge,
+            body.print-booklet-portrait .report-card-page .rc-badge {
+                width: 36px !important;
+                height: 36px !important;
+            }
+
+            body.print-booklet-landscape .report-card-page .rc-meta-grid,
+            body.print-booklet-portrait .report-card-page .rc-meta-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+                font-size: 8px !important;
+                padding: 4px 6px !important;
+            }
+
+            body.print-booklet-landscape .report-card-page table th,
+            body.print-booklet-landscape .report-card-page table td,
+            body.print-booklet-portrait .report-card-page table th,
+            body.print-booklet-portrait .report-card-page table td {
+                padding: 2px 3px !important;
+                font-size: 8px !important;
+            }
+
+            body.print-booklet-landscape .report-card-page .rc-fee-box,
+            body.print-booklet-landscape .report-card-page .rc-remarks-grid,
+            body.print-booklet-landscape .report-card-page .rc-signatures,
+            body.print-booklet-portrait .report-card-page .rc-fee-box,
+            body.print-booklet-portrait .report-card-page .rc-remarks-grid,
+            body.print-booklet-portrait .report-card-page .rc-signatures {
+                font-size: 8px !important;
+            }
+
+            .report-card-page > * + * {
+                margin-top: 6px !important;
+            }
+
+            .report-card-page .rc-header {
+                padding-bottom: 6px !important;
+                border-bottom-width: 2px !important;
+                gap: 8px !important;
+            }
+
+            .report-card-page .rc-badge {
+                width: 52px !important;
+                height: 52px !important;
+            }
+
+            .report-card-page .rc-school-title {
+                font-size: 18px !important;
+                line-height: 1.1 !important;
+            }
+
+            .report-card-page .rc-meta-grid {
+                padding: 6px 8px !important;
+                gap: 4px 8px !important;
+                grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+                font-size: 9.5px !important;
+            }
+
+            .report-card-page .rc-meta-grid strong {
+                font-size: 10px !important;
+            }
+
+            .report-card-page table th,
+            .report-card-page table td {
+                padding: 3px 5px !important;
+                font-size: 9.5px !important;
+                line-height: 1.15 !important;
+            }
+
+            .report-card-page .rc-fee-box {
+                padding: 6px 8px !important;
+                font-size: 9.5px !important;
+            }
+
+            .report-card-page .rc-fee-box > * + * {
+                margin-top: 2px !important;
             }
 
             .report-card-page .rc-remarks-grid {
@@ -221,7 +457,8 @@
             .assessment-print-page:last-child,
             .report-card-page:last-child,
             .report-card:last-child,
-            .report-sheet:last-child {
+            .report-sheet:last-child,
+            .report-sheet-spread:last-child {
                 page-break-after: auto !important;
                 break-after: auto !important;
             }
@@ -5587,19 +5824,127 @@
             container.innerHTML = masterSheetHtml + reportCardsHtml;
         }
 
-        function printDocument(mode) {
-            document.body.classList.remove('print-only-master', 'print-only-reports');
-            if (mode === 'master') {
-                document.body.classList.add('print-only-master');
-            } else if (mode === 'reports') {
-                document.body.classList.add('print-only-reports');
+                let dynamicPageStyleEl = null;
+
+        function setPrintPageOrientation(orientation) {
+            if (!dynamicPageStyleEl) {
+                dynamicPageStyleEl = document.createElement('style');
+                dynamicPageStyleEl.id = 'dynamic-print-page-rule';
+                document.head.appendChild(dynamicPageStyleEl);
             }
-            window.print();
-            setTimeout(() => {
-                document.body.classList.remove('print-only-master', 'print-only-reports');
-            }, 500);
+            dynamicPageStyleEl.textContent = `
+                @page {
+                    size: A4 ${orientation};
+                    margin: 5mm;
+                }
+            `;
         }
 
+        function getBookletOrder(items) {
+            const total = Math.ceil(items.length / 4) * 4;
+            const padded = [...items];
+            while (padded.length < total) {
+                padded.push(null);
+            }
+
+            const ordered = [];
+            let left = 0;
+            let right = total - 1;
+
+            for (let sheet = 0; sheet < total / 4; sheet++) {
+                ordered.push(padded[right], padded[left]);
+                left++;
+                right--;
+                ordered.push(padded[left], padded[right]);
+                left++;
+                right--;
+            }
+
+            return ordered;
+        }
+
+        function buildBookletSpreads() {
+            const cards = Array.from(document.querySelectorAll('.report-card-page'));
+            if (!cards.length) return null;
+
+            const parent = cards[0].parentElement;
+            const originalHTML = parent.innerHTML;
+
+            const orderedCards = getBookletOrder(cards);
+            parent.innerHTML = '';
+
+            for (let i = 0; i < orderedCards.length; i += 2) {
+                const spread = document.createElement('div');
+                spread.className = 'report-sheet-spread';
+
+                [orderedCards[i], orderedCards[i + 1]].forEach((card) => {
+                    if (card) {
+                        spread.appendChild(card);
+                    } else {
+                        const blank = document.createElement('div');
+                        blank.className = 'report-card-page booklet-blank';
+                        blank.setAttribute('aria-hidden', 'true');
+                        spread.appendChild(blank);
+                    }
+                });
+
+                parent.appendChild(spread);
+            }
+
+            return { parent, originalHTML };
+        }
+
+        function printDocument(mode, layout) {
+            const selectedLayout = layout || (document.getElementById('report-print-layout')?.value || 'portrait');
+
+            document.body.classList.remove(
+                'print-only-master',
+                'print-only-reports',
+                'print-booklet-portrait',
+                'print-booklet-landscape'
+            );
+
+            let bookletBackup = null;
+
+            if (mode === 'master') {
+                document.body.classList.add('print-only-master');
+                setPrintPageOrientation(selectedLayout === 'landscape' ? 'landscape' : 'portrait');
+            } else if (mode === 'reports') {
+                document.body.classList.add('print-only-reports');
+
+                if (selectedLayout === 'booklet-landscape') {
+                    document.body.classList.add('print-booklet-landscape');
+                    setPrintPageOrientation('landscape');
+                    bookletBackup = buildBookletSpreads();
+                } else if (selectedLayout === 'booklet-portrait') {
+                    document.body.classList.add('print-booklet-portrait');
+                    setPrintPageOrientation('portrait');
+                    bookletBackup = buildBookletSpreads();
+                } else if (selectedLayout === 'landscape') {
+                    setPrintPageOrientation('landscape');
+                } else {
+                    setPrintPageOrientation('portrait');
+                }
+            }
+
+            const cleanup = () => {
+                if (bookletBackup && bookletBackup.parent) {
+                    bookletBackup.parent.innerHTML = bookletBackup.originalHTML;
+                    bookletBackup = null;
+                }
+                document.body.classList.remove(
+                    'print-only-master',
+                    'print-only-reports',
+                    'print-booklet-portrait',
+                    'print-booklet-landscape'
+                );
+                window.removeEventListener('afterprint', cleanup);
+            };
+
+            window.addEventListener('afterprint', cleanup);
+            window.print();
+            setTimeout(cleanup, 1000);
+                                            }
         function exportAssessmentSheet(format) {
             window.print();
         }
