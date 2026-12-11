@@ -2040,12 +2040,16 @@ export default {
         }
 
         function assignCompetitionRanks(items, getScore) {
-            const scored = items.map((item, idx) => ({
-                item,
-                idx,
-                key: getStudentKey(item, idx),
-                score: Number(getScore(item)) || 0
-            }));
+            const scored = items.map((item, idx) => {
+                const rawScore = Number(getScore(item));
+                const safeScore = Number.isFinite(rawScore) ? rawScore : 0;
+                return {
+                    item,
+                    idx,
+                    key: getStudentKey(item, idx),
+                    score: safeScore
+                };
+            });
             scored.sort((a, b) => {
                 if (b.score !== a.score) return b.score - a.score;
                 return a.idx - b.idx;
@@ -2342,7 +2346,7 @@ export default {
 
             switchTab('history');
             renderHistoryView();
-            alert('Assessment sheet scores and positions (1st to last from highest overall total) saved and opened in Student History.');
+            alert('Assessment sheet scores and positions (1st to last from highest overall total) saved and opened in Student History & Report Cards.');
         }
 
         function renderHistoryView() {
