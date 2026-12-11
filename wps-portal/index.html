@@ -4471,18 +4471,15 @@
                     }
 
                     const { error } = await supabaseClient
-                        .from('students')
-                        .update({ subjectsData: mergedSubjectsData })
-                        .eq('id', parsedId);
+    .from('students')
+    .update({ subjectsData: mergedSubjectsData })
+    .eq('id', parsedId);
 
-                    if (error) {
-                        console.error('Supabase sync error for ' + s.name, error.message);
-                    }
-                }
-            } catch (err) {
-                console.log('Cloud sync note:', err);
-            }
-
+if (error) {
+    console.error('Supabase sync error for ' + s.name, error.message);
+} else {
+    s.subjectsData = mergedSubjectsData;
+}
             alert(`Assessment scores & positions for "${subject}" (${className} - ${term}, ${year}) have been finalized and synced!`);
             await fetchStudentsFromSupabase();
             switchTab('history');
@@ -4587,6 +4584,7 @@
             const reportCardsHtml = filteredStudents.map((s, idx) => {
                 const rankInfo = rankingMap.get(s.id);
                 const termData = (s.subjectsData && s.subjectsData[histYear] && s.subjectsData[histYear][histTerm]) ? s.subjectsData[histYear][histTerm] : {};
+                const posData = termData?._positions || s.subjectsData?.[histYear]?.[histTerm]?._positions;
                 const savedSubPositions = (termData._positions && termData._positions.subjects) ? termData._positions.subjects : {};
                 let grandTotal = 0;
 
@@ -4616,7 +4614,8 @@
                         </tr>
                     `;
                 }).join('');
-
+                const overallTotal = posData?.grandTotal ?? grandTotal ?? s.overallTotal ?? 0;
+const overallPosition = posData?.overall || rankInfo?.studentPosition || s.position || '-';
                 const avgPct = activeSubjects.length > 0 ? (grandTotal / activeSubjects.length).toFixed(1) : '0.0';
                 const totalBill = ((s.arrearsFee || 0) + (s.tuitionFee || 250) + (s.printingFee || 25) + (s.ptaFee || 5) + (s.otherFee || 20)).toFixed(2);
                 const photoHtml = (includePhotos && s.photo)
