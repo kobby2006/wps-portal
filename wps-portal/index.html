@@ -4470,18 +4470,24 @@
                         }
                     }
 
-                    const { error } = await supabaseClient
-    .from('students')
-    .update({ subjectsData: mergedSubjectsData })
-    .eq('id', parsedId);
+                                        const { error } = await supabaseClient
+                        .from('students')
+                        .update({ subjectsData: mergedSubjectsData })
+                        .eq('id', parsedId);
 
-if (error) {
-    console.error('Supabase sync error for ' + s.name, error.message);
-} else {
-    s.subjectsData = mergedSubjectsData;
-}
+                    if (error) {
+                        console.error('Supabase sync error for ' + s.name, error.message);
+                    } else {
+                        s.subjectsData = mergedSubjectsData;
+                    }
+                }
+            } catch (err) {
+                console.log('Cloud sync note:', err);
+            }
+
             alert(`Assessment scores & positions for "${subject}" (${className} - ${term}, ${year}) have been finalized and synced!`);
-            await fetchStudentsFromSupabase();
+        
+        await fetchStudentsFromSupabase();
             switchTab('history');
 
             const histYear = document.getElementById('history-year-filter');
