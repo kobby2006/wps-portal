@@ -2167,17 +2167,6 @@ export default {
                 return entry.item;
             });
 
-            if (shouldSort && rankedClassStudents.length > 0) {
-                const orderedIds = rankedClassStudents.map(s => s.id);
-                const rankOrderMap = new Map(orderedIds.map((id, i) => [id, i]));
-                studentsData.sort((a, b) => {
-                    if (a.class === selectedClass && b.class === selectedClass) {
-                        return (rankOrderMap.get(a.id) ?? 0) - (rankOrderMap.get(b.id) ?? 0);
-                    }
-                    return 0;
-                });
-            }
-
             renderGradingTable(shouldSort ? rankedClassStudents : null);
             alert(\`Scores grouped and positions updated for \${selectedClass} (\${subject} • \${term} \${year})!\`);
         }
@@ -2233,23 +2222,9 @@ export default {
             alert(\`Assessment sheet downloaded as \${format.toUpperCase()}!\`);
         }
 
-        async function finalizeAndSaveAllPositions() {
-            const histYear = document.getElementById('history-year-filter')?.value || '2026';
-            const histClass = document.getElementById('history-class-filter')?.value || classesData[0];
-            const histTerm = document.getElementById('history-term-filter')?.value || 'Term 1';
-
-            const classStudents = studentsData.filter(s => s.class === histClass);
-            if (classStudents.length === 0) {
-                alert(\`No students found in \${histClass} for \${histTerm} \${histYear}.\`);
-                return;
-            }
-
-            const subjectsToShow = (currentUser && currentUser.role === 'teacher' && currentUser.teacherSubjects && currentUser.teacherSubjects.length > 0)
-                ? currentUser.teacherSubjects
-                : standardSubjects;
-
+        function buildPositionsSnapshot(year, className, term, classStudents, subjectsToShow) {
             const rankedOverall = assignCompetitionRanks(classStudents, st =>
-                getReportCardGrandTotal(st, histYear, histTerm, subjectsToShow)
+                getReportCardGrandTotal(st, year, term, subjectsToShow)
             );
 
             const overallPositions = {};
@@ -2265,7 +2240,7 @@ export default {
             const subjectPositions = {};
             subjectsToShow.forEach(subName => {
                 const rankedSub = assignCompetitionRanks(classStudents, st =>
-                    getReportCardSubjectBreakdown(st, histYear, histTerm, subName).totalScore100
+                    getReportCardSubjectBreakdown(st, year, term, subName).totalScore100
                 );
                 const subObj = {};
                 rankedSub.forEach(entry => {
@@ -2274,26 +2249,63 @@ export default {
                 subjectPositions[subName] = subObj;
             });
 
-            const snapshot = {
-                year: histYear,
-                className: histClass,
-                term: histTerm,
+            return {
+                year,
+                className,
+                term,
                 updatedAt: new Date().toISOString(),
                 overallPositions,
                 grandTotals,
                 subjectPositions
             };
+        }
 
+        async function finalizeAndSaveAllPositions() {
+            const histYear = document.getElementById('history-year-filter')?.value || '2026';
+            const histClass = document.getElementById('history-class-filter')?.value || classesData[0];
+            const histTerm = document.getElementById('history-term-filter')?.value || 'Term 1';
+
+            const classStudents = studentsData.filter(s => s.class === histClass);
+            if (classStudents.length === 0) {
+                alert(\`No students found in \${histClass} for \${histTerm} \${histYear}.\`);
+                return;
+            }
+
+            const subjectsToShow = (currentUser && currentUser.role === 'teacher' && currentUser.teacherSubjects && currentUser.teacherSubjects.length > 0)
+                ? currentUser.teacherSubjects
+                : standardSubjects;
+
+            const snapshot = buildPositionsSnapshot(histYear, histClass, histTerm, classStudents, subjectsToShow);
             await syncPositionsToDatabase(histYear, histClass, histTerm, snapshot, classStudents);
             renderHistoryView();
             alert(\`Positions calculated from all subjects' report card totals and saved for \${histClass} (\${histTerm} \${histYear})!\`);
         }
 
-        function finalizeReports() {
+        async function finalizeReports() {
             if(studentsData.length === 0) { alert('No student reports to finalize.'); return; }
+            const year = document.getElementById('grading-year-filter')?.value || '2026';
+            const className = document.getElementById('grading-class-filter')?.value || classesData[0];
+            const term = document.getElementById('grading-term-filter')?.value || 'Term 1';
+            const classStudents = studentsData.filter(s => s.class === className);
+            const subjectsToShow = (currentUser && currentUser.role === 'teacher' && currentUser.teacherSubjects && currentUser.teacherSubjects.length > 0)
+                ? currentUser.teacherSubjects
+                : standardSubjects;
+
+            if (classStudents.length > 0) {
+                const snapshot = buildPositionsSnapshot(year, className, term, classStudents, subjectsToShow);
+                await syncPositionsToDatabase(year, className, term, snapshot, classStudents);
+            }
+
+            const histYearEl = document.getElementById('history-year-filter');
+            const histClassEl = document.getElementById('history-class-filter');
+            const histTermEl = document.getElementById('history-term-filter');
+            if (histYearEl) histYearEl.value = year;
+            if (histClassEl && className) histClassEl.value = className;
+            if (histTermEl) histTermEl.value = term;
+
             switchTab('history');
             renderHistoryView();
-            alert('Assessment sheets opened in Student History. Click "Calculate & Save Positions" to compute and save final positions.');
+            alert('Assessment sheet scores and positions saved and opened in Student History.');
         }
 
         function renderHistoryView() {
@@ -2368,7 +2380,7 @@ export default {
                 const rowsHtml = filtered.map((s, idx) => {
                     const sub = s.subjectsData?.[histYear]?.[histTerm]?.[subject] || { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
                     const { rawSba100, classScore50, examsScore50, totalScore100 } = getReportCardSubjectBreakdown(s, histYear, histTerm, subject);
-                    const subPos = savedSnapshot?.subjectPositions?.[subject]?.[s.id] || liveSubjectPosMap[subject]?.[s.id] || '-';
+                    const subPos = liveSubjectPosMap[subject]?.[s.id] || savedSnapshot?.subjectPositions?.[subject]?.[s.id] || '-';
                     const subGrade = computeGrade(totalScore100);
                     return \`
                         <tr>
@@ -2452,13 +2464,13 @@ export default {
                 const totalFee = arrears + tuition + printing + pta + other;
 
                 const overallPosDisplay =
+                    liveOverallMap[s.id] ||
                     savedSnapshot?.overallPositions?.[s.id] ||
                     s.overallPosition ||
-                    liveOverallMap[s.id] ||
                     \`1st out of \${filtered.length}\`;
                 const studentGrandTotal =
-                    savedSnapshot?.grandTotals?.[s.id] ??
                     liveGrandTotalMap[s.id] ??
+                    savedSnapshot?.grandTotals?.[s.id] ??
                     getReportCardGrandTotal(s, histYear, histTerm, subjectsToShow);
 
                 const effectiveReopeningDate = classReopeningDatesStore[posKey] || s.reopeningDate || '04/05/2026';
@@ -2467,7 +2479,7 @@ export default {
                 const subjectsHtml = subjectsToShow.map(subName => {
                     const { classScore50, examsScore50, totalScore100 } = getReportCardSubjectBreakdown(s, histYear, histTerm, subName);
                     const grade = computeGrade(totalScore100);
-                    const subPos = savedSnapshot?.subjectPositions?.[subName]?.[s.id] || liveSubjectPosMap[subName]?.[s.id] || '-';
+                    const subPos = liveSubjectPosMap[subName]?.[s.id] || savedSnapshot?.subjectPositions?.[subName]?.[s.id] || '-';
                     const remarkText = getSubjectRemark(totalScore100, grade);
                     studentRemarkSubjects.push({ name: subName, total: totalScore100 });
                     return \`
