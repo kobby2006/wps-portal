@@ -867,6 +867,37 @@ export default {
             'GHANAIAN LANGUAGE'
         ];
 
+        const subjectKeyAliases = {
+            'ENGLISH LANGUAGE': ['ENGLISH LANGUAGE', 'English Language', 'ENGLISH'],
+            'MATHEMATICS': ['MATHEMATICS', 'Mathematics', 'MATHS'],
+            'SCIENCE': ['SCIENCE', 'Integrated Science', 'INTEGRATED SCIENCE', 'Science'],
+            'INTEGRATED SCIENCE': ['Integrated Science', 'SCIENCE', 'INTEGRATED SCIENCE', 'Science'],
+            'R. M. E.': ['R. M. E.', 'RME', 'R.M.E.', 'R.M.E'],
+            'RME': ['RME', 'R. M. E.', 'R.M.E.', 'R.M.E'],
+            'CREATIVE ARTS': ['CREATIVE ARTS', 'Creative Arts'],
+            'HISTORY': ['HISTORY', 'History'],
+            'COMPUTING': ['COMPUTING', 'Computing', 'ICT'],
+            'GHANAIAN LANGUAGE': ['GHANAIAN LANGUAGE', 'Ghanaian Language']
+        };
+
+        function getStudentSubjectEntry(student, year, term, subjectName) {
+            const termObj = student?.subjectsData?.[year]?.[term];
+            if (!termObj || typeof termObj !== 'object') return null;
+            if (termObj[subjectName]) return termObj[subjectName];
+
+            const upper = String(subjectName || '').trim().toUpperCase();
+            const candidates = subjectKeyAliases[upper] || [subjectName, upper];
+            for (const cand of candidates) {
+                if (termObj[cand]) return termObj[cand];
+            }
+            const foundKey = Object.keys(termObj).find(k => k.trim().toUpperCase() === upper);
+            return foundKey ? termObj[foundKey] : null;
+        }
+
+        function getStudentKey(student, fallbackIdx = 0) {
+            return String(student?.id ?? \`row-\${fallbackIdx}\`);
+        }
+
         const storiesData = [
             {
                 title: "Kofi and the Magic Mango Tree",
@@ -1512,8 +1543,8 @@ export default {
                         const c = s.class || s.class_name;
                         if (c && !classesData.includes(c)) classesData.push(c);
                     });
-                    studentsData = data.map(s => ({
-                        id: s.id || Date.now(),
+                    studentsData = data.map((s, idx) => ({
+                        id: s.id ?? \`stu-\${idx + 1}\`,
                         name: s.name || s.student_name || 'Unknown Student',
                         class: s.class || s.class_name || 'Basic 4',
                         gender: s.gender || 'Male',
@@ -1597,8 +1628,6 @@ export default {
                 renderEditStudentsTable();
             }
             if (tabId === 'history') {
-                await fetchCloudSettings();
-                await fetchStudentsFromSupabase();
                 renderHistoryClassDropdown();
                 renderHistoryView();
             }
@@ -1977,7 +2006,7 @@ export default {
         }
 
         function getReportCardSubjectBreakdown(student, year, term, subjectName) {
-            const sub = student?.subjectsData?.[year]?.[term]?.[subjectName] || {
+            const sub = getStudentSubjectEntry(student, year, term, subjectName) || {
                 indTest1: 0,
                 groupTest: 0,
                 indTest2: 0,
@@ -2014,6 +2043,7 @@ export default {
             const scored = items.map((item, idx) => ({
                 item,
                 idx,
+                key: getStudentKey(item, idx),
                 score: Number(getScore(item)) || 0
             }));
             scored.sort((a, b) => {
@@ -2045,7 +2075,7 @@ export default {
             );
 
             ranked.forEach(entry => {
-                rankMap.set(entry.item.id, entry.rankLabel);
+                rankMap.set(entry.key, entry.rankLabel);
             });
             return rankMap;
         }
@@ -2057,10 +2087,11 @@ export default {
             const activeSubject = subjectFilter || document.getElementById('grading-subject-filter')?.value;
             const subMap = activeSubject ? computeSubjectPositionsForClass(selectedClass, year, term, activeSubject) : new Map();
 
-            classStudents.forEach(s => {
+            classStudents.forEach((s, idx) => {
+                const sKey = getStudentKey(s, idx);
                 s.subjectTotal = activeSubject ? getReportCardSubjectBreakdown(s, year, term, activeSubject).totalScore100 : 0;
                 s.overallTotal = getReportCardGrandTotal(s, year, term, standardSubjects);
-                if (activeSubject) s.position = subMap.get(s.id) || '-';
+                if (activeSubject) s.position = subMap.get(sKey) || '-';
             });
 
             return classStudents;
@@ -2072,9 +2103,10 @@ export default {
             const selectedClass = selectGrading ? selectGrading.value : classesData[0];
             const term = document.getElementById('grading-term-filter').value;
             const subject = document.getElementById('grading-subject-filter').value;
+            const baseClassStudents = studentsData.filter(s => s.class === selectedClass);
             let filteredStudents = Array.isArray(orderedStudents)
                 ? orderedStudents.filter(s => s.class === selectedClass)
-                : studentsData.filter(s => s.class === selectedClass);
+                : baseClassStudents;
             const tbody = document.getElementById('grading-table-body');
             if(!tbody) return;
             if(filteredStudents.length === 0) {
@@ -2083,17 +2115,22 @@ export default {
             }
             const subRankMap = computeSubjectPositionsForClass(selectedClass, year, term, subject);
             tbody.innerHTML = filteredStudents.map((s, idx) => {
-                const globalIdx = studentsData.findIndex(item => item.id === s.id);
+                const globalIdx = studentsData.findIndex(item => item === s || String(item.id) === String(s.id));
+                const baseIdx = baseClassStudents.findIndex(item => item === s || String(item.id) === String(s.id));
+                const sKey = getStudentKey(s, baseIdx >= 0 ? baseIdx : idx);
                 if(!s.subjectsData) s.subjectsData = {};
                 if(!s.subjectsData[year]) s.subjectsData[year] = {};
                 if(!s.subjectsData[year][term]) s.subjectsData[year][term] = {};
+                const existingEntry = getStudentSubjectEntry(s, year, term, subject);
                 if(!s.subjectsData[year][term][subject]) {
-                    s.subjectsData[year][term][subject] = { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
+                    s.subjectsData[year][term][subject] = existingEntry
+                        ? { ...existingEntry }
+                        : { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
                 }
                 const sub = s.subjectsData[year][term][subject];
                 const { rawSba100, classScore50, examsScore50, totalScore100 } = getReportCardSubjectBreakdown(s, year, term, subject);
                 const grade = computeGrade(totalScore100);
-                const posText = subRankMap.get(s.id) || s.position || \`\${idx + 1}\${getOrdinal(idx + 1)}\`;
+                const posText = subRankMap.get(sKey) || s.position || \`\${idx + 1}\${getOrdinal(idx + 1)}\`;
                 return \`
                     <tr>
                         <td class="p-2.5 font-medium">\${idx + 1}. \${s.name}</td>
@@ -2127,9 +2164,10 @@ export default {
             if (!studentsData[index].subjectsData[year]) studentsData[index].subjectsData[year] = {};
             if (!studentsData[index].subjectsData[year][term]) studentsData[index].subjectsData[year][term] = {};
             if (!studentsData[index].subjectsData[year][term][subject]) {
-                studentsData[index].subjectsData[year][term][subject] = {
-                    indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0
-                };
+                const existingEntry = getStudentSubjectEntry(studentsData[index], year, term, subject);
+                studentsData[index].subjectsData[year][term][subject] = existingEntry
+                    ? { ...existingEntry }
+                    : { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
             }
 
             studentsData[index].subjectsData[year][term][subject][field] = num;
@@ -2168,7 +2206,7 @@ export default {
             });
 
             renderGradingTable(shouldSort ? rankedClassStudents : null);
-            alert(\`Scores grouped and positions updated for \${selectedClass} (\${subject} • \${term} \${year})!\`);
+            alert(\`Scores grouped and positions updated from highest to lowest for \${selectedClass} (\${subject} • \${term} \${year})!\`);
         }
 
         function calculateGrades() {
@@ -2178,15 +2216,14 @@ export default {
             const subject = document.getElementById('grading-subject-filter').value;
             const selectedClass = document.getElementById('grading-class-filter')?.value || classesData[0];
 
+            const classStudents = studentsData.filter(s => s.class === selectedClass);
             const subRankMap = computeSubjectPositionsForClass(selectedClass, year, term, subject);
-            studentsData
-                .filter(s => s.class === selectedClass)
-                .forEach(s => {
-                    s.position = subRankMap.get(s.id) || '-';
-                });
+            classStudents.forEach((s, idx) => {
+                s.position = subRankMap.get(getStudentKey(s, idx)) || '-';
+            });
 
             renderGradingTable();
-            alert('Grades, totals, and subject positions successfully computed!');
+            alert('Grades, totals, and subject positions (1st to last from highest overall total) successfully computed!');
         }
 
         function getOrdinal(n) {
@@ -2207,9 +2244,9 @@ export default {
             
             const subRankMap = computeSubjectPositionsForClass(className, year, term, subject);
             studentsData.filter(s => s.class === className).forEach((s, idx) => {
-                const sub = s.subjectsData?.[year]?.[term]?.[subject] || { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
+                const sub = getStudentSubjectEntry(s, year, term, subject) || { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
                 const { rawSba100, classScore50, examsScore50, totalScore100 } = getReportCardSubjectBreakdown(s, year, term, subject);
-                const pos = subRankMap.get(s.id) || s.position || 'Pending';
+                const pos = subRankMap.get(getStudentKey(s, idx)) || s.position || 'Pending';
                 const gradeText = computeGrade(totalScore100);
                 content += \`\${idx + 1}\\t\${s.name}\\t\${sub.indTest1}\\t\${sub.groupTest}\\t\${sub.indTest2}\\t\${sub.homework}\\t\${rawSba100}\\t\${classScore50}\\t\${sub.exam}\\t\${examsScore50}\\t\${totalScore100}\\t\${gradeText}\\t\${pos}\\t\${getSubjectRemark(totalScore100, gradeText)}\\n\`;
             });
@@ -2231,8 +2268,8 @@ export default {
             const grandTotals = {};
             rankedOverall.forEach(entry => {
                 const label = \`\${entry.rankLabel} out of \${classStudents.length}\`;
-                overallPositions[entry.item.id] = label;
-                grandTotals[entry.item.id] = entry.score;
+                overallPositions[entry.key] = label;
+                grandTotals[entry.key] = entry.score;
                 entry.item.overallPosition = label;
                 entry.item.grandTotal = entry.score;
             });
@@ -2244,7 +2281,7 @@ export default {
                 );
                 const subObj = {};
                 rankedSub.forEach(entry => {
-                    subObj[entry.item.id] = entry.rankLabel;
+                    subObj[entry.key] = entry.rankLabel;
                 });
                 subjectPositions[subName] = subObj;
             });
@@ -2278,7 +2315,7 @@ export default {
             const snapshot = buildPositionsSnapshot(histYear, histClass, histTerm, classStudents, subjectsToShow);
             await syncPositionsToDatabase(histYear, histClass, histTerm, snapshot, classStudents);
             renderHistoryView();
-            alert(\`Positions calculated from all subjects' report card totals and saved for \${histClass} (\${histTerm} \${histYear})!\`);
+            alert(\`Positions calculated from highest overall total (1st to last) and saved for \${histClass} (\${histTerm} \${histYear})!\`);
         }
 
         async function finalizeReports() {
@@ -2305,7 +2342,7 @@ export default {
 
             switchTab('history');
             renderHistoryView();
-            alert('Assessment sheet scores and positions saved and opened in Student History.');
+            alert('Assessment sheet scores and positions (1st to last from highest overall total) saved and opened in Student History.');
         }
 
         function renderHistoryView() {
@@ -2356,8 +2393,8 @@ export default {
             const liveOverallMap = {};
             const liveGrandTotalMap = {};
             rankedOverall.forEach(entry => {
-                liveOverallMap[entry.item.id] = \`\${entry.rankLabel} out of \${filtered.length}\`;
-                liveGrandTotalMap[entry.item.id] = entry.score;
+                liveOverallMap[entry.key] = \`\${entry.rankLabel} out of \${filtered.length}\`;
+                liveGrandTotalMap[entry.key] = entry.score;
             });
 
             const liveSubjectPosMap = {};
@@ -2367,7 +2404,7 @@ export default {
                 );
                 const subObj = {};
                 rankedSub.forEach(entry => {
-                    subObj[entry.item.id] = entry.rankLabel;
+                    subObj[entry.key] = entry.rankLabel;
                 });
                 liveSubjectPosMap[subName] = subObj;
             });
@@ -2378,9 +2415,10 @@ export default {
 
             const masterAssessmentSheetsHtml = subjectsToShow.map(subject => {
                 const rowsHtml = filtered.map((s, idx) => {
-                    const sub = s.subjectsData?.[histYear]?.[histTerm]?.[subject] || { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
+                    const sKey = getStudentKey(s, idx);
+                    const sub = getStudentSubjectEntry(s, histYear, histTerm, subject) || { indTest1: 0, groupTest: 0, indTest2: 0, homework: 0, exam: 0 };
                     const { rawSba100, classScore50, examsScore50, totalScore100 } = getReportCardSubjectBreakdown(s, histYear, histTerm, subject);
-                    const subPos = liveSubjectPosMap[subject]?.[s.id] || savedSnapshot?.subjectPositions?.[subject]?.[s.id] || '-';
+                    const subPos = liveSubjectPosMap[subject]?.[sKey] || savedSnapshot?.subjectPositions?.[subject]?.[sKey] || '-';
                     const subGrade = computeGrade(totalScore100);
                     return \`
                         <tr>
@@ -2455,7 +2493,8 @@ export default {
                 \`;
             }).join('');
 
-            const individualReportCardsHtml = filtered.map((s) => {
+            const individualReportCardsHtml = filtered.map((s, idx) => {
+                const sKey = getStudentKey(s, idx);
                 const arrears = parseFloat(s.arrearsFee) || 0;
                 const tuition = parseFloat(s.tuitionFee) || 250;
                 const printing = parseFloat(s.printingFee) || 25;
@@ -2464,13 +2503,13 @@ export default {
                 const totalFee = arrears + tuition + printing + pta + other;
 
                 const overallPosDisplay =
-                    liveOverallMap[s.id] ||
-                    savedSnapshot?.overallPositions?.[s.id] ||
+                    liveOverallMap[sKey] ||
+                    savedSnapshot?.overallPositions?.[sKey] ||
                     s.overallPosition ||
                     \`1st out of \${filtered.length}\`;
                 const studentGrandTotal =
-                    liveGrandTotalMap[s.id] ??
-                    savedSnapshot?.grandTotals?.[s.id] ??
+                    liveGrandTotalMap[sKey] ??
+                    savedSnapshot?.grandTotals?.[sKey] ??
                     getReportCardGrandTotal(s, histYear, histTerm, subjectsToShow);
 
                 const effectiveReopeningDate = classReopeningDatesStore[posKey] || s.reopeningDate || '04/05/2026';
@@ -2479,7 +2518,7 @@ export default {
                 const subjectsHtml = subjectsToShow.map(subName => {
                     const { classScore50, examsScore50, totalScore100 } = getReportCardSubjectBreakdown(s, histYear, histTerm, subName);
                     const grade = computeGrade(totalScore100);
-                    const subPos = liveSubjectPosMap[subName]?.[s.id] || savedSnapshot?.subjectPositions?.[subName]?.[s.id] || '-';
+                    const subPos = liveSubjectPosMap[subName]?.[sKey] || savedSnapshot?.subjectPositions?.[subName]?.[sKey] || '-';
                     const remarkText = getSubjectRemark(totalScore100, grade);
                     studentRemarkSubjects.push({ name: subName, total: totalScore100 });
                     return \`
@@ -2501,7 +2540,7 @@ export default {
                     : autoClassTeacherRemark;
                 const escapedTeacherRemark = String(resolvedTeacherRemark).replace(/"/g, '&quot;');
 
-                const studentIdx = studentsData.findIndex(item => item.id === s.id);
+                const studentIdx = studentsData.findIndex(item => item === s || String(item.id) === String(s.id));
 
                 return \`
                     <div class="report-card-page bg-white p-6 md:p-8 pb-12 rounded-xl shadow-lg border-2 border-slate-300 max-w-3xl mx-auto space-y-4 text-slate-900 font-sans">
