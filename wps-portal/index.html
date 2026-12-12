@@ -1036,96 +1036,97 @@
                 </section>
 
                 <!-- TAB: TEACHERS' RESOURCES HUB (GES STANDARD) -->
-                <section id="tab-resource-hub" class="hidden space-y-6">
-                    <div class="bg-white p-6 rounded-2xl shadow border border-slate-100 space-y-5">
-                        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b pb-4">
-                            <div>
-                                <h2 class="text-xl font-bold text-slate-900">Teachers' Resources Hub (GES Standard Curriculum)</h2>
-                                <p class="text-xs text-slate-500 mt-1">Cascading filters from Nursery to JHS 1 with class-assigned subjects, TLM lesson delivery guides, and printable flashcards.</p>
-                            </div>
-                            <div class="flex gap-2 bg-slate-100 p-1 rounded-xl">
-                                <button type="button" id="btn-view-tlm" onclick="switchResourceHubView('tlm')" class="px-4 py-2 rounded-lg text-xs font-bold bg-blue-900 text-white shadow">TLMs Guide View</button>
-                                <button type="button" id="btn-view-flashcards" onclick="switchResourceHubView('flashcards')" class="px-4 py-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-white">Interactive Flashcards</button>
-                            </div>
-                        </div>
+                function switchResourceHubView(view) {
+    const tlmView = document.getElementById('ges-tlm-view');
+    const flashView = document.getElementById('ges-flashcards-view');
+    const btnTlm = document.getElementById('btn-view-tlm');
+    const btnFlash = document.getElementById('btn-view-flashcards');
 
-                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-50 p-4 rounded-2xl border">
-                            <div>
-                                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">1. Select Class (Nursery – JHS 1)</label>
-                                <select id="ges-class-filter" onchange="onGesClassChange()" class="w-full p-2.5 border rounded-xl text-xs bg-white font-bold text-blue-950">
-                                    <option value="Nursery 1">Nursery 1</option>
-                                    <option value="Nursery 2">Nursery 2</option>
-                                    <option value="KG 1">KG 1</option>
-                                    <option value="KG 2">KG 2</option>
-                                    <option value="Basic 1">Basic 1</option>
-                                    <option value="Basic 2">Basic 2</option>
-                                    <option value="Basic 3">Basic 3</option>
-                                    <option value="Basic 4" selected>Basic 4</option>
-                                    <option value="Basic 5">Basic 5</option>
-                                    <option value="Basic 6">Basic 6</option>
-                                    <option value="JHS 1">JHS 1</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">2. Select Subject (Class Assigned)</label>
-                                <select id="ges-subject-filter" onchange="onGesSubjectChange()" class="w-full p-2.5 border rounded-xl text-xs bg-white font-bold text-blue-950"></select>
-                            </div>
-                            <div>
-                                <label class="block text-xs font-bold uppercase text-slate-600 mb-1">3. Select Curriculum Topic</label>
-                                <select id="ges-topic-filter" onchange="renderGesResourceContent()" class="w-full p-2.5 border rounded-xl text-xs bg-white font-bold text-blue-950"></select>
-                            </div>
-                        </div>
+    const isFlash = view === 'flashcards';
+    if (tlmView) tlmView.classList.toggle('hidden', isFlash);
+    if (flashView) flashView.classList.toggle('hidden', !isFlash);
 
-                        <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 flex flex-wrap justify-between items-center gap-3 text-xs">
-                            <div>
-                                <span class="font-bold text-blue-950 uppercase">Strand:</span>
-                                <span id="ges-meta-strand" class="text-slate-800 font-semibold ml-1">--</span>
-                            </div>
-                            <div>
-                                <span class="font-bold text-blue-950 uppercase">Sub-Strand:</span>
-                                <span id="ges-meta-substrand" class="text-slate-800 font-semibold ml-1">--</span>
-                            </div>
-                            <div>
-                                <span class="px-3 py-1 bg-amber-200 text-amber-950 font-bold rounded-full" id="ges-meta-code">GES Standard</span>
-                            </div>
-                        </div>
+    if (btnTlm && btnFlash) {
+        btnTlm.className = isFlash
+            ? 'px-4 py-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-white'
+            : 'px-4 py-2 rounded-lg text-xs font-bold bg-blue-900 text-white shadow';
+        btnFlash.className = isFlash
+            ? 'px-4 py-2 rounded-lg text-xs font-bold bg-blue-900 text-white shadow'
+            : 'px-4 py-2 rounded-lg text-xs font-bold text-slate-700 hover:bg-white';
+    }
+}
 
-                        <div id="ges-tlm-view" class="space-y-4">
-                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                <div class="bg-slate-50 p-4 rounded-xl border space-y-2">
-                                    <h4 class="font-bold text-xs uppercase text-blue-950">Performance Objective</h4>
-                                    <p id="tlm-objective" class="text-xs text-slate-700 leading-relaxed">--</p>
-                                </div>
-                                <div class="bg-amber-50/70 p-4 rounded-xl border border-amber-200 space-y-2">
-                                    <h4 class="font-bold text-xs uppercase text-amber-950">Low-Cost / Local Materials Needed</h4>
-                                    <ul id="tlm-materials" class="text-xs text-slate-700 list-disc pl-4 space-y-1"></ul>
-                                </div>
-                                <div class="bg-emerald-50/70 p-4 rounded-xl border border-emerald-200 space-y-2">
-                                    <h4 class="font-bold text-xs uppercase text-emerald-950">Teacher Preparation</h4>
-                                    <p id="tlm-preparation" class="text-xs text-slate-700 leading-relaxed">--</p>
-                                </div>
-                            </div>
+function onGesClassChange() {
+    const classSel = document.getElementById('ges-class-filter');
+    const subjectSel = document.getElementById('ges-subject-filter');
+    if (!classSel || !subjectSel) return;
 
-                            <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
-                                <h4 class="font-bold text-sm text-blue-950 border-b pb-2">GES Lesson Delivery Steps</h4>
-                                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                                    <div class="p-4 rounded-xl bg-blue-50/50 border border-blue-100 space-y-1.5">
-                                        <span class="px-2.5 py-0.5 bg-blue-900 text-white text-[10px] font-bold rounded-full uppercase">Phase 1: Starter (10 mins)</span>
-                                        <p id="tlm-step-starter" class="text-xs text-slate-700 leading-relaxed pt-1">--</p>
-                                    </div>
-                                    <div class="p-4 rounded-xl bg-indigo-50/50 border border-indigo-100 space-y-1.5">
-                                        <span class="px-2.5 py-0.5 bg-indigo-900 text-white text-[10px] font-bold rounded-full uppercase">Phase 2: Main Activity (35 mins)</span>
-                                        <p id="tlm-step-main" class="text-xs text-slate-700 leading-relaxed pt-1">--</p>
-                                    </div>
-                                    <div class="p-4 rounded-xl bg-amber-50/50 border border-amber-100 space-y-1.5">
-                                        <span class="px-2.5 py-0.5 bg-amber-700 text-white text-[10px] font-bold rounded-full uppercase">Phase 3: Plenary / Reflection (15 mins)</span>
-                                        <p id="tlm-step-plenary" class="text-xs text-slate-700 leading-relaxed pt-1">--</p>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
+    const selectedClass = classSel.value;
+    let subjects = typeof getSubjectsForClass === 'function' ? getSubjectsForClass(selectedClass) : [];
 
-                        <div id="ges-flashcards-view" class="hidden space-y-5">
+    if (typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'teacher') {
+        const allowed = typeof getAllowedSubjects === 'function' ? getAllowedSubjects() : [];
+        if (allowed.length > 0) {
+            subjects = subjects.filter(s => allowed.includes(s));
+        }
+    }
+
+    subjectSel.innerHTML = subjects
+        .map(sub => `<option value="${escapeHtml(sub)}">${escapeHtml(sub)}</option>`)
+        .join('');
+
+    onGesSubjectChange();
+}
+
+function onGesSubjectChange() {
+    const classSel = document.getElementById('ges-class-filter');
+    const subjectSel = document.getElementById('ges-subject-filter');
+    const topicSel = document.getElementById('ges-topic-filter');
+    if (!classSel || !subjectSel || !topicSel) return;
+
+    const cls = classSel.value;
+    const sub = subjectSel.value;
+    const topics = (typeof gesCurriculumData !== 'undefined' && gesCurriculumData[cls]?.[sub]) || [];
+
+    topicSel.innerHTML = topics.length
+        ? topics.map((t, idx) => `<option value="${idx}">${escapeHtml(t.topic || t.title || 'Topic ' + (idx + 1))}</option>`).join('')
+        : `<option value="">No topics available</option>`;
+
+    renderGesResourceContent();
+}
+
+function renderGesResourceContent() {
+    const classSel = document.getElementById('ges-class-filter');
+    const subjectSel = document.getElementById('ges-subject-filter');
+    const topicSel = document.getElementById('ges-topic-filter');
+
+    const cls = classSel?.value || '';
+    const sub = subjectSel?.value || '';
+    const idx = topicSel?.value !== '' ? Number(topicSel?.value) : -1;
+    const item = idx >= 0 && typeof gesCurriculumData !== 'undefined'
+        ? gesCurriculumData[cls]?.[sub]?.[idx]
+        : null;
+
+    document.getElementById('ges-meta-strand').textContent = item?.strand || '--';
+    document.getElementById('ges-meta-substrand').textContent = item?.substrand || '--';
+    document.getElementById('ges-meta-code').textContent = item?.code || 'GES Standard';
+    document.getElementById('tlm-objective').textContent = item?.objective || '--';
+    document.getElementById('tlm-preparation').textContent = item?.preparation || '--';
+    document.getElementById('tlm-step-starter').textContent = item?.starter || '--';
+    document.getElementById('tlm-step-main').textContent = item?.main || '--';
+    document.getElementById('tlm-step-plenary').textContent = item?.plenary || '--';
+
+    const matList = document.getElementById('tlm-materials');
+    if (matList) {
+        matList.innerHTML = '';
+        (item?.materials || []).forEach(m => {
+            const li = document.createElement('li');
+            li.textContent = m;
+            matList.appendChild(li);
+        });
+    }
+}
+                            <div id="ges-flashcards-view" class="hidden space-y-5">
                             <div class="flex flex-wrap justify-between items-center gap-3">
                                 <p class="text-xs font-semibold text-slate-600">Click the flashcard below to flip between Prompt/Term (Front) and Explanation/Answer (Back).</p>
                                 <button type="button" onclick="printFlashcardsSheet()" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl shadow flex items-center gap-2">
