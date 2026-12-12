@@ -4407,23 +4407,20 @@ function restrictTeacherDropdowns() {
                 );
 
                 if (matchedTeacher) {
-                    const clsArr = Array.isArray(matchedTeacher.teacherClass)
-                        ? matchedTeacher.teacherClass
-                        : (typeof matchedTeacher.teacherClass === 'string' && matchedTeacher.teacherClass ? matchedTeacher.teacherClass.split(',').map(s => s.trim()) : []);
-                    const subArr = Array.isArray(matchedTeacher.teacherSubjects)
-                        ? matchedTeacher.teacherSubjects
-                        : (typeof matchedTeacher.teacherSubjects === 'string' && matchedTeacher.teacherSubjects ? matchedTeacher.teacherSubjects.split(',').map(s => s.trim()) : []);
+    const clsArr = parseFlexibleList(matchedTeacher.class ?? matchedTeacher.teacherClass ?? matchedTeacher.assigned_classes);
+    const subArr = parseFlexibleList(matchedTeacher.subjects ?? matchedTeacher.teacherSubjects ?? matchedTeacher.assigned_subjects);
 
-                    currentUser = {
-                        role: 'teacher',
-                        name: matchedTeacher.name,
-                        teacherClass: clsArr,
-                        teacherSubjects: subArr
-                    };
-                } else {
-                    alert("Invalid Teacher Credentials! Ensure your email/name and PIN match your registered account.");
-                    return;
-                }
+    currentUser = {
+        role: 'teacher',
+        name: matchedTeacher.name,
+        teacherClass: clsArr,
+        teacherSubjects: subArr,
+        assignment: matchedTeacher.assignment || ''
+    };
+} else {
+    alert("Invalid Teacher Credentials! Ensure your email/name and PIN match your registered account.");
+    return;
+}
             }
 
             document.getElementById('auth-screen').classList.add('hidden');
