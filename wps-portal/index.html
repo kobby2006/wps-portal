@@ -3733,7 +3733,7 @@
             }, 500);
         }
 
-           const UPPER_PRIMARY_CLASSES = ['Basic 4', 'Basic 5', 'Basic 6'];
+    const UPPER_PRIMARY_CLASSES = ['Basic 4', 'Basic 5', 'Basic 6'];
 
 function parseFlexibleList(val) {
     if (Array.isArray(val)) return val.map(v => String(v).trim()).filter(Boolean);
@@ -3751,23 +3751,33 @@ function parseFlexibleList(val) {
     return [];
 }
 
+function getKnownClassPool() {
+    const base = Array.isArray(window.classesData) ? window.classesData : [];
+    const domSelect = document.getElementById('grading-class-filter');
+    const domOpts = domSelect ? Array.from(domSelect.options).map(o => o.value).filter(Boolean) : [];
+    return Array.from(new Set([...base, ...domOpts]));
+}
+
 function normalizeClassLabel(cls) {
     const raw = String(cls || '').trim();
     if (!raw) return '';
     const lower = raw.toLowerCase();
-    const pool = Array.isArray(classesData) ? classesData : [];
+    const pool = getKnownClassPool();
+
+    const exact = pool.find(c => String(c).trim().toLowerCase() === lower);
+    if (exact) return exact;
 
     if (lower === 'kindergarten 1' || lower === 'kg1' || lower === 'kg 1') {
-        return pool.find(c => c.trim().toLowerCase() === 'kg 1') || 'KG 1';
+        return pool.find(c => ['kindergarten 1', 'kg 1', 'kg1'].includes(String(c).trim().toLowerCase())) || 'Kindergarten 1';
     }
     if (lower === 'kindergarten 2' || lower === 'kg2' || lower === 'kg 2') {
-        return pool.find(c => c.trim().toLowerCase() === 'kg 2') || 'KG 2';
+        return pool.find(c => ['kindergarten 2', 'kg 2', 'kg2'].includes(String(c).trim().toLowerCase())) || 'Kindergarten 2';
     }
     if (lower === 'nursery' || lower === 'nursery 1') {
-        return pool.find(c => c.trim().toLowerCase() === 'nursery 1') || 'Nursery 1';
+        return pool.find(c => ['nursery', 'nursery 1'].includes(String(c).trim().toLowerCase())) || 'Nursery';
     }
     if (lower === 'nursery 2') {
-        return pool.find(c => c.trim().toLowerCase() === 'nursery 2') || 'Nursery 2';
+        return pool.find(c => ['nursery 2', 'nursery'].includes(String(c).trim().toLowerCase())) || 'Nursery 2';
     }
     if (lower === 'primary 1' || lower === 'p1') return 'Basic 1';
     if (lower === 'primary 2' || lower === 'p2') return 'Basic 2';
@@ -3776,8 +3786,7 @@ function normalizeClassLabel(cls) {
     if (lower === 'primary 5' || lower === 'p5') return 'Basic 5';
     if (lower === 'primary 6' || lower === 'p6') return 'Basic 6';
 
-    const exact = pool.find(c => c.trim().toLowerCase() === lower);
-    return exact || raw;
+    return raw;
 }
 
 function normalizeSubjectLabel(sub) {
@@ -3787,8 +3796,8 @@ function normalizeSubjectLabel(sub) {
     if (cleaned === 'SCIENCE' || cleaned === 'INTEGRATED SCIENCE') return 'INTEGRATED SCIENCE';
     if (cleaned === 'CREATIVE ARTS' || cleaned === 'CREATIVE ARTS & DESIGN') return 'CREATIVE ARTS & DESIGN';
 
-    const pool = Array.isArray(standardSubjects) ? standardSubjects : [];
-    const exact = pool.find(s => s.trim().toUpperCase().replace(/\s+/g, ' ') === cleaned);
+    const pool = Array.isArray(window.standardSubjects) ? window.standardSubjects : [];
+    const exact = pool.find(s => String(s).trim().toUpperCase().replace(/\s+/g, ' ') === cleaned);
     return exact || cleaned;
 }
 
@@ -3801,11 +3810,13 @@ function inferClassesFromAssignment(assignmentStr) {
     const text = String(assignmentStr || '');
     if (!text) return [];
     const baseText = text.split('(')[0].split('—')[0];
-    const pool = Array.isArray(classesData) ? classesData : [];
     const candidates = Array.from(new Set([
-        ...pool,
-        'Nursery 1', 'Nursery 2', 'KG 1', 'KG 2',
-        'Basic 1', 'Basic 2', 'Basic 3', 'Basic 4', 'Basic 5', 'Basic 6'
+        ...getKnownClassPool(),
+        'Nursery', 'Nursery 1', 'Nursery 2',
+        'Kindergarten 1', 'Kindergarten 2',
+        'KG 1', 'KG 2',
+        'Basic 1', 'Basic 2', 'Basic 3', 'Basic 4', 'Basic 5', 'Basic 6',
+        'JHS 1', 'JHS 2', 'JHS 3'
     ]));
     const matched = [];
 
@@ -3818,9 +3829,9 @@ function inferClassesFromAssignment(assignmentStr) {
     });
 
     if (matched.length === 0) {
-        if (/\bkindergarten\s*1\b/i.test(baseText)) matched.push(normalizeClassLabel('KG 1'));
-        if (/\bkindergarten\s*2\b/i.test(baseText)) matched.push(normalizeClassLabel('KG 2'));
-        if (/\bnursery\b/i.test(baseText) && !/\bnursery\s*2\b/i.test(baseText)) matched.push(normalizeClassLabel('Nursery 1'));
+        if (/\bkindergarten\s*1\b/i.test(baseText)) matched.push(normalizeClassLabel('Kindergarten 1'));
+        if (/\bkindergarten\s*2\b/i.test(baseText)) matched.push(normalizeClassLabel('Kindergarten 2'));
+        if (/\bnursery\b/i.test(baseText) && !/\bnursery\s*2\b/i.test(baseText)) matched.push(normalizeClassLabel('Nursery'));
     }
     return matched;
 }
@@ -3840,7 +3851,6 @@ function inferSubjectsFromAssignment(assignmentStr) {
 function normalizeTeacherRecord(t) {
     const rawClasses = parseFlexibleList(t.assigned_classes ?? t.teacherClass);
     const inferredClasses = inferClassesFromAssignment(t.assignment);
-    // Prefer assignment inference whenever rawClasses is empty, or merge if rawClasses only had unmapped labels
     const sourceClasses = rawClasses.length > 0 ? rawClasses : inferredClasses;
     const normalizedClasses = Array.from(new Set(sourceClasses.map(normalizeClassLabel).filter(Boolean)));
 
@@ -3851,7 +3861,7 @@ function normalizeTeacherRecord(t) {
 
     const displayName = t.name || t.full_name || 'Teacher';
     const displayAssignment = t.assignment || (
-        `${normalizedClasses.join(', ') || 'No Class Assigned'}${normalizedSubjects.length ? ' (' + normalizedSubjects.join(', ') + ')' : ' (All Subjects)'}`
+        `${normalizedClasses.join(', ') || 'All Classes'}${normalizedSubjects.length ? ' (' + normalizedSubjects.join(', ') + ')' : ' (All Subjects)'}`
     );
 
     return {
@@ -3868,26 +3878,30 @@ function normalizeTeacherRecord(t) {
 }
 
 function getAllowedClasses() {
-    if (!currentUser) return [];
-    if (currentUser.role === 'admin') return Array.isArray(classesData) ? classesData : [];
+    const user = typeof currentUser !== 'undefined' ? currentUser : null;
+    const allClasses = getKnownClassPool();
+    if (!user || user.role === 'admin') return allClasses;
 
-    const raw = Array.isArray(currentUser.teacherClass)
-        ? currentUser.teacherClass
-        : parseFlexibleList(currentUser.teacherClass ?? currentUser.assigned_classes);
-    const inferred = inferClassesFromAssignment(currentUser.assignment);
+    const raw = Array.isArray(user.teacherClass)
+        ? user.teacherClass
+        : parseFlexibleList(user.teacherClass ?? user.assigned_classes);
+    const inferred = inferClassesFromAssignment(user.assignment);
     const combined = raw.length > 0 ? raw : inferred;
-    return Array.from(new Set(combined.map(normalizeClassLabel).filter(Boolean)));
+    const normalized = Array.from(new Set(combined.map(normalizeClassLabel).filter(Boolean)));
+
+    return normalized.length > 0 ? normalized : allClasses;
 }
 
 function getAllowedSubjects(targetClass = null) {
-    if (!currentUser) return [];
-    if (currentUser.role === 'admin') return Array.isArray(standardSubjects) ? standardSubjects : [];
+    const user = typeof currentUser !== 'undefined' ? currentUser : null;
+    const allSubjects = Array.isArray(window.standardSubjects) ? window.standardSubjects : [];
+    if (!user || user.role === 'admin') return allSubjects;
 
     const allowedClasses = getAllowedClasses();
-    const raw = Array.isArray(currentUser.teacherSubjects)
-        ? currentUser.teacherSubjects
-        : parseFlexibleList(currentUser.teacherSubjects ?? currentUser.assigned_subjects);
-    const inferred = inferSubjectsFromAssignment(currentUser.assignment);
+    const raw = Array.isArray(user.teacherSubjects)
+        ? user.teacherSubjects
+        : parseFlexibleList(user.teacherSubjects ?? user.assigned_subjects);
+    const inferred = inferSubjectsFromAssignment(user.assignment);
     const normalizedSubjects = Array.from(new Set((raw.length > 0 ? raw : inferred).map(normalizeSubjectLabel).filter(Boolean)));
 
     const clsNormalized = targetClass ? normalizeClassLabel(targetClass) : null;
@@ -3899,30 +3913,31 @@ function getAllowedSubjects(targetClass = null) {
         return normalizedSubjects;
     }
 
-    return Array.isArray(standardSubjects) ? standardSubjects : [];
+    return allSubjects;
 }
 
 function isClassAllowed(className) {
-    if (!currentUser) return false;
-    if (currentUser.role === 'admin') return true;
-    const normTarget = normalizeClassLabel(className).toLowerCase();
-    if (!normTarget) return false;
+    const user = typeof currentUser !== 'undefined' ? currentUser : null;
+    if (!user || user.role === 'admin') return true;
     const allowed = getAllowedClasses().map(c => normalizeClassLabel(c).toLowerCase());
-    return allowed.includes(normTarget);
+    if (allowed.length === 0) return true;
+    const target = normalizeClassLabel(className).toLowerCase();
+    return target ? allowed.includes(target) : true;
 }
 
 function isSubjectAllowed(subjectName, targetClass = null) {
-    if (!currentUser) return false;
-    if (currentUser.role === 'admin') return true;
+    const user = typeof currentUser !== 'undefined' ? currentUser : null;
+    if (!user || user.role === 'admin') return true;
     const allowed = getAllowedSubjects(targetClass).map(s => normalizeSubjectLabel(s).toLowerCase());
-    if (allowed.length === 0) return false;
-    return allowed.includes(normalizeSubjectLabel(subjectName).toLowerCase());
+    if (allowed.length === 0) return true;
+    const target = normalizeSubjectLabel(subjectName).toLowerCase();
+    return target ? allowed.includes(target) : true;
 }
 
 function getStudentsForCurrentTeacher(studentsList = []) {
+    const user = typeof currentUser !== 'undefined' ? currentUser : null;
     const list = Array.isArray(studentsList) ? studentsList : [];
-    if (!currentUser) return [];
-    if (currentUser.role === 'admin') return list;
+    if (!user || user.role === 'admin') return list;
     return list.filter(student => {
         const studentClass = student.className ?? student.class_name ?? student.class ?? '';
         return isClassAllowed(studentClass);
@@ -3930,9 +3945,9 @@ function getStudentsForCurrentTeacher(studentsList = []) {
 }
 
 function getHistoryRecordsForCurrentTeacher(historyList = []) {
+    const user = typeof currentUser !== 'undefined' ? currentUser : null;
     const list = Array.isArray(historyList) ? historyList : [];
-    if (!currentUser) return [];
-    if (currentUser.role === 'admin') return list;
+    if (!user || user.role === 'admin') return list;
 
     return list.filter(record => {
         const recClass = record.className ?? record.class_name ?? record.class ?? '';
@@ -3947,22 +3962,25 @@ function getHistoryRecordsForCurrentTeacher(historyList = []) {
 }
 
 function restrictTeacherDropdowns() {
-    if (!currentUser || currentUser.role !== 'teacher') return;
+    const user = typeof currentUser !== 'undefined' ? currentUser : null;
+    if (!user || user.role !== 'teacher') return;
 
     const allowedClasses = getAllowedClasses();
     const allowedClassKeys = allowedClasses.map(c => normalizeClassLabel(c).toLowerCase());
 
     ['grading-class-filter', 'history-class-filter', 'attendance-class-filter', 'fee-class-filter', 'perf-class-filter', 's-class'].forEach(id => {
         const el = document.getElementById(id);
-        if (!el) return;
+        if (!el || allowedClasses.length === 0) return;
 
+        const currentVal = el.value;
         el.innerHTML = allowedClasses
             .map(cls => `<option value="${escapeHtml(cls)}">${escapeHtml(cls)}</option>`)
             .join('');
 
-        if (el.options.length > 0 && !allowedClassKeys.includes(normalizeClassLabel(el.value).toLowerCase())) {
-            el.value = el.options[0].value;
-        }
+        const matchedOpt = Array.from(el.options).find(
+            o => normalizeClassLabel(o.value).toLowerCase() === normalizeClassLabel(currentVal).toLowerCase()
+        );
+        el.value = matchedOpt ? matchedOpt.value : el.options[0].value;
     });
 
     const gradingClassEl = document.getElementById('grading-class-filter');
@@ -3978,11 +3996,20 @@ function restrictTeacherDropdowns() {
                 opt.remove();
             }
         });
+        if (gradingSubject.options.length === 0) {
+            allowedSubjects.forEach(sub => {
+                const opt = document.createElement('option');
+                opt.value = sub;
+                opt.textContent = sub;
+                gradingSubject.appendChild(opt);
+            });
+        }
         if (gradingSubject.options.length > 0 && !allowedSubjectKeys.includes(currentSubKey)) {
             gradingSubject.value = gradingSubject.options[0].value;
         }
     }
         }
+
         function switchTab(tabId) {
             const tabs = [
                 'dashboard', 'assessment', 'performance', 'strengths', 'history', 'lms', 'resource-hub', 'english-library',
