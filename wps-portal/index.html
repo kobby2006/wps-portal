@@ -5144,516 +5144,515 @@
             await saveCloudSettings();
             alert(`Administrator ${name} registered!`);
         });
+async function postAnnouncement() {
+    const textVal = document.getElementById('announcement-text')?.value.trim();
+    const file = document.getElementById('announcement-photo-input')?.files?.[0];
+    if (textVal) globalAnnouncementText = textVal;
+    if (file) {
+        globalAnnouncementImgUrl = await readFileAsDataUrl(file);
+        galleryPhotos.unshift({
+            url: globalAnnouncementImgUrl,
+            caption: textVal || 'School Announcement Photo'
+        });
+    }
+    updateAnnouncementViews();
+    renderGalleryGrids();
+    await saveCloudSettings();
+    alert('Announcement published!');
+}
 
-        async function postAnnouncement() {
-            const textVal = document.getElementById('announcement-text')?.value.trim();
-            const file = document.getElementById('announcement-photo-input')?.files?.[0];
-            if (textVal) globalAnnouncementText = textVal;
-            if (file) {
-                globalAnnouncementImgUrl = await readFileAsDataUrl(file);
-                galleryPhotos.unshift({
-                    url: globalAnnouncementImgUrl,
-                    caption: textVal || 'School Announcement Photo'
-                });
-            }
-            updateAnnouncementViews();
-            renderGalleryGrids();
-            await saveCloudSettings();
-            alert('Announcement published!');
-        }
+function updateAnnouncementViews() {
+    const modalText = document.getElementById('modal-announcement-text');
+    const teacherText = document.getElementById('teacher-announcement-display');
+    if (modalText) modalText.innerText = globalAnnouncementText;
+    if (teacherText) teacherText.innerText = globalAnnouncementText;
 
-        function updateAnnouncementViews() {
-            const modalText = document.getElementById('modal-announcement-text');
-            const teacherText = document.getElementById('teacher-announcement-display');
-            if (modalText) modalText.innerText = globalAnnouncementText;
-            if (teacherText) teacherText.innerText = globalAnnouncementText;
+    const modalImgWrap = document.getElementById('modal-announcement-image-container');
+    const modalImg = document.getElementById('modal-announcement-img');
+    const teacherImgWrap = document.getElementById('teacher-announcement-image-display');
+    const teacherImg = document.getElementById('teacher-announcement-img-preview');
 
-            const modalImgWrap = document.getElementById('modal-announcement-image-container');
-            const modalImg = document.getElementById('modal-announcement-img');
-            const teacherImgWrap = document.getElementById('teacher-announcement-image-display');
-            const teacherImg = document.getElementById('teacher-announcement-img-preview');
+    if (globalAnnouncementImgUrl) {
+        if (modalImg) modalImg.src = globalAnnouncementImgUrl;
+        if (modalImgWrap) modalImgWrap.classList.remove('hidden');
+        if (teacherImg) teacherImg.src = globalAnnouncementImgUrl;
+        if (teacherImgWrap) teacherImgWrap.classList.remove('hidden');
+    } else {
+        if (modalImgWrap) modalImgWrap.classList.add('hidden');
+        if (teacherImgWrap) teacherImgWrap.classList.add('hidden');
+    }
+}
 
-            if (globalAnnouncementImgUrl) {
-                if (modalImg) modalImg.src = globalAnnouncementImgUrl;
-                if (modalImgWrap) modalImgWrap.classList.remove('hidden');
-                if (teacherImg) teacherImg.src = globalAnnouncementImgUrl;
-                if (teacherImgWrap) teacherImgWrap.classList.remove('hidden');
-            } else {
-                if (modalImgWrap) modalImgWrap.classList.add('hidden');
-                if (teacherImgWrap) teacherImgWrap.classList.add('hidden');
-            }
-        }
+function closeAnnouncementModal() {
+    document.getElementById('announcement-modal')?.classList.add('hidden');
+}
 
-        function closeAnnouncementModal() {
-            document.getElementById('announcement-modal').classList.add('hidden');
-        }
+async function togglePortalLock() {
+    portalLocked = !portalLocked;
+    updatePortalLockUI();
+    await saveCloudSettings();
+}
 
-        async function togglePortalLock() {
-            portalLocked = !portalLocked;
-            updatePortalLockUI();
-            await saveCloudSettings();
-        }
+function updatePortalLockUI() {
+    const label = document.getElementById('portal-lock-status-label');
+    const btn = document.getElementById('portal-lock-btn');
+    if (label) {
+        label.innerText = portalLocked ? 'Locked (Teacher login restricted)' : 'Unlocked (Teachers can log in)';
+        label.className = portalLocked ? 'text-red-700 font-bold' : 'text-emerald-700 font-bold';
+    }
+    if (btn) {
+        btn.innerText = portalLocked ? 'Unlock Portal for Teachers' : 'Lock Portal for Teachers';
+    }
+}
 
-        function updatePortalLockUI() {
-            const label = document.getElementById('portal-lock-status-label');
-            const btn = document.getElementById('portal-lock-btn');
-            if (label) {
-                label.innerText = portalLocked ? 'Locked (Teacher login restricted)' : 'Unlocked (Teachers can log in)';
-                label.className = portalLocked ? 'text-red-700 font-bold' : 'text-emerald-700 font-bold';
-            }
-            if (btn) {
-                btn.innerText = portalLocked ? 'Unlock Portal for Teachers' : 'Lock Portal for Teachers';
-            }
-        }
+async function uploadMultiplePhotos() {
+    const input = document.getElementById('multi-photo-file');
+    if (!input || !input.files || input.files.length === 0) {
+        alert('Please select one or more photos first.');
+        return;
+    }
+    for (let i = 0; i < input.files.length; i++) {
+        const url = await readFileAsDataUrl(input.files[i]);
+        galleryPhotos.unshift({
+            url,
+            caption: `School Activity Photo (${i + 1})`
+        });
+    }
+    input.value = '';
+    renderGalleryGrids();
+    await saveCloudSettings();
+    alert('Photos uploaded to gallery!');
+}
 
-        async function uploadMultiplePhotos() {
-            const input = document.getElementById('multi-photo-file');
-            if (!input || !input.files || input.files.length === 0) {
-                alert('Please select one or more photos first.');
-                return;
-            }
-            for (let i = 0; i < input.files.length; i++) {
-                const url = await readFileAsDataUrl(input.files[i]);
-                galleryPhotos.unshift({
-                    url,
-                    caption: `School Activity Photo (${i + 1})`
-                });
-            }
-            input.value = '';
-            renderGalleryGrids();
-            await saveCloudSettings();
-            alert('Photos uploaded to gallery!');
-        }
+function renderGalleryGrids() {
+    const grids = [document.getElementById('gallery-grid'), document.getElementById('teacher-gallery-grid')].filter(Boolean);
+    if (!galleryPhotos || galleryPhotos.length === 0) {
+        grids.forEach(g => {
+            g.innerHTML = `<p class="text-slate-400 italic text-sm">No photos uploaded yet.</p>`;
+        });
+        return;
+    }
+    const html = galleryPhotos.map((p, idx) => `
+        <div class="bg-white rounded-xl border overflow-hidden shadow-sm flex flex-col justify-between">
+            <img src="${escapeHtml(p.url)}" alt="${escapeHtml(p.caption || 'Photo ' + (idx + 1))}" class="w-full h-36 object-cover">
+            <div class="p-2.5 flex justify-between items-center gap-2">
+                <span class="text-xs font-semibold text-slate-700 truncate">${escapeHtml(p.caption || 'School Photo')}</span>
+                <a href="${escapeHtml(p.url)}" download="school_photo_${idx + 1}.jpg" class="text-[11px] font-bold text-blue-900 underline whitespace-nowrap">Download</a>
+            </div>
+        </div>
+    `).join('');
+    grids.forEach(g => { g.innerHTML = html; });
+}
 
-        function renderGalleryGrids() {
-            const grids = [document.getElementById('gallery-grid'), document.getElementById('teacher-gallery-grid')].filter(Boolean);
-            if (!galleryPhotos || galleryPhotos.length === 0) {
-                grids.forEach(g => {
-                    g.innerHTML = `<p class="text-slate-400 italic text-sm">No photos uploaded yet.</p>`;
-                });
-                return;
-            }
-            const html = galleryPhotos.map((p, idx) => `
-                <div class="bg-white rounded-xl border overflow-hidden shadow-sm flex flex-col justify-between">
-                    <img src="${escapeHtml(p.url)}" alt="${escapeHtml(p.caption || 'Photo ' + (idx + 1))}" class="w-full h-36 object-cover">
-                    <div class="p-2.5 flex justify-between items-center gap-2">
-                        <span class="text-xs font-semibold text-slate-700 truncate">${escapeHtml(p.caption || 'School Photo')}</span>
-                        <a href="${escapeHtml(p.url)}" download="school_photo_${idx + 1}.jpg" class="text-[11px] font-bold text-blue-900 underline whitespace-nowrap">Download</a>
-                    </div>
-                </div>
-            `).join('');
-            grids.forEach(g => { g.innerHTML = html; });
-        }
+const themeHeaderMap = {
+    navy: 'bg-blue-950 text-white shadow-md px-6 py-3 flex justify-between items-center no-print border-b-2 border-amber-500 transition-colors duration-300',
+    independence: 'bg-gradient-to-r from-red-800 via-amber-500 to-emerald-800 text-white shadow-md px-6 py-3 flex justify-between items-center no-print border-b-2 border-white transition-colors duration-300',
+    constitution: 'bg-amber-950 text-amber-100 shadow-md px-6 py-3 flex justify-between items-center no-print border-b-2 border-amber-400 transition-colors duration-300',
+    farmers: 'bg-emerald-900 text-white shadow-md px-6 py-3 flex justify-between items-center no-print border-b-2 border-amber-400 transition-colors duration-300',
+    christmas: 'bg-gradient-to-r from-red-800 to-emerald-900 text-white shadow-md px-6 py-3 flex justify-between items-center no-print border-b-2 border-amber-300 transition-colors duration-300',
+    slate: 'bg-slate-800 text-white shadow-md px-6 py-3 flex justify-between items-center no-print border-b-2 border-slate-400 transition-colors duration-300'
+};
 
-        const themeHeaderMap = {
-            navy: 'bg-blue-950 text-white shadow-md px-6 py-3 flex justify-between items-center no-print border-b-2 border-amber-500 transition-colors duration-300',
-            independence: 'bg-gradient-to-r from-red-800 via-amber-500 to-emerald-800 text-white shadow-md px-6 py-3 flex justify-between items-center no-print border-b-2 border-white transition-colors duration-300',
-            constitution: 'bg-amber-950 text-amber-100 shadow-md px-6 py-3 flex justify-between items-center no-print border-b-2 border-amber-400 transition-colors duration-300',
-            farmers: 'bg-emerald-900 text-white shadow-md px-6 py-3 flex justify-between items-center no-print border-b-2 border-amber-400 transition-colors duration-300',
-            christmas: 'bg-gradient-to-r from-red-800 to-emerald-900 text-white shadow-md px-6 py-3 flex justify-between items-center no-print border-b-2 border-amber-300 transition-colors duration-300',
-            slate: 'bg-slate-800 text-white shadow-md px-6 py-3 flex justify-between items-center no-print border-b-2 border-slate-400 transition-colors duration-300'
-        };
+async function setTheme(themeKey) {
+    activeThemeColor = themeKey || 'navy';
+    const header = document.getElementById('theme-header');
+    if (header && themeHeaderMap[activeThemeColor]) {
+        header.className = themeHeaderMap[activeThemeColor];
+    }
+    await saveCloudSettings();
+}
 
-        async function setTheme(themeKey) {
-            activeThemeColor = themeKey || 'navy';
-            const header = document.getElementById('theme-header');
-            if (header && themeHeaderMap[activeThemeColor]) {
-                header.className = themeHeaderMap[activeThemeColor];
-            }
-            await saveCloudSettings();
-        }
+function exportThemeJson() {
+    const payload = { activeThemeColor, activeLoginAnimation, schoolProfile };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'wps_portal_theme.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
-        function exportThemeJson() {
-            const payload = { activeThemeColor, activeLoginAnimation, schoolProfile };
-            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = 'wps_portal_theme.json';
-            a.click();
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
-        }
-
-        async function importThemeJson(event) {
-            const file = event?.target?.files?.[0];
-            if (!file) return;
-            try {
-                const parsed = JSON.parse(await file.text());
-                if (parsed.activeThemeColor) await setTheme(parsed.activeThemeColor);
-                if (parsed.activeLoginAnimation) applyLoginAnimation(parsed.activeLoginAnimation);
-                if (parsed.schoolProfile) {
-                    schoolProfile = { ...schoolProfile, ...parsed.schoolProfile };
-                    localStorage.setItem('wps_school_profile', JSON.stringify(schoolProfile));
-                    applyProfileToUI();
-                }
-                await saveCloudSettings();
-                alert('Theme configuration imported!');
-            } catch (err) {
-                alert('Invalid JSON file.');
-            }
-        }
-
-        async function saveSchoolProfile() {
-            schoolProfile = {
-                name: document.getElementById('profile-school-name')?.value.trim() || 'Wesley Preparatory School',
-                location: document.getElementById('profile-school-location')?.value.trim() || 'Assorko-Essaman',
-                motto: document.getElementById('profile-school-motto')?.value.trim() || 'Knowledge and Integrity'
-            };
+async function importThemeJson(event) {
+    const file = event?.target?.files?.[0];
+    if (!file) return;
+    try {
+        const parsed = JSON.parse(await file.text());
+        if (parsed.activeThemeColor) await setTheme(parsed.activeThemeColor);
+        if (parsed.activeLoginAnimation) applyLoginAnimation(parsed.activeLoginAnimation);
+        if (parsed.schoolProfile) {
+            schoolProfile = { ...schoolProfile, ...parsed.schoolProfile };
             localStorage.setItem('wps_school_profile', JSON.stringify(schoolProfile));
             applyProfileToUI();
-            await saveCloudSettings();
-            alert('School profile saved!');
         }
+        await saveCloudSettings();
+        alert('Theme configuration imported!');
+    } catch (err) {
+        alert('Invalid JSON file.');
+    }
+}
 
-        async function uploadLMSDocument() {
-            const title = document.getElementById('lms-doc-title')?.value.trim();
-            const desc = document.getElementById('lms-doc-desc')?.value.trim() || '';
-            const file = document.getElementById('lms-doc-file')?.files?.[0];
-            if (!title || !file) {
-                alert('Please provide a document title and select a file.');
-                return;
-            }
-            const dataUrl = await readFileAsDataUrl(file);
-            lmsDocuments.unshift({
-                title,
-                desc,
-                fileName: file.name,
-                dataUrl
-            });
-            document.getElementById('lms-doc-title').value = '';
-            document.getElementById('lms-doc-desc').value = '';
-            document.getElementById('lms-doc-file').value = '';
-            renderLmsDocuments();
-            await saveCloudSettings();
-            alert('Document uploaded to LMS vault!');
-        }
+async function saveSchoolProfile() {
+    schoolProfile = {
+        name: document.getElementById('profile-school-name')?.value.trim() || 'Wesley Preparatory School',
+        location: document.getElementById('profile-school-location')?.value.trim() || 'Assorko-Essaman',
+        motto: document.getElementById('profile-school-motto')?.value.trim() || 'Knowledge and Integrity'
+    };
+    localStorage.setItem('wps_school_profile', JSON.stringify(schoolProfile));
+    applyProfileToUI();
+    await saveCloudSettings();
+    alert('School profile saved!');
+}
 
-        function renderLmsDocuments() {
-            const grid = document.getElementById('lms-documents-grid');
-            if (!grid || !lmsDocuments || lmsDocuments.length === 0) return;
-            grid.innerHTML = lmsDocuments.map(doc => `
-                <div class="bg-slate-50 p-4 rounded-xl border flex justify-between items-center gap-3">
-                    <div>
-                        <h4 class="font-bold text-xs text-blue-950">${escapeHtml(doc.title)}</h4>
-                        <p class="text-[11px] text-slate-600">${escapeHtml(doc.desc || doc.fileName)}</p>
-                    </div>
-                    <a href="${escapeHtml(doc.dataUrl)}" download="${escapeHtml(doc.fileName)}" class="px-3 py-1.5 bg-blue-900 text-white text-xs font-bold rounded-lg hover:bg-blue-800 whitespace-nowrap">Download</a>
-                </div>
-            `).join('');
-        }
+async function uploadLMSDocument() {
+    const title = document.getElementById('lms-doc-title')?.value.trim();
+    const desc = document.getElementById('lms-doc-desc')?.value.trim() || '';
+    const file = document.getElementById('lms-doc-file')?.files?.[0];
+    if (!title || !file) {
+        alert('Please provide a document title and select a file.');
+        return;
+    }
+    const dataUrl = await readFileAsDataUrl(file);
+    lmsDocuments.unshift({
+        title,
+        desc,
+        fileName: file.name,
+        dataUrl
+    });
+    document.getElementById('lms-doc-title').value = '';
+    document.getElementById('lms-doc-desc').value = '';
+    document.getElementById('lms-doc-file').value = '';
+    renderLmsDocuments();
+    await saveCloudSettings();
+    alert('Document uploaded to LMS vault!');
+}
 
-        async function saveGeminiKey() {
-            const keyInput = document.getElementById('gemini-api-key');
-            const keyVal = keyInput ? keyInput.value.trim() : '';
-            if (!keyVal) {
-                alert('Please paste a valid Gemini API key.');
-                return;
-            }
-            storedGeminiKey = keyVal;
-            await saveCloudSettings();
-            alert('Gemini API key saved!');
-        }
+function renderLmsDocuments() {
+    const grid = document.getElementById('lms-documents-grid');
+    if (!grid || !lmsDocuments || lmsDocuments.length === 0) return;
+    grid.innerHTML = lmsDocuments.map(doc => `
+        <div class="bg-slate-50 p-4 rounded-xl border flex justify-between items-center gap-3">
+            <div>
+                <h4 class="font-bold text-xs text-blue-950">${escapeHtml(doc.title)}</h4>
+                <p class="text-[11px] text-slate-600">${escapeHtml(doc.desc || doc.fileName)}</p>
+            </div>
+            <a href="${escapeHtml(doc.dataUrl)}" download="${escapeHtml(doc.fileName)}" class="px-3 py-1.5 bg-blue-900 text-white text-xs font-bold rounded-lg hover:bg-blue-800 whitespace-nowrap">Download</a>
+        </div>
+    `).join('');
+}
 
-        function setAiPrompt(text) {
-            const ta = document.getElementById('ai-user-query');
-            if (ta) ta.value = text;
-        }
+async function saveGeminiKey() {
+    const keyInput = document.getElementById('gemini-api-key');
+    const keyVal = keyInput ? keyInput.value.trim() : '';
+    if (!keyVal) {
+        alert('Please paste a valid Gemini API key.');
+        return;
+    }
+    storedGeminiKey = keyVal;
+    await saveCloudSettings();
+    alert('Gemini API key saved!');
+}
 
-        function generateCustomPrompt() {
-            const grade = document.getElementById('prompt-grade')?.value || 'Basic 4';
-            const subject = document.getElementById('prompt-subject')?.value || 'Mathematics';
-            const goal = document.getElementById('prompt-goal')?.value.trim() || 'Core concepts';
-            const prompt = `Create a structured GES lesson plan for ${grade} ${subject} on "${goal}" including starter, main activity, TLMs, and plenary.`;
-            setAiPrompt(prompt);
-            askAICopilot();
-        }
+function setAiPrompt(text) {
+    const ta = document.getElementById('ai-user-query');
+    if (ta) ta.value = text;
+}
 
-        async function askAICopilot() {
-            const query = document.getElementById('ai-user-query')?.value.trim();
-            const box = document.getElementById('ai-response-box');
-            const content = document.getElementById('ai-response-content');
-            if (!query) {
-                alert('Please enter a question first.');
-                return;
-            }
-            if (!storedGeminiKey) {
-                alert('No Gemini API key configured yet. Admin can save one in the Live Gemini AI Assistant tab.');
-                return;
-            }
-            if (box) box.classList.remove('hidden');
-            if (content) content.innerText = 'Thinking with Gemini...';
+function generateCustomPrompt() {
+    const grade = document.getElementById('prompt-grade')?.value || 'Basic 4';
+    const subject = document.getElementById('prompt-subject')?.value || 'Mathematics';
+    const goal = document.getElementById('prompt-goal')?.value.trim() || 'Core concepts';
+    const prompt = `Create a structured GES lesson plan for ${grade} ${subject} on "${goal}" including starter, main activity, TLMs, and plenary.`;
+    setAiPrompt(prompt);
+    askAICopilot();
+}
 
-            try {
-                const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(storedGeminiKey)}`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        contents: [{ parts: [{ text: query }] }]
-                    })
-                });
-                const json = await res.json();
-                const reply = json?.candidates?.[0]?.content?.parts?.[0]?.text || 'No response text returned.';
-                if (content) content.innerText = reply;
-            } catch (err) {
-                if (content) content.innerText = 'Error calling Gemini API: ' + err.message;
-            }
-        }
+async function askAICopilot() {
+    const query = document.getElementById('ai-user-query')?.value.trim();
+    const box = document.getElementById('ai-response-box');
+    const content = document.getElementById('ai-response-content');
+    if (!query) {
+        alert('Please enter a question first.');
+        return;
+    }
+    if (!storedGeminiKey) {
+        alert('No Gemini API key configured yet. Admin can save one in the Live Gemini AI Assistant tab.');
+        return;
+    }
+    if (box) box.classList.remove('hidden');
+    if (content) content.innerText = 'Thinking with Gemini...';
 
-        function downloadAiAsDoc() {
-            const text = document.getElementById('ai-response-content')?.innerText || '';
-            const blob = new Blob([`<html><body><pre>${escapeHtml(text)}</pre></body></html>`], { type: 'application/msword' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = 'Gemini_AI_Response.doc';
-            a.click();
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
-        }
-
-        function openPasswordResetModal() {
-            document.getElementById('password-reset-modal').classList.remove('hidden');
-        }
-
-        function closePasswordResetModal() {
-            document.getElementById('password-reset-modal').classList.add('hidden');
-        }
-
-        function submitPasswordResetRequest() {
-            const email = document.getElementById('reset-email-input')?.value.trim();
-            if (!email) {
-                alert('Please enter your email or username.');
-                return;
-            }
-            alert(`Password/PIN reset request submitted for ${email}. Please contact the Headmaster/Admin.`);
-            closePasswordResetModal();
-        }
-
-        function openAccountRecoveryModal() {
-            document.getElementById('account-recovery-modal').classList.remove('hidden');
-        }
-
-        function closeAccountRecoveryModal() {
-            document.getElementById('account-recovery-modal').classList.add('hidden');
-        }
-
-        let genderChartInstance = null;
-        let classChartInstance = null;
-
-        function renderCharts() {
-            const genderCanvas = document.getElementById('genderChart');
-            const classCanvas = document.getElementById('classChart');
-
-            const maleCount = studentsData.filter(s => (s.gender || '').toLowerCase() === 'male').length;
-            const femaleCount = studentsData.filter(s => (s.gender || '').toLowerCase() === 'female').length;
-
-            if (genderCanvas && window.Chart) {
-                if (genderChartInstance) genderChartInstance.destroy();
-                genderChartInstance = new Chart(genderCanvas.getContext('2d'), {
-                    type: 'doughnut',
-                    data: {
-                        labels: ['Male', 'Female'],
-                        datasets: [{
-                            data: [maleCount, femaleCount],
-                            backgroundColor: ['#1e3a8a', '#f59e0b']
-                        }]
-                    },
-                    options: { responsive: true, maintainAspectRatio: false }
-                });
-            }
-
-            if (classCanvas && window.Chart) {
-                if (classChartInstance) classChartInstance.destroy();
-                const counts = classesData.map(c => studentsData.filter(s => s.class === c).length);
-                classChartInstance = new Chart(classCanvas.getContext('2d'), {
-                    type: 'bar',
-                    data: {
-                        labels: classesData,
-                        datasets: [{
-                            label: 'Students',
-                            data: counts,
-                            backgroundColor: '#1e3a8a'
-                        }]
-                    },
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
-                    }
-                });
-            }
-        }
-
-        function switchTab(tabName) {
-            const sections = document.querySelectorAll('main > section');
-            sections.forEach(sec => sec.classList.add('hidden'));
-            const target = document.getElementById(`tab-${tabName}`);
-            if (target) target.classList.remove('hidden');
-
-            if (tabName === 'dashboard') renderCharts();
-            if (tabName === 'assessment') renderGradingTable();
-            if (tabName === 'performance') renderPerformanceTab();
-            if (tabName === 'strengths') populateStrengthsDropdown();
-            if (tabName === 'history') renderHistoryView();
-            if (tabName === 'attendance') renderAttendanceRegister();
-            if (tabName === 'fees') renderFeesTable();
-            if (tabName === 'students') renderEditStudentsTable();
-            if (tabName === 'classes') renderClassesList();
-            if (tabName === 'teachers') { refreshTeacherAssignmentCheckboxes(); renderTeachersList(); }
-            if (tabName === 'admins') renderAdminsList();
-            if (tabName === 'billing') renderBillingTab();
-            if (tabName === 'headteacher-items') renderHeadteacherItemsPreview();
-            if (tabName === 'holiday') renderHolidayTab();
-            if (tabName === 'english-library') initEnglishLibrary();
-            if (tabName === 'resource-hub') { onGesClassChange(); renderGesResourceContent(); }
-            if (tabName === 'gallery' || tabName === 'teacher-gallery') renderGalleryGrids();
-        }
-
-        async function fetchStudentsFromCloud() {
-            try {
-                const { data, error } = await supabaseClient.from('students').select('*').order('id', { ascending: true });
-                if (!error && Array.isArray(data) && data.length > 0) {
-                    studentsData = data.map(item => ({
-                        ...item,
-                        subjectsData: item.subjectsData || {}
-                    }));
-                }
-            } catch (e) {
-                console.log('Students fetch note:', e);
-            }
-        }
-
-        async function saveCloudSettings() {
-            try {
-                const settingsPayload = {
-                    id: 1,
-                    portalLocked,
-                    globalAnnouncementText,
-                    globalAnnouncementImgUrl,
-                    globalReopeningDate,
-                    activeLoginAnimation,
-                    activeThemeColor,
-                    schoolProfile,
-                    timetableText,
-                    feeCategories,
-                    headteacherClassItems,
-                    classesData,
-                    teachersList,
-                    adminsList,
-                    galleryPhotos,
-                    lmsDocuments,
-                    storedGeminiKey
-                };
-                await supabaseClient.from('school_settings').upsert(settingsPayload);
-            } catch (e) {
-                console.log('Cloud settings save note:', e);
-            }
-        }
-
-        async function loadCloudSettings() {
-            try {
-                const { data, error } = await supabaseClient.from('school_settings').select('*').eq('id', 1).maybeSingle();
-                if (!error && data) {
-                    if (typeof data.portalLocked === 'boolean') portalLocked = data.portalLocked;
-                    if (data.globalAnnouncementText) globalAnnouncementText = data.globalAnnouncementText;
-                    if (data.globalAnnouncementImgUrl) globalAnnouncementImgUrl = data.globalAnnouncementImgUrl;
-                    if (data.globalReopeningDate) globalReopeningDate = data.globalReopeningDate;
-                    if (data.activeLoginAnimation) activeLoginAnimation = data.activeLoginAnimation;
-                    if (data.activeThemeColor) activeThemeColor = data.activeThemeColor;
-                    if (data.schoolProfile) schoolProfile = { ...schoolProfile, ...data.schoolProfile };
-                    if (data.timetableText) timetableText = data.timetableText;
-                    if (Array.isArray(data.feeCategories) && data.feeCategories.length > 0) feeCategories = data.feeCategories;
-                    if (data.headteacherClassItems) headteacherClassItems = data.headteacherClassItems;
-                    if (Array.isArray(data.classesData) && data.classesData.length > 0) classesData = data.classesData;
-                    if (Array.isArray(data.teachersList) && data.teachersList.length > 0) teachersList = data.teachersList.map(normalizeTeacherRecord);
-                    if (Array.isArray(data.adminsList) && data.adminsList.length > 0) adminsList = data.adminsList;
-                    if (Array.isArray(data.galleryPhotos)) galleryPhotos = data.galleryPhotos;
-                    if (Array.isArray(data.lmsDocuments)) lmsDocuments = data.lmsDocuments;
-                    if (data.storedGeminiKey) storedGeminiKey = data.storedGeminiKey;
-                }
-            } catch (e) {
-                console.log('Cloud settings load note:', e);
-            }
-        }
-
-        document.getElementById('login-form')?.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const role = document.getElementById('login-role')?.value;
-            const userInput = (document.getElementById('login-user')?.value || '').trim().toLowerCase();
-            const passInput = document.getElementById('login-pass')?.value || '';
-
-            await loadCloudSettings();
-            await fetchStudentsFromCloud();
-            await fetchBillsAndPayments();
-
-            if (role === 'admin') {
-                const matchedAdmin = adminsList.find(a =>
-                    (a.email && a.email.toLowerCase() === userInput) ||
-                    (a.name && a.name.toLowerCase() === userInput)
-                );
-                if (!matchedAdmin || matchedAdmin.password !== passInput) {
-                    alert('Invalid Admin credentials.');
-                    return;
-                }
-                currentUser = { ...matchedAdmin, role: 'admin' };
-                document.getElementById('admin-nav-section')?.classList.remove('hidden');
-                document.getElementById('teacher-nav-section')?.classList.add('hidden');
-                document.getElementById('admin-compute-positions-btn')?.classList.remove('hidden');
-                document.getElementById('admin-reopening-date-box')?.classList.remove('hidden');
-                document.getElementById('admin-gemini-section')?.classList.remove('hidden');
-                document.getElementById('admin-lms-upload-section')?.classList.remove('hidden');
-            } else {
-                if (portalLocked) {
-                    alert('Teacher portal is currently locked by Administration for maintenance.');
-                    return;
-                }
-                const matchedTeacher = teachersList.map(normalizeTeacherRecord).find(t =>
-                    (t.email && t.email.toLowerCase() === userInput) ||
-                    (t.name && t.name.toLowerCase() === userInput)
-                );
-                if (!matchedTeacher || matchedTeacher.password !== passInput) {
-                    alert('Invalid Teacher credentials.');
-                    return;
-                }
-                currentUser = { ...matchedTeacher, role: 'teacher' };
-                document.getElementById('admin-nav-section')?.classList.add('hidden');
-                document.getElementById('teacher-nav-section')?.classList.remove('hidden');
-                document.getElementById('admin-compute-positions-btn')?.classList.add('hidden');
-                document.getElementById('admin-reopening-date-box')?.classList.add('hidden');
-                document.getElementById('admin-gemini-section')?.classList.add('hidden');
-                document.getElementById('admin-lms-upload-section')?.classList.add('hidden');
-            }
-
-            document.getElementById('welcome-name').innerText = currentUser.name;
-            document.getElementById('user-badge').innerText = currentUser.role;
-            document.getElementById('auth-screen').classList.add('hidden');
-            document.getElementById('app-shell').classList.remove('hidden');
-
-            applyProfileToUI();
-            setTheme(activeThemeColor);
-            populateClassDropdowns();
-            updateAnnouncementViews();
-            renderGalleryGrids();
-            renderLmsDocuments();
-            updatePortalLockUI();
-            switchTab('dashboard');
-            document.getElementById('announcement-modal')?.classList.remove('hidden');
+    try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(storedGeminiKey)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                contents: [{ parts: [{ text: query }] }]
+            })
         });
+        const json = await res.json();
+        const reply = json?.candidates?.[0]?.content?.parts?.[0]?.text || 'No response text returned.';
+        if (content) content.innerText = reply;
+    } catch (err) {
+        if (content) content.innerText = 'Error calling Gemini API: ' + err.message;
+    }
+}
 
-        function logout() {
-            currentUser = null;
-            document.getElementById('app-shell')?.classList.add('hidden');
-            document.getElementById('auth-screen')?.classList.remove('hidden');
-            document.getElementById('login-form')?.reset();
-            applyLoginAnimation(activeLoginAnimation);
+function downloadAiAsDoc() {
+    const text = document.getElementById('ai-response-content')?.innerText || '';
+    const blob = new Blob([`<html><body><pre>${escapeHtml(text)}</pre></body></html>`], { type: 'application/msword' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'Gemini_AI_Response.doc';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function openPasswordResetModal() {
+    document.getElementById('password-reset-modal')?.classList.remove('hidden');
+}
+
+function closePasswordResetModal() {
+    document.getElementById('password-reset-modal')?.classList.add('hidden');
+}
+
+function submitPasswordResetRequest() {
+    const email = document.getElementById('reset-email-input')?.value.trim();
+    if (!email) {
+        alert('Please enter your email or username.');
+        return;
+    }
+    alert(`Password/PIN reset request submitted for ${email}. Please contact the Headmaster/Admin.`);
+    closePasswordResetModal();
+}
+
+function openAccountRecoveryModal() {
+    document.getElementById('account-recovery-modal')?.classList.remove('hidden');
+}
+
+function closeAccountRecoveryModal() {
+    document.getElementById('account-recovery-modal')?.classList.add('hidden');
+}
+
+let genderChartInstance = null;
+let classChartInstance = null;
+
+function renderCharts() {
+    const genderCanvas = document.getElementById('genderChart');
+    const classCanvas = document.getElementById('classChart');
+
+    const maleCount = studentsData.filter(s => (s.gender || '').toLowerCase() === 'male').length;
+    const femaleCount = studentsData.filter(s => (s.gender || '').toLowerCase() === 'female').length;
+
+    if (genderCanvas && window.Chart) {
+        if (genderChartInstance) genderChartInstance.destroy();
+        genderChartInstance = new Chart(genderCanvas.getContext('2d'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Male', 'Female'],
+                datasets: [{
+                    data: [maleCount, femaleCount],
+                    backgroundColor: ['#1e3a8a', '#f59e0b']
+                }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+    }
+
+    if (classCanvas && window.Chart) {
+        if (classChartInstance) classChartInstance.destroy();
+        const counts = classesData.map(c => studentsData.filter(s => s.class === c).length);
+        classChartInstance = new Chart(classCanvas.getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: classesData,
+                datasets: [{
+                    label: 'Students',
+                    data: counts,
+                    backgroundColor: '#1e3a8a'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+            }
+        });
+    }
+}
+
+function switchTab(tabName) {
+    const sections = document.querySelectorAll('main > section');
+    sections.forEach(sec => sec.classList.add('hidden'));
+    const target = document.getElementById(`tab-${tabName}`);
+    if (target) target.classList.remove('hidden');
+
+    if (tabName === 'dashboard') renderCharts();
+    if (tabName === 'assessment') renderGradingTable();
+    if (tabName === 'performance') renderPerformanceTab();
+    if (tabName === 'strengths') populateStrengthsDropdown();
+    if (tabName === 'history') renderHistoryView();
+    if (tabName === 'attendance') renderAttendanceRegister();
+    if (tabName === 'fees') renderFeesTable();
+    if (tabName === 'students') renderEditStudentsTable();
+    if (tabName === 'classes') renderClassesList();
+    if (tabName === 'teachers') { refreshTeacherAssignmentCheckboxes(); renderTeachersList(); }
+    if (tabName === 'admins') renderAdminsList();
+    if (tabName === 'billing') renderBillingTab();
+    if (tabName === 'headteacher-items') renderHeadteacherItemsPreview();
+    if (tabName === 'holiday') renderHolidayTab();
+    if (tabName === 'english-library') initEnglishLibrary();
+    if (tabName === 'resource-hub') { onGesClassChange(); renderGesResourceContent(); }
+    if (tabName === 'gallery' || tabName === 'teacher-gallery') renderGalleryGrids();
+}
+
+async function fetchStudentsFromCloud() {
+    try {
+        const { data, error } = await supabaseClient.from('students').select('*').order('id', { ascending: true });
+        if (!error && Array.isArray(data) && data.length > 0) {
+            studentsData = data.map(item => ({
+                ...item,
+                subjectsData: item.subjectsData || {}
+            }));
         }
+    } catch (e) {
+        console.log('Students fetch note:', e);
+    }
+}
 
-        (async function initPortal() {
-            applyProfileToUI();
-            applyLoginAnimation(activeLoginAnimation);
-            await loadCloudSettings();
-            applyProfileToUI();
-            applyLoginAnimation(activeLoginAnimation);
-        })();
+async function saveCloudSettings() {
+    try {
+        const settingsPayload = {
+            id: 1,
+            portalLocked,
+            globalAnnouncementText,
+            globalAnnouncementImgUrl,
+            globalReopeningDate,
+            activeLoginAnimation,
+            activeThemeColor,
+            schoolProfile,
+            timetableText,
+            feeCategories,
+            headteacherClassItems,
+            classesData,
+            teachersList,
+            adminsList,
+            galleryPhotos,
+            lmsDocuments,
+            storedGeminiKey
+        };
+        await supabaseClient.from('school_settings').upsert(settingsPayload);
+    } catch (e) {
+        console.log('Cloud settings save note:', e);
+    }
+}
+
+async function loadCloudSettings() {
+    try {
+        const { data, error } = await supabaseClient.from('school_settings').select('*').eq('id', 1).maybeSingle();
+        if (!error && data) {
+            if (typeof data.portalLocked === 'boolean') portalLocked = data.portalLocked;
+            if (data.globalAnnouncementText) globalAnnouncementText = data.globalAnnouncementText;
+            if (data.globalAnnouncementImgUrl) globalAnnouncementImgUrl = data.globalAnnouncementImgUrl;
+            if (data.globalReopeningDate) globalReopeningDate = data.globalReopeningDate;
+            if (data.activeLoginAnimation) activeLoginAnimation = data.activeLoginAnimation;
+            if (data.activeThemeColor) activeThemeColor = data.activeThemeColor;
+            if (data.schoolProfile) schoolProfile = { ...schoolProfile, ...data.schoolProfile };
+            if (data.timetableText) timetableText = data.timetableText;
+            if (Array.isArray(data.feeCategories) && data.feeCategories.length > 0) feeCategories = data.feeCategories;
+            if (data.headteacherClassItems) headteacherClassItems = data.headteacherClassItems;
+            if (Array.isArray(data.classesData) && data.classesData.length > 0) classesData = data.classesData;
+            if (Array.isArray(data.teachersList) && data.teachersList.length > 0) teachersList = data.teachersList.map(normalizeTeacherRecord);
+            if (Array.isArray(data.adminsList) && data.adminsList.length > 0) adminsList = data.adminsList;
+            if (Array.isArray(data.galleryPhotos)) galleryPhotos = data.galleryPhotos;
+            if (Array.isArray(data.lmsDocuments)) lmsDocuments = data.lmsDocuments;
+            if (data.storedGeminiKey) storedGeminiKey = data.storedGeminiKey;
+        }
+    } catch (e) {
+        console.log('Cloud settings load note:', e);
+    }
+}
+
+document.getElementById('login-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const role = document.getElementById('login-role')?.value;
+    const userInput = (document.getElementById('login-user')?.value || '').trim().toLowerCase();
+    const passInput = document.getElementById('login-pass')?.value || '';
+
+    await loadCloudSettings();
+    await fetchStudentsFromCloud();
+    await fetchBillsAndPayments();
+
+    if (role === 'admin') {
+        const matchedAdmin = adminsList.find(a =>
+            (a.email && a.email.toLowerCase() === userInput) ||
+            (a.name && a.name.toLowerCase() === userInput)
+        );
+        if (!matchedAdmin || matchedAdmin.password !== passInput) {
+            alert('Invalid Admin credentials.');
+            return;
+        }
+        currentUser = { ...matchedAdmin, role: 'admin' };
+        document.getElementById('admin-nav-section')?.classList.remove('hidden');
+        document.getElementById('teacher-nav-section')?.classList.add('hidden');
+        document.getElementById('admin-compute-positions-btn')?.classList.remove('hidden');
+        document.getElementById('admin-reopening-date-box')?.classList.remove('hidden');
+        document.getElementById('admin-gemini-section')?.classList.remove('hidden');
+        document.getElementById('admin-lms-upload-section')?.classList.remove('hidden');
+    } else {
+        if (portalLocked) {
+            alert('Teacher portal is currently locked by Administration for maintenance.');
+            return;
+        }
+        const matchedTeacher = teachersList.map(normalizeTeacherRecord).find(t =>
+            (t.email && t.email.toLowerCase() === userInput) ||
+            (t.name && t.name.toLowerCase() === userInput)
+        );
+        if (!matchedTeacher || matchedTeacher.password !== passInput) {
+            alert('Invalid Teacher credentials.');
+            return;
+        }
+        currentUser = { ...matchedTeacher, role: 'teacher' };
+        document.getElementById('admin-nav-section')?.classList.add('hidden');
+        document.getElementById('teacher-nav-section')?.classList.remove('hidden');
+        document.getElementById('admin-compute-positions-btn')?.classList.add('hidden');
+        document.getElementById('admin-reopening-date-box')?.classList.add('hidden');
+        document.getElementById('admin-gemini-section')?.classList.add('hidden');
+        document.getElementById('admin-lms-upload-section')?.classList.add('hidden');
+    }
+
+    document.getElementById('welcome-name').innerText = currentUser.name;
+    document.getElementById('user-badge').innerText = currentUser.role;
+    document.getElementById('auth-screen').classList.add('hidden');
+    document.getElementById('app-shell').classList.remove('hidden');
+
+    applyProfileToUI();
+    setTheme(activeThemeColor);
+    populateClassDropdowns();
+    updateAnnouncementViews();
+    renderGalleryGrids();
+    renderLmsDocuments();
+    updatePortalLockUI();
+    switchTab('dashboard');
+    document.getElementById('announcement-modal')?.classList.remove('hidden');
+});
+
+function logout() {
+    currentUser = null;
+    document.getElementById('app-shell')?.classList.add('hidden');
+    document.getElementById('auth-screen')?.classList.remove('hidden');
+    document.getElementById('login-form')?.reset();
+    applyLoginAnimation(activeLoginAnimation);
+}
+
+(async function initPortal() {
+    applyProfileToUI();
+    applyLoginAnimation(activeLoginAnimation);
+    await loadCloudSettings();
+    applyProfileToUI();
+    applyLoginAnimation(activeLoginAnimation);
+})();                                                           
     </script>
 </body>
 </html>
