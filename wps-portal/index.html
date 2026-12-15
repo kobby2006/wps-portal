@@ -1102,7 +1102,7 @@
                     </div>
                 </section>
 
-                <!-- TAB: SBA & EXAM GRADING -->
+                               <!-- TAB: SBA & EXAM GRADING -->
                 <section id="tab-assessment" class="hidden space-y-6">
                     <div class="bg-white p-6 rounded-2xl shadow border border-slate-100 space-y-4 no-print">
                         <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -1144,18 +1144,11 @@
                         </div>
                     </div>
 
-                    <div id="sba-table-wrapper" class="assessment-print-page bg-white rounded-2xl shadow overflow-hidden border border-slate-100">
-                        <div id="sba-print-header" class="hidden pt-2 px-3">
-                            <div class="flex justify-between items-center border-b-2 border-black pb-3">
-                                <img src="badge.jpg" alt="School Badge" class="w-16 h-16 object-cover rounded-full border-2 border-black" onerror="this.style.visibility='hidden'">
-                                <div class="text-center flex-1 px-4">
-                                    <h2 id="sba-print-school" class="font-black text-xl tracking-wide uppercase">WESLEY PREPARATORY SCHOOL</h2>
-                                    <p id="sba-print-motto-line" class="text-xs font-bold text-slate-700 uppercase">ASSORKO-ESSAMAN • MOTTO: 'KNOWLEDGE AND INTEGRITY'</p>
-                                    <p id="sba-print-sub" class="text-xs font-bold text-slate-700 uppercase">SCHOOL BASED ASSESSMENT AT BASIC EDUCATIONAL LEVEL</p>
-                                    <p id="sba-print-meta" class="text-xs font-bold text-slate-900 mt-1"></p>
-                                </div>
-                                <img src="badge.jpg" alt="School Badge" class="w-16 h-16 object-cover rounded-full border-2 border-black" onerror="this.style.visibility='hidden'">
-                            </div>
+                    <div id="sba-table-wrapper" class="bg-white rounded-2xl shadow overflow-hidden border border-slate-100">
+                        <div id="sba-print-header" class="hidden text-center border-b-2 border-slate-900 pb-2 pt-2 px-3">
+                            <h3 id="sba-print-school" class="text-lg font-black text-blue-950 uppercase">WESLEY PREPARATORY SCHOOL</h3>
+                            <p id="sba-print-sub" class="text-[10px] font-bold text-slate-700 uppercase">TERMLY SBA &amp; EXAMINATION ASSESSMENT SHEET</p>
+                            <p id="sba-print-meta" class="text-[10px] font-bold text-slate-900 mt-0.5"></p>
                         </div>
 
                         <div class="overflow-x-auto">
@@ -1198,7 +1191,6 @@
                         <button type="button" onclick="finalizeReports()" class="px-6 py-3 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl shadow-lg transition">Finalize &amp; Save Assessment Sheet to Report Cards</button>
                     </div>
                 </section>
-
                 <!-- TAB: STUDENT STRENGTHS & PERFORMANCE -->
                 <section id="tab-strengths" class="hidden space-y-6">
                     <div class="bg-white p-6 rounded-2xl shadow border border-slate-100 space-y-4">
