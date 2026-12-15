@@ -115,19 +115,15 @@
             100% { transform: translateY(-24px) rotate(8deg); }
         }
 
-                @media print {
+        @media print {
             /* Named pages: report cards portrait, assessment sheets landscape */
-            @page {
-                size: A4 auto;
-                margin: 4mm 5mm;
-            }
             @page report-card {
                 size: A4 portrait;
-                margin: 4mm 5mm;
+                margin: 6mm;
             }
             @page assessment {
                 size: A4 landscape;
-                margin: 4mm 5mm;
+                margin: 6mm;
             }
 
             /* Hide non-printable UI */
@@ -143,32 +139,32 @@
                 display: none !important;
             }
 
-            /* Reset layout wrappers so headers sit right at the top of the A4 sheet */
             body,
             html,
             #app-shell,
             #app-container,
-            main,
-            section,
-            .container,
-            .main-content,
-            .card,
-            #history-container {
-                display: block !important;
-                position: static !important;
+            main {
                 background: #ffffff !important;
                 color: #000000 !important;
                 margin: 0 !important;
                 padding: 0 !important;
                 width: 100% !important;
-                max-width: 100% !important;
                 height: auto !important;
-                min-height: 0 !important;
                 overflow: visible !important;
-                box-shadow: none !important;
-                border: none !important;
                 -webkit-print-color-adjust: exact !important;
                 print-color-adjust: exact !important;
+            }
+
+            .container,
+            .main-content,
+            .card,
+            #history-container {
+                box-shadow: none !important;
+                border: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
             }
 
             body.print-only-master .report-card-page,
@@ -180,36 +176,17 @@
                 display: none !important;
             }
 
-            /* Compact SBA Print Header flush at top */
             #sba-print-header {
                 display: block !important;
-                margin: 0 0 3px 0 !important;
-                padding: 0 !important;
-            }
-            #sba-print-header > div {
-                padding-bottom: 3px !important;
-            }
-            #sba-print-header img {
-                width: 38px !important;
-                height: 38px !important;
-            }
-            #sba-print-header h2 {
-                font-size: 13pt !important;
-                line-height: 1.15 !important;
-                margin: 0 !important;
-            }
-            #sba-print-header p {
-                font-size: 8.5pt !important;
-                line-height: 1.2 !important;
-                margin: 1px 0 0 0 !important;
+                margin-bottom: 6px !important;
             }
 
-            #sba-table-wrapper,
-            #sba-table-wrapper .overflow-x-auto,
-            .assessment-print-page .overflow-x-auto {
+            #sba-table-wrapper {
                 overflow: visible !important;
-                margin: 0 !important;
-                padding: 0 !important;
+            }
+
+            #sba-table-wrapper .overflow-x-auto {
+                overflow: visible !important;
             }
 
             thead {
@@ -225,15 +202,13 @@
                 border: none !important;
                 background: transparent !important;
                 padding: 0 !important;
-                margin: 0 !important;
                 width: 100% !important;
                 text-align: center !important;
-                font-size: 8.5pt !important;
+                font-size: 10.5pt !important;
                 font-weight: 700 !important;
-                line-height: 1.1 !important;
             }
 
-            /* Report Card — A4 Portrait, fits full card on 1 page without cutoff */
+            /* Report Card — A4 Portrait, enlarged readable fonts */
             .report-cover-page,
             .report-card-page,
             .report-card,
@@ -245,53 +220,32 @@
                 break-inside: avoid !important;
                 width: 100% !important;
                 max-width: 100% !important;
-                font-size: 9.5pt !important;
-                line-height: 1.25 !important;
-                padding: 3mm 4mm !important;
+                font-size: 12pt;
+                line-height: 1.55;
+                padding: 4mm !important;
                 margin: 0 !important;
                 box-shadow: none !important;
-                border: 1.5px solid #000 !important;
+                border: 1px solid #000 !important;
                 border-radius: 0 !important;
                 box-sizing: border-box !important;
             }
-            .report-card-page img {
-                width: 44px !important;
-                height: 44px !important;
-            }
-            .report-card-page h2 {
-                font-size: 14pt !important;
-                line-height: 1.15 !important;
-            }
-            .report-card-page h3 {
-                font-size: 10.5pt !important;
-                line-height: 1.15 !important;
-            }
-            .report-card-page table {
-                font-size: 9pt !important;
-                width: 100% !important;
-                border-collapse: collapse !important;
-                margin-top: 3px !important;
-                margin-bottom: 3px !important;
-            }
+            .report-card-page h2 { font-size: 18pt; }
+            .report-card-page h3 { font-size: 13pt; }
+            .report-card-page table { font-size: 11pt; width: 100%; border-collapse: collapse; }
             .report-card-page th,
-            .report-card-page td {
-                padding: 2.5px 4px !important;
-                height: auto !important;
-                line-height: 1.2 !important;
-            }
+            .report-card-page td { padding: 5px 6px; height: 24px; }
 
-            /* SBA Sheet & Master Assessment Sheet — Fits 20–30+ students cleanly on A4 */
+            /* SBA Sheet & Master Assessment Sheet — A4 Landscape, enlarged table */
             .assessment-print-page {
                 page: assessment;
                 page-break-after: always !important;
                 break-after: page !important;
-                page-break-inside: auto !important;
-                break-inside: auto !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
                 width: 100% !important;
                 max-width: 100% !important;
-                font-size: 8.5pt !important;
-                line-height: 1.15 !important;
-                padding: 2.5mm 3mm !important;
+                font-size: 11pt;
+                padding: 4mm !important;
                 margin: 0 !important;
                 box-shadow: none !important;
                 border: 1px solid #000 !important;
@@ -299,35 +253,19 @@
                 overflow: visible !important;
                 box-sizing: border-box !important;
             }
-            .assessment-print-page img {
-                width: 38px !important;
-                height: 38px !important;
-            }
-            .assessment-print-page h2 {
-                font-size: 13pt !important;
-                line-height: 1.15 !important;
-            }
+            .assessment-print-page h2 { font-size: 18pt; }
             .assessment-print-page table {
-                font-size: 8.5pt !important;
-                width: 100% !important;
-                border-collapse: collapse !important;
+                font-size: 11pt;
+                width: 100%;
+                border-collapse: collapse;
             }
             .assessment-print-page th,
             .assessment-print-page td {
-                padding: 2.5px 4px !important;
-                height: auto !important;
-                line-height: 1.15 !important;
-                border: 1px solid #000 !important;
-                white-space: nowrap !important;
+                padding: 7px 8px;
+                height: 30px;
+                border: 1px solid #000;
             }
-            .assessment-print-page td:nth-child(2) {
-                white-space: normal !important;
-                text-align: left !important;
-            }
-            .assessment-print-page thead th {
-                font-size: 8pt !important;
-                padding: 3px 3px !important;
-            }
+            .assessment-print-page thead th { font-size: 10.5pt; }
 
             .assessment-print-page:last-child,
             .report-card-page:last-child,
@@ -335,8 +273,38 @@
             .report-sheet:last-child {
                 page-break-after: auto !important;
                 break-after: auto !important;
-                }
-                    
+            }
+
+            body.printing-flashcards * {
+                visibility: hidden;
+            }
+            body.printing-flashcards #flashcards-print-sheet,
+            body.printing-flashcards #flashcards-print-sheet * {
+                visibility: visible;
+            }
+            body.printing-flashcards #flashcards-print-sheet {
+                position: fixed;
+                left: 0;
+                top: 0;
+                width: 100%;
+                display: grid !important;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 16px;
+                padding: 15mm;
+                background: white;
+            }
+            .flashcard-print-box {
+                border: 2px dashed #1e3a8a;
+                border-radius: 12px;
+                padding: 16px;
+                page-break-inside: avoid;
+                min-height: 180px;
+                display: flex;
+                flex-direction: column;
+                justify-content: space-between;
+            }
+        }
+
         .flashcard-scene {
             perspective: 1000px;
         }
@@ -5311,81 +5279,39 @@
         /* =========================================================================
            PRINT ROUTING ENGINE (LANDSCAPE FOR SHEETS, PORTRAIT FOR REPORT CARDS)
         ========================================================================= */
-        function applyDynamicPrintOrientation(orientation, mode = 'sba') {
+        function applyDynamicPrintOrientation(orientation) {
             let styleTag = document.getElementById('dynamic-print-orientation-style');
             if (!styleTag) {
                 styleTag = document.createElement('style');
                 styleTag.id = 'dynamic-print-orientation-style';
                 document.head.appendChild(styleTag);
             }
-
-            let rowCount = 20;
-            if (mode === 'sba') {
-                rowCount = document.querySelectorAll('#sba-table-wrapper tbody tr').length || 20;
-            } else if (mode === 'master') {
-                rowCount = document.querySelectorAll('.assessment-print-page tbody tr').length || 20;
-            }
-
-            let rowFont = '8.5pt';
-            let cellPad = '2.5px 4px';
-            let marginVal = '4mm 5mm';
-
-            if (mode === 'reports') {
-                rowFont = '9pt';
-                cellPad = '2px 4px';
-                marginVal = '4mm 5mm';
-            } else if (rowCount > 34) {
-                rowFont = '6.8pt';
-                cellPad = '1px 2px';
-                marginVal = '3mm 4mm';
-            } else if (rowCount > 26) {
-                rowFont = '7.4pt';
-                cellPad = '1.5px 2.5px';
-                marginVal = '3.5mm 4.5mm';
-            } else if (rowCount > 19) {
-                rowFont = '8pt';
-                cellPad = '2px 3px';
-            }
-
-            styleTag.textContent = `
-                @media print {
-                    @page { size: A4 ${orientation}; margin: ${marginVal}; }
-                    .assessment-print-page table,
-                    .assessment-print-page td input { font-size: ${rowFont} !important; }
-                    .assessment-print-page th,
-                    .assessment-print-page td { padding: ${cellPad} !important; }
-                    .report-card-page table { font-size: ${rowFont} !important; }
-                    .report-card-page th,
-                    .report-card-page td { padding: ${cellPad} !important; }
-                }
-            `;
+            styleTag.textContent = `@media print { @page { size: A4 ${orientation}; margin: 6mm; } }`;
         }
 
         function printDocument(mode) {
-            document.body.classList.remove('print-only-master', 'print-only-reports', 'print-only-sba');
+            document.body.classList.remove('print-only-master', 'print-only-reports');
 
             if (mode === 'sba') {
-                document.body.classList.add('print-only-sba');
                 const year = document.getElementById('grading-year-filter')?.value.trim() || '2026';
                 const cls = document.getElementById('grading-class-filter')?.value || 'Basic 4';
                 const term = document.getElementById('grading-term-filter')?.value || 'Term 1';
                 const sub = document.getElementById('grading-subject-filter')?.value || 'ENGLISH LANGUAGE';
                 updateSbaPrintMetadata(year, cls, term, sub);
-                applyDynamicPrintOrientation('landscape', 'sba');
+                applyDynamicPrintOrientation('landscape');
             } else if (mode === 'master') {
                 document.body.classList.add('print-only-master');
-                applyDynamicPrintOrientation('landscape', 'master');
+                applyDynamicPrintOrientation('landscape');
             } else if (mode === 'reports') {
                 document.body.classList.add('print-only-reports');
-                applyDynamicPrintOrientation('portrait', 'reports');
+                applyDynamicPrintOrientation('portrait');
             }
 
             window.print();
             setTimeout(() => {
-                document.body.classList.remove('print-only-master', 'print-only-reports', 'print-only-sba');
+                document.body.classList.remove('print-only-master', 'print-only-reports');
             }, 600);
         }
-        
 
         /* =========================================================================
            ADMIN GLOBAL REOPENING DATE & COMPUTE ALL POSITIONS / TOTALS
@@ -5555,66 +5481,54 @@
             const htDirective = headteacherClassItems[htKey] || { remark: '', items: '' };
 
             const masterAssessmentSheetsHtml = `
-    <div class="assessment-print-page bg-white p-6 rounded-2xl shadow-lg border-2 border-blue-950 space-y-4">
-        <div class="flex justify-between items-center border-b-2 border-black pb-3">
-            <img src="badge.jpg" alt="School Badge" class="w-16 h-16 object-cover rounded-full border-2 border-black" onerror="this.style.visibility='hidden'">
-            <div class="text-center flex-1 px-4">
-                <h2 class="font-black text-xl tracking-wide">${escapeHtml((schoolProfile && schoolProfile.name ? schoolProfile.name : 'WESLEY PREPARATORY SCHOOL').toUpperCase())}</h2>
-                <p class="text-xs font-bold text-slate-700">${escapeHtml((schoolProfile && schoolProfile.location ? schoolProfile.location : 'ASSORKO-ESSAMAN').toUpperCase())} • MOTTO: '${escapeHtml((schoolProfile && schoolProfile.motto ? schoolProfile.motto : 'KNOWLEDGE AND INTEGRITY').toUpperCase())}'</p>
-                <p class="text-xs font-bold text-slate-700">SCHOOL BASED ASSESSMENT AT BASIC EDUCATIONAL LEVEL</p>
-                <p class="text-xs font-bold text-slate-900 mt-1">YEAR: ${escapeHtml(String(selectedYear ?? ''))} | CLASS: ${escapeHtml(String(selectedClass ?? ''))} | TERM: ${escapeHtml(String(selectedTerm ?? ''))}</p>
-            </div>
-            <img src="badge.jpg" alt="School Badge" class="w-16 h-16 object-cover rounded-full border-2 border-black" onerror="this.style.visibility='hidden'">
-        </div>
+                <div class="assessment-print-page bg-white p-6 rounded-2xl shadow-lg border-2 border-blue-950 space-y-4">
+                    <div class="flex justify-between items-center border-b-2 border-black pb-3">
+                        <img src="badge.jpg" alt="School Badge" class="w-16 h-16 object-cover rounded-full border-2 border-black" onerror="this.style.visibility='hidden'">
+                        <div class="text-center flex-1 px-4">
+                            <h2 class="font-black text-xl tracking-wide">${(schoolProfile && schoolProfile.name ? schoolProfile.name : 'WESLEY PREPARATORY SCHOOL').toUpperCase()}</h2>
+                            <p class="text-xs font-bold text-slate-700">${(schoolProfile && schoolProfile.location ? schoolProfile.location : 'ASSORKO-ESSAMAN').toUpperCase()} • MOTTO: '${(schoolProfile && schoolProfile.motto ? schoolProfile.motto : 'KNOWLEDGE AND INTEGRITY').toUpperCase()}'</p>
+                            <p class="text-xs font-bold text-slate-700">SCHOOL BASED ASSESSMENT AT BASIC EDUCATIONAL LEVEL</p>
+                            <p class="text-xs font-bold text-slate-900 mt-1">YEAR: ${escapeHtml(selectedYear)} | CLASS: ${escapeHtml(selectedClass)} | TERM: ${escapeHtml(selectedTerm)}</p>
+                        </div>
+                        <img src="badge.jpg" alt="School Badge" class="w-16 h-16 object-cover rounded-full border-2 border-black" onerror="this.style.visibility='hidden'">
+                    </div>
 
-        <div class="overflow-x-auto">
-            <table class="w-full border-collapse border border-slate-400 text-xs text-center">
-                <thead class="bg-slate-100 font-bold text-slate-800 uppercase">
-                    <tr>
-                        <th class="border border-slate-400 p-2 text-left">Student Name</th>
-                        ${(classSubjects || []).map(sub => `<th class="border border-slate-400 p-2">${escapeHtml(String(sub))}</th>`).join('')}
-                        <th class="border border-slate-400 p-2 bg-amber-100">Total</th>
-                        <th class="border border-slate-400 p-2 bg-blue-100">Avg</th>
-                        <th class="border border-slate-400 p-2 bg-emerald-100">Pos</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    ${(studentsWithTotals || []).map(s => {
-                        const subjectCount = Array.isArray(classSubjects) ? classSubjects.length : 0;
-                        const grandTotal = toSafeNumber(s && s.grandTotal, 0);
-                        const avgText = subjectCount > 0 ? `${(grandTotal / subjectCount).toFixed(1)}%` : '0.0%';
-
-                        return `
-                            <tr>
-                                <td class="border border-slate-400 p-2 text-left font-bold">${escapeHtml(String((s && s.name) || ''))}</td>
-                                ${(classSubjects || []).map(subName => {
-                                    const sub = s && s.subjectsData && s.subjectsData[selectedYear] && s.subjectsData[selectedYear][selectedTerm]
-                                        ? s.subjectsData[selectedYear][selectedTerm][subName]
-                                        : null;
-
-                                    let score = 0;
-                                    if (sub) {
-                                        const sba =
-                                            toSafeNumber(sub.indTest1, 0) +
-                                            toSafeNumber(sub.groupTest, 0) +
-                                            toSafeNumber(sub.indTest2, 0) +
-                                            toSafeNumber(sub.homework, 0);
-                                        score = (sba * 0.5) + (toSafeNumber(sub.exam, 0) * 0.5);
-                                    }
-
-                                    return `<td class="border border-slate-400 p-2">${score.toFixed(1)}</td>`;
-                                }).join('')}
-                                <td class="border border-slate-400 p-2 font-bold bg-amber-50">${grandTotal}</td>
-                                <td class="border border-slate-400 p-2 font-bold bg-blue-50">${avgText}</td>
-                                <td class="border border-slate-400 p-2 font-black text-blue-950 bg-emerald-50">${escapeHtml(String((s && s.overallPos) ?? ''))}</td>
-                            </tr>
-                        `;
-                    }).join('')}
-                </tbody>
-            </table>
-        </div>
-    </div>
-`;
+                    <div class="overflow-x-auto">
+                        <table class="w-full border-collapse border border-slate-400 text-xs text-center">
+                            <thead class="bg-slate-100 font-bold text-slate-800 uppercase">
+                                <tr>
+                                    <th class="border border-slate-400 p-2 text-left">Student Name</th>
+                                    ${classSubjects.map(sub => `<th class="border border-slate-400 p-2">${escapeHtml(sub)}</th>`).join('')}
+                                    <th class="border border-slate-400 p-2 bg-amber-100">Total</th>
+                                    <th class="border border-slate-400 p-2 bg-blue-100">Avg</th>
+                                    <th class="border border-slate-400 p-2 bg-emerald-100">Pos</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${studentsWithTotals.map(s => `
+                                    <tr>
+                                        <td class="border border-slate-400 p-2 text-left font-bold">${escapeHtml(s.name)}</td>
+                                        ${classSubjects.map(subName => {
+                                            const sub = (s.subjectsData && s.subjectsData[selectedYear] && s.subjectsData[selectedYear][selectedTerm] && s.subjectsData[selectedYear][selectedTerm][subName])
+                                                ? s.subjectsData[selectedYear][selectedTerm][subName]
+                                                : null;
+                                            let score = 0;
+                                            if (sub) {
+                                                const sba = toSafeNumber(sub.indTest1, 0) + toSafeNumber(sub.groupTest, 0) + toSafeNumber(sub.indTest2, 0) + toSafeNumber(sub.homework, 0);
+                                                score = ((sba * 0.5) + (toSafeNumber(sub.exam, 0) * 0.5)).toFixed(1);
+                                            }
+                                            return `<td class="border border-slate-400 p-2">${score}</td>`;
+                                        }).join('')}
+                                        <td class="border border-slate-400 p-2 font-bold bg-amber-50">${s.grandTotal}</td>
+                                        <td class="border border-slate-400 p-2 font-bold bg-blue-50">${(s.grandTotal / classSubjects.length).toFixed(1)}%</td>
+                                        <td class="border border-slate-400 p-2 font-black text-blue-950 bg-emerald-50">${s.overallPos}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
 
             const reportCardsHtml = studentsWithTotals.map(s => {
                 // Report Card Fee Breakdown (Coerced safely to prevent GHC NaN)
