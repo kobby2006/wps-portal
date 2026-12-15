@@ -5051,10 +5051,13 @@
                 studentTotals.push({ id: s.id, total: overallTotal });
             });
 
-            studentTotals.sort((a, b) => b.total - a.total);
+                        studentTotals.sort((a, b) => b.total - a.total);
+            let currentRank = 1;
             studentTotals.forEach((item, index) => {
-                const rank = index + 1;
-                const ordinalPos = getOrdinal(rank);
+                if (index > 0 && item.total < studentTotals[index - 1].total) {
+                    currentRank = index + 1;
+                }
+                const ordinalPos = getOrdinal(currentRank);
                 const student = classStudents.find(st => String(st.id) === String(item.id));
                 if (student && student.subjectsData[selectedYear][selectedTerm][selectedSubject]) {
                     student.subjectsData[selectedYear][selectedTerm][selectedSubject].position = ordinalPos;
@@ -5062,6 +5065,7 @@
                 const posCell = document.getElementById(`pos-${item.id}`);
                 if (posCell) posCell.innerText = ordinalPos;
             });
+            
         }
 
         async function refreshSubmittedScores() {
@@ -5464,10 +5468,15 @@
                 });
                 return { ...s, grandTotal: parseFloat(grandTotal.toFixed(1)) };
             });
-
-            studentsWithTotals.sort((a, b) => b.grandTotal - a.grandTotal);
-            studentsWithTotals.forEach((s, idx) => s.overallPos = getOrdinal(idx + 1));
-
+                        studentsWithTotals.sort((a, b) => b.grandTotal - a.grandTotal);
+            let currentOverallRank = 1;
+            studentsWithTotals.forEach((s, idx) => {
+                if (idx > 0 && s.grandTotal < studentsWithTotals[idx - 1].grandTotal) {
+                    currentOverallRank = idx + 1;
+                }
+                s.overallPos = getOrdinal(currentOverallRank);
+            });
+            
             const htKey = `${selectedYear}__${selectedClass}__${selectedTerm}`;
             const htDirective = headteacherClassItems[htKey] || { remark: '', items: '' };
 
