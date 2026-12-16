@@ -5117,7 +5117,7 @@
             const selectedTerm = document.getElementById('grading-term-filter').value;
             const selectedSubject = document.getElementById('grading-subject-filter').value;
 
-                                    const classStudents = getActiveStudents().filter(s => s.class === selectedClass);
+            const classStudents = getActiveStudents().filter(s => s.class === selectedClass);
             const classSubjectsForFinalize = getSubjectsForClass(selectedClass);
 
             try {
@@ -5132,6 +5132,8 @@
                         .update({ subjectsData: s.subjectsData, conduct: s.conduct })
                         .eq('id', parsedId);
                 }
+        }
+        
         function exportAssessmentSheet(format) {
             const selectedYear = document.getElementById('grading-year-filter').value.trim() || '2026';
             const selectedClass = document.getElementById('grading-class-filter').value;
