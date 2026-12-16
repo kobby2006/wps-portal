@@ -2128,7 +2128,33 @@
             if (/\bE\b|\(E\)/.test(upperGrade)) return 'PASS';
             return 'FAIL';
         }
+        function computeConductFromPerformance(student, year, term, subjectsToShow) {
+            let total = 0;
+            let count = 0;
+            const subjects = Array.isArray(subjectsToShow) ? subjectsToShow : [];
+            subjects.forEach(subject => {
+                const sub = (student.subjectsData && student.subjectsData[year] && student.subjectsData[year][term] && student.subjectsData[year][term][subject])
+                    ? student.subjectsData[year][term][subject]
+                    : null;
+                if (sub) {
+                    const totalSba = toSafeNumber(sub.indTest1, 0) + toSafeNumber(sub.groupTest, 0) + toSafeNumber(sub.indTest2, 0) + toSafeNumber(sub.homework, 0);
+                    const sba50 = totalSba * 0.5;
+                    const exam50 = toSafeNumber(sub.exam, 0) * 0.5;
+                    total += sba50 + exam50;
+                    count++;
+                }
+            });
+            if (count === 0) return 'Not Assessed';
+            const average = total / count;
 
+            if (average >= 80) return 'Excellent';
+            if (average >= 70) return 'Very Good';
+            if (average >= 60) return 'Good';
+            if (average >= 50) return 'Average';
+            if (average >= 40) return 'Below Average';
+            return 'Needs Improvement';
+        }
+        
         /* =========================================================================
            HOLIDAY & SEASONAL LOGIN ANIMATIONS (PURE CSS)
         ========================================================================= */
@@ -5091,22 +5117,21 @@
             const selectedTerm = document.getElementById('grading-term-filter').value;
             const selectedSubject = document.getElementById('grading-subject-filter').value;
 
-            const classStudents = getActiveStudents().filter(s => s.class === selectedClass);
+                                    const classStudents = getActiveStudents().filter(s => s.class === selectedClass);
+            const classSubjectsForFinalize = getSubjectsForClass(selectedClass);
 
             try {
                 for (const s of classStudents) {
+                    const isNursery = /nursery/i.test(String(s.class || ''));
+                    if (!isNursery) {
+                        s.conduct = computeConductFromPerformance(s, selectedYear, selectedTerm, classSubjectsForFinalize);
+                    }
                     const parsedId = !isNaN(s.id) ? Number(s.id) : s.id;
                     await supabaseClient
                         .from('students')
-                        .update({ subjectsData: s.subjectsData })
+                        .update({ subjectsData: s.subjectsData, conduct: s.conduct })
                         .eq('id', parsedId);
                 }
-                alert(`Assessment Sheet for ${selectedSubject} (${selectedClass} - ${selectedTerm}, Year ${selectedYear}) has been saved to Cloud & Report Cards!`);
-            } catch (err) {
-                alert(`Saved locally, cloud sync note: ${err.message}`);
-            }
-        }
-
         function exportAssessmentSheet(format) {
             const selectedYear = document.getElementById('grading-year-filter').value.trim() || '2026';
             const selectedClass = document.getElementById('grading-class-filter').value;
@@ -5544,7 +5569,11 @@
                 const displayTotalBilled = hasLedgerBills ? ledgerSummary.totalBilled : totalBill;
                 const displayTotalPaid = hasLedgerBills ? ledgerSummary.totalPaid : 0;
                 const displayBalance = hasLedgerBills ? ledgerSummary.balance : totalBill;
-
+                const isNursery = /nursery/i.test(String(s.class || ''));
+                const autoConduct = isNursery
+                    ? (s.conduct || 'Very Good')
+                    : computeConductFromPerformance(s, selectedYear, selectedTerm, classSubjects);
+                
                 const studentPhotoHtml = (includePhotos && s.photo)
                     ? `<img src="${escapeHtml(s.photo)}" alt="${escapeHtml(s.name)}" class="w-16 h-16 rounded-lg object-cover border-2 border-blue-900 shadow-sm">`
                     : '';
@@ -5733,7 +5762,7 @@
                         <!-- CONDUCT, ATTITUDE & REMARKS -->
                         <div class="rc-remarks-grid grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 text-xs">
                             <div class="rc-remarks-box space-y-2 border p-3 rounded-xl bg-slate-50">
-                                <div><span class="font-bold text-slate-700">Conduct:</span> <input type="text" value="${escapeHtml(s.conduct || 'Satisfactory & Respectful')}" onchange="updateReportField('${escapeHtml(s.id)}', 'conduct', this.value)" class="border rounded px-2 py-1 w-full mt-1 bg-white"></div>
+                                <div><span class="font-bold text-slate-700">Conduct:</span> <input type="text" value="${escapeHtml(autoConduct)}" onchange="updateReportField('${escapeHtml(s.id)}', 'conduct', this.value)" class="border rounded px-2 py-1 w-full mt-1 bg-white"></div>
                                 <div><span class="font-bold text-slate-700">Attitude:</span> <input type="text" value="${escapeHtml(s.attitude || 'Hardworking & Punctual')}" onchange="updateReportField('${escapeHtml(s.id)}', 'attitude', this.value)" class="border rounded px-2 py-1 w-full mt-1 bg-white"></div>
                                 <div><span class="font-bold text-slate-700">Interest / Talent:</span> <input type="text" value="${escapeHtml(s.interest || 'Reading, Sports & Group Activities')}" onchange="updateReportField('${escapeHtml(s.id)}', 'interest', this.value)" class="border rounded px-2 py-1 w-full mt-1 bg-white"></div>
                             </div>
