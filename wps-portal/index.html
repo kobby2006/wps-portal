@@ -5926,21 +5926,25 @@ function computeConductFromPerformance(student, yearStr, termStr, subjectsList =
         const key = String(b.category || '').trim().toLowerCase();
         categoryTotals[key] = (categoryTotals[key] || 0) + toSafeNumber(b.amount, 0);
     });
+    // Use the official ledger amount for a category when that category exists.
+    // If it does not exist in the ledger, fall back to the student's Billing System
+    // fee field. This prevents arrears from disappearing just because the ledger
+    // contains tuition/printing/PTA/sports rows but no separate arrears row.
     const getCategory = (names, fallback) => {
         const found = Object.keys(categoryTotals).filter(k => names.some(n => k.includes(n)));
-        return found.length ? found.reduce((sum,k) => sum + categoryTotals[k], 0) : fallback;
+        return found.length ? found.reduce((sum,k) => sum + categoryTotals[k], 0) : toSafeNumber(fallback, 0);
     };
-    const hasLedgerBillsForTerm = ledgerSummary.bills.length > 0;
-    const arrears = hasLedgerBillsForTerm ? getCategory(['arrears','previous balance','old balance'], 0) : toSafeNumber(billSummary.arrears, 0);
-    const tuition = hasLedgerBillsForTerm ? getCategory(['tuition'], 0) : toSafeNumber(billSummary.tuition, 250);
-    const printing = hasLedgerBillsForTerm ? getCategory(['printing'], 0) : toSafeNumber(billSummary.printing, 30);
-    const pta = hasLedgerBillsForTerm ? getCategory(['pta'], 0) : toSafeNumber(billSummary.pta, 10);
-    const other = hasLedgerBillsForTerm ? getCategory(['sports','other'], 0) : toSafeNumber(billSummary.other, 10);
-    const totalBill = hasLedgerBillsForTerm ? ledgerSummary.totalBilled : toSafeNumber(billSummary.totalBill, arrears + tuition + printing + pta + other);
+    const arrears = getCategory(['arrears','previous balance','old balance'], billSummary.arrears);
+    const tuition = getCategory(['tuition'], billSummary.tuition);
+    const printing = getCategory(['printing'], billSummary.printing);
+    const pta = getCategory(['pta'], billSummary.pta);
+    const other = getCategory(['sports','other'], billSummary.other);
+    // The displayed bill is the sum of the visible fee categories, including
+    // fallback arrears. Payments still come from the selected term's ledger rows.
+    const totalBill = arrears + tuition + printing + pta + other;
 
-    const hasLedgerBills = ledgerSummary.bills.length > 0;
-    const displayTotalBilled = hasLedgerBills ? toSafeNumber(ledgerSummary.totalBilled, 0) : totalBill;
-    const displayTotalPaid = hasLedgerBills ? toSafeNumber(ledgerSummary.totalPaid, 0) : 0;
+    const displayTotalBilled = totalBill;
+    const displayTotalPaid = toSafeNumber(ledgerSummary.totalPaid, 0);
     const displayBalance = Math.max(0, displayTotalBilled - displayTotalPaid);
 
     const isNursery = /nursery/i.test(String(s.class || ''));
