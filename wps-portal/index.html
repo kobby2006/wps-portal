@@ -775,24 +775,16 @@
                             </div>
                         </div>
 
-                        <!-- BILLING REGISTER: SEARCHABLE MASTER LIST -->
-                        <div class="bg-white p-5 rounded-2xl border-2 border-blue-900/20 space-y-3">
-                            <div class="flex flex-col md:flex-row md:items-end justify-between gap-3">
-                                <div><h3 class="font-bold text-base text-blue-950">Billing Register &amp; Student Bill History</h3><p class="text-xs text-slate-500">Every bill created and every payment recorded appears here and in the Quick Class Fee Ledger.</p></div>
-                                <div class="w-full md:w-80"><label for="billing-register-search" class="block text-xs font-bold text-slate-600 mb-1">Search billing records</label><input id="billing-register-search" type="search" oninput="renderBillingRegister()" placeholder="Search student, class, term, year or fee..." class="w-full p-2.5 border rounded-xl text-sm bg-slate-50"></div>
-                            </div>
-                            <div id="billing-register-summary" class="text-xs text-slate-500"></div>
-                            <div class="overflow-x-auto"><table class="w-full text-left border-collapse text-xs"><thead class="bg-slate-100 uppercase font-bold text-slate-600"><tr><th class="p-2.5">Student</th><th class="p-2.5">Class</th><th class="p-2.5">Year / Term</th><th class="p-2.5">Fee</th><th class="p-2.5 text-right">Billed (GH₵)</th><th class="p-2.5 text-right">Paid (GH₵)</th><th class="p-2.5 text-right">Balance (GH₵)</th><th class="p-2.5">Status</th></tr></thead><tbody id="billing-register-body"><tr><td colspan="8" class="p-4 text-center text-slate-400">No bill records loaded.</td></tr></tbody></table></div>
-                        </div>
-
-                        <!-- 5. STUDENT BILL VIEW (WITH PHOTO, TOTAL OWED, PAID, BALANCE & ADMISSION STATUS) -->
+                        <!-- Bill history is shown once in the Quick Class Fee Ledger. -->
+<!-- 5. STUDENT BILL VIEW (WITH PHOTO, TOTAL OWED, PAID, BALANCE & ADMISSION STATUS) -->
                         <div class="bg-white p-5 rounded-2xl border-2 border-blue-900/20 space-y-4">
                             <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b pb-3">
                                 <div>
                                     <h3 class="font-bold text-base text-blue-950">5. Individual Student Bill Ledger &amp; Admission Status</h3>
                                     <p class="text-xs text-slate-500">Select a student to inspect their photo, active/inactive admission status, total billed, total paid, and remaining balance.</p>
                                 </div>
-                                <div class="w-full md:w-72">
+                                <div class="w-full md:w-72 space-y-2">
+                                    <input id="billing-student-search" type="search" oninput="filterBillingStudentOptions()" placeholder="Search student name or class..." aria-label="Search student bill" class="w-full p-2.5 border rounded-xl text-xs bg-white">
                                     <select id="view-student-bill-select" onchange="renderStudentBill()" class="w-full p-2.5 border rounded-xl text-xs bg-slate-50 font-bold text-blue-950"></select>
                                 </div>
                             </div>
@@ -2503,6 +2495,18 @@ function computeBillTotals(student, yearStr, termStr) {
             }
         }
 
+        function filterBillingStudentOptions() {
+            const search = (document.getElementById('billing-student-search')?.value || '').trim().toLowerCase();
+            const select = document.getElementById('view-student-bill-select');
+            if (!select) return;
+            const previous = select.value;
+            const matches = studentsData.filter(st => `${st.name || ''} ${st.class || ''}`.toLowerCase().includes(search));
+            select.innerHTML = matches.map(st => `<option value="${escapeHtml(st.id)}">${escapeHtml(st.name)} (${escapeHtml(st.class)})${(st.active_status || 'active') === 'inactive' ? ' [INACTIVE]' : ''}</option>`).join('');
+            if (matches.some(st => String(st.id) === String(previous))) select.value = previous;
+            if (!matches.length) select.innerHTML = '<option value="">No matching students</option>';
+            renderStudentBill();
+        }
+
         function renderBillingTab() {
             renderFeeCategories();
 
@@ -2526,8 +2530,11 @@ function computeBillTotals(student, yearStr, termStr) {
             }
             if (viewSel) {
                 const prev = viewSel.value;
-                viewSel.innerHTML = allOptions;
-                if (prev) viewSel.value = prev;
+                const search = (document.getElementById('billing-student-search')?.value || '').trim().toLowerCase();
+                const visibleStudents = studentsData.filter(st => `${st.name || ''} ${st.class || ''}`.toLowerCase().includes(search));
+                viewSel.innerHTML = visibleStudents.map(st => `<option value="${escapeHtml(st.id)}">${escapeHtml(st.name)} (${escapeHtml(st.class)})${(st.active_status || 'active') === 'inactive' ? ' [INACTIVE]' : ''}</option>`).join('');
+                if (prev && visibleStudents.some(st => String(st.id) === String(prev))) viewSel.value = prev;
+                if (!visibleStudents.length) viewSel.innerHTML = '<option value="">No matching students</option>';
             }
             if (classSel) {
                 const prev = classSel.value;
@@ -2549,7 +2556,6 @@ function computeBillTotals(student, yearStr, termStr) {
 
             onSingleBillStudentChange();
             renderStudentBill();
-            renderBillingRegister();
             renderQuickLedgerHistory();
         }
 
@@ -2559,23 +2565,6 @@ function computeBillTotals(student, yearStr, termStr) {
             if (paid >= amount) return 'PAID';
             if (paid > 0) return 'PARTIAL';
             return 'UNPAID';
-        }
-
-        function renderBillingRegister() {
-            const body = document.getElementById('billing-register-body');
-            if (!body) return;
-            const query = (document.getElementById('billing-register-search')?.value || '').trim().toLowerCase();
-            const rows = (Array.isArray(billsData) ? billsData : []).filter(b => {
-                const haystack = [b.student_name, b.class, b.year, b.term, b.category, b.notes, billRowStatus(b)].join(' ').toLowerCase();
-                return !query || haystack.includes(query);
-            });
-            const summary = document.getElementById('billing-register-summary');
-            if (summary) summary.textContent = `${rows.length} of ${billsData.length} bill item(s) shown. Updates and payments are reflected in the Quick Class Fee Ledger and report cards.`;
-            body.innerHTML = rows.length ? rows.map(b => {
-                const amount = toSafeNumber(b.amount, 0), paid = toSafeNumber(b.amount_paid, 0), balance = Math.max(0, amount-paid), status = billRowStatus(b);
-                const cls = status === 'PAID' ? 'text-emerald-800 bg-emerald-50' : status === 'PARTIAL' ? 'text-amber-800 bg-amber-50' : 'text-red-800 bg-red-50';
-                return `<tr class="border-b hover:bg-slate-50"><td class="p-2.5 font-semibold">${escapeHtml(b.student_name || '')}</td><td class="p-2.5">${escapeHtml(b.class || '')}</td><td class="p-2.5">${escapeHtml(b.year || '')} / ${escapeHtml(b.term || '')}</td><td class="p-2.5">${escapeHtml(b.category || '')}</td><td class="p-2.5 text-right">${amount.toFixed(2)}</td><td class="p-2.5 text-right text-emerald-800">${paid.toFixed(2)}</td><td class="p-2.5 text-right font-bold">${balance.toFixed(2)}</td><td class="p-2.5"><span class="px-2 py-1 rounded-full font-bold ${cls}">${status}</span></td></tr>`;
-            }).join('') : `<tr><td colspan="8" class="p-5 text-center text-slate-400">No matching bill records found.</td></tr>`;
         }
 
         async function createBillForStudent() {
@@ -2970,7 +2959,6 @@ function computeBillTotals(student, yearStr, termStr) {
             renderAttendanceRegister();
             renderFeesTable();
             renderQuickLedgerHistory();
-            renderBillingRegister();
             renderEditStudentsTable();
             renderBillingTab();
         }
