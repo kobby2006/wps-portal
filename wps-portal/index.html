@@ -612,6 +612,20 @@
                             <div id="billing-fee-categories-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
                         </div>
 
+                        <!-- 1B. STUDENT FEE CSV / EXCEL IMPORT -->
+                        <div class="bg-blue-50/60 p-5 rounded-2xl border border-blue-200 space-y-3">
+                            <div>
+                                <h3 class="font-bold text-sm text-blue-950 uppercase tracking-wider">Upload Student Bills / Arrears</h3>
+                                <p class="text-xs text-slate-600 mt-1">Upload a CSV or Excel file with columns: Name, Class, Arrears, Tuition, Printing, PTA, Sports. Defaults for blank fee cells: Arrears 0, Tuition GH₵250, Printing GH₵30, PTA GH₵10, Sports GH₵10.</p>
+                            </div>
+                            <div class="flex flex-col sm:flex-row gap-2 items-center">
+                                <input type="file" id="bills-upload-file" accept=".csv,.xlsx,.xls" class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-blue-900 file:text-white">
+                                <div class="flex gap-2 w-full sm:w-auto"><button type="button" onclick="downloadStudentBillsTemplate()" class="px-4 py-2.5 bg-white border border-blue-300 text-blue-900 font-bold text-xs rounded-xl whitespace-nowrap">CSV Template</button><button type="button" onclick="previewBillsUpload()" class="px-5 py-2.5 bg-blue-900 hover:bg-blue-800 text-white font-bold text-xs rounded-xl shadow whitespace-nowrap">Preview Upload</button></div>
+                            </div>
+                            <div id="bills-upload-status" class="text-xs font-semibold text-slate-700" role="status" aria-live="polite"></div>
+                            <div id="bills-upload-preview" class="overflow-x-auto"></div>
+                        </div>
+
                         <!-- 2. BILL SINGLE STUDENT / WHOLE CLASS / CUSTOM BILL -->
                         <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
                             <!-- Bill a Single Student -->
@@ -1566,7 +1580,7 @@
                                         <th class="p-3">Tuition (₵)</th>
                                         <th class="p-3">Printing (₵)</th>
                                         <th class="p-3">PTA Dues (₵)</th>
-                                        <th class="p-3">Other (₵)</th>
+                                        <th class="p-3">Sports Fee (₵)</th>
                                         <th class="p-3 bg-blue-50">Total Bill (₵)</th>
                                         <th class="p-3 no-print">Receipt</th>
                                     </tr>
@@ -1985,14 +1999,14 @@
         let timetableText = localStorage.getItem('wps_timetable_text') || "Current Schedule: Morning Devotion (07:30 - 08:00) | Core Subjects & Practical Sessions (08:00 - 14:00).";
 
         let studentsData = [
-            { id: 101, name: "Benaiah Mensah", class: "Basic 4", gender: "Male", subjectsData: {}, arrearsFee: 0, tuitionFee: 250, printingFee: 25, ptaFee: 5, otherFee: 20, attendanceMade: 65, attendanceTotal: 70, admission_date: "2025-09-01", admission_fee_paid: true, last_active_year: "2026", last_active_term: "Term 1", active_status: "active" },
-            { id: 102, name: "Blessing Arthur", class: "Basic 4", gender: "Female", subjectsData: {}, arrearsFee: 0, tuitionFee: 250, printingFee: 25, ptaFee: 5, otherFee: 20, attendanceMade: 68, attendanceTotal: 70, admission_date: "2026-01-10", admission_fee_paid: false, last_active_year: "2026", last_active_term: "Term 1", active_status: "active" },
-            { id: 103, name: "Ekua Kwansewaa", class: "Basic 5", gender: "Female", subjectsData: {}, arrearsFee: 0, tuitionFee: 250, printingFee: 25, ptaFee: 5, otherFee: 20, attendanceMade: 67, attendanceTotal: 70, admission_date: "2024-09-01", admission_fee_paid: true, last_active_year: "2026", last_active_term: "Term 1", active_status: "active" },
-            { id: 104, name: "Kingsford Baidoo", class: "Basic 5", gender: "Male", subjectsData: {}, arrearsFee: 0, tuitionFee: 250, printingFee: 25, ptaFee: 5, otherFee: 20, attendanceMade: 64, attendanceTotal: 70, admission_date: "2024-09-01", admission_fee_paid: true, last_active_year: "2026", last_active_term: "Term 1", active_status: "active" },
-            { id: 105, name: "Lordina Botchway", class: "Basic 6", gender: "Female", subjectsData: {}, arrearsFee: 0, tuitionFee: 250, printingFee: 25, ptaFee: 5, otherFee: 20, attendanceMade: 69, attendanceTotal: 70, admission_date: "2023-09-01", admission_fee_paid: true, last_active_year: "2026", last_active_term: "Term 1", active_status: "active" },
-            { id: 106, name: "Harriet Opoku", class: "Basic 1", gender: "Female", subjectsData: {}, arrearsFee: 0, tuitionFee: 250, printingFee: 25, ptaFee: 5, otherFee: 20, attendanceMade: 66, attendanceTotal: 70, admission_date: "2026-01-10", admission_fee_paid: false, last_active_year: "2026", last_active_term: "Term 1", active_status: "active" },
-            { id: 107, name: "Regina Quayson", class: "Basic 2", gender: "Female", subjectsData: {}, arrearsFee: 0, tuitionFee: 250, printingFee: 25, ptaFee: 5, otherFee: 20, attendanceMade: 65, attendanceTotal: 70, admission_date: "2025-09-01", admission_fee_paid: true, last_active_year: "2026", last_active_term: "Term 1", active_status: "active" },
-            { id: 108, name: "Samuel Aduofue", class: "Basic 3", gender: "Male", subjectsData: {}, arrearsFee: 0, tuitionFee: 250, printingFee: 25, ptaFee: 5, otherFee: 20, attendanceMade: 68, attendanceTotal: 70, admission_date: "2025-09-01", admission_fee_paid: true, last_active_year: "2026", last_active_term: "Term 1", active_status: "active" }
+            { id: 101, name: "Benaiah Mensah", class: "Basic 4", gender: "Male", subjectsData: {}, arrearsFee: 0, tuitionFee: 250, printingFee: 30, ptaFee: 10, otherFee: 10, attendanceMade: 65, attendanceTotal: 70, admission_date: "2025-09-01", admission_fee_paid: true, last_active_year: "2026", last_active_term: "Term 1", active_status: "active" },
+            { id: 102, name: "Blessing Arthur", class: "Basic 4", gender: "Female", subjectsData: {}, arrearsFee: 0, tuitionFee: 250, printingFee: 30, ptaFee: 10, otherFee: 10, attendanceMade: 68, attendanceTotal: 70, admission_date: "2026-01-10", admission_fee_paid: false, last_active_year: "2026", last_active_term: "Term 1", active_status: "active" },
+            { id: 103, name: "Ekua Kwansewaa", class: "Basic 5", gender: "Female", subjectsData: {}, arrearsFee: 0, tuitionFee: 250, printingFee: 30, ptaFee: 10, otherFee: 10, attendanceMade: 67, attendanceTotal: 70, admission_date: "2024-09-01", admission_fee_paid: true, last_active_year: "2026", last_active_term: "Term 1", active_status: "active" },
+            { id: 104, name: "Kingsford Baidoo", class: "Basic 5", gender: "Male", subjectsData: {}, arrearsFee: 0, tuitionFee: 250, printingFee: 30, ptaFee: 10, otherFee: 10, attendanceMade: 64, attendanceTotal: 70, admission_date: "2024-09-01", admission_fee_paid: true, last_active_year: "2026", last_active_term: "Term 1", active_status: "active" },
+            { id: 105, name: "Lordina Botchway", class: "Basic 6", gender: "Female", subjectsData: {}, arrearsFee: 0, tuitionFee: 250, printingFee: 30, ptaFee: 10, otherFee: 10, attendanceMade: 69, attendanceTotal: 70, admission_date: "2023-09-01", admission_fee_paid: true, last_active_year: "2026", last_active_term: "Term 1", active_status: "active" },
+            { id: 106, name: "Harriet Opoku", class: "Basic 1", gender: "Female", subjectsData: {}, arrearsFee: 0, tuitionFee: 250, printingFee: 30, ptaFee: 10, otherFee: 10, attendanceMade: 66, attendanceTotal: 70, admission_date: "2026-01-10", admission_fee_paid: false, last_active_year: "2026", last_active_term: "Term 1", active_status: "active" },
+            { id: 107, name: "Regina Quayson", class: "Basic 2", gender: "Female", subjectsData: {}, arrearsFee: 0, tuitionFee: 250, printingFee: 30, ptaFee: 10, otherFee: 10, attendanceMade: 65, attendanceTotal: 70, admission_date: "2025-09-01", admission_fee_paid: true, last_active_year: "2026", last_active_term: "Term 1", active_status: "active" },
+            { id: 108, name: "Samuel Aduofue", class: "Basic 3", gender: "Male", subjectsData: {}, arrearsFee: 0, tuitionFee: 250, printingFee: 30, ptaFee: 10, otherFee: 10, attendanceMade: 68, attendanceTotal: 70, admission_date: "2025-09-01", admission_fee_paid: true, last_active_year: "2026", last_active_term: "Term 1", active_status: "active" }
         ];
 
         let teachersList = [
@@ -2346,57 +2360,20 @@ function getStudentBills(studentId, yearStr, termStr) {
 }
 
 function computeBillTotals(student, yearStr, termStr) {
-    const fallbackArrears = toSafeNumber(student.arrearsFee, 0);
-    const fallbackTuition = toSafeNumber(student.tuitionFee, 250);
-    const fallbackPrinting = toSafeNumber(student.printingFee, 25);
-    const fallbackPta = toSafeNumber(student.ptaFee, 5);
-    const fallbackOther = toSafeNumber(student.otherFee, 20);
-    const fallbackTotal = fallbackArrears + fallbackTuition + fallbackPrinting + fallbackPta + fallbackOther;
-
+    // The student fee fields are the source of truth for the report-card fee breakdown.
+    // The separate bills ledger is used only to calculate recorded payments.
+    const arrears = toSafeNumber(student.arrearsFee, 0);
+    const tuition = toSafeNumber(student.tuitionFee, 250);
+    const printing = toSafeNumber(student.printingFee, 30);
+    const pta = toSafeNumber(student.ptaFee, 10);
+    const other = toSafeNumber(student.otherFee, 10);
+    const totalBill = arrears + tuition + printing + pta + other;
     const matchingBills = getStudentBills(student.id, yearStr, termStr);
-
-    if (!matchingBills.length) {
-        return {
-            hasBills: false,
-            bills: [],
-            arrears: fallbackArrears,
-            tuition: fallbackTuition,
-            printing: fallbackPrinting,
-            pta: fallbackPta,
-            other: fallbackOther,
-            totalBill: fallbackTotal,
-            totalPaid: 0,
-            balance: fallbackTotal
-        };
-    }
-
-    let arrears = 0, tuition = 0, printing = 0, pta = 0, other = 0;
-    let totalBill = 0, totalPaid = 0;
-
-    matchingBills.forEach(b => {
-        const amt = toSafeNumber(b.amount, 0);
-        const paid = toSafeNumber(b.amount_paid, 0);
-        totalBill += amt;
-        totalPaid += paid;
-
-        const cat = String(b.category || b.fee_type || '').toLowerCase();
-        if (cat.includes('arrear') || cat.includes('balance')) {
-            arrears += amt;
-        } else if (cat.includes('tuition') || cat.includes('school fee')) {
-            tuition += amt;
-        } else if (cat.includes('print') || cat.includes('exam') || cat.includes('stationery')) {
-            printing += amt;
-        } else if (cat.includes('pta')) {
-            pta += amt;
-        } else {
-            other += amt;
-        }
-    });
-
+    const totalPaid = matchingBills.reduce((sum, bill) => sum + toSafeNumber(bill.amount_paid, 0), 0);
     const balance = Math.max(0, totalBill - totalPaid);
 
     return {
-        hasBills: true,
+        hasBills: matchingBills.length > 0,
         bills: matchingBills,
         arrears,
         tuition,
@@ -2407,8 +2384,8 @@ function computeBillTotals(student, yearStr, termStr) {
         totalPaid,
         balance
     };
-        }
-        
+}
+
         function termToIndex(yearStr, termStr) {
             const y = parseInt(String(yearStr || '2026').replace(/\D/g, ''), 10) || 2026;
             const tLower = String(termStr || 'Term 1').toLowerCase();
@@ -3032,6 +3009,197 @@ function computeBillTotals(student, yearStr, termStr) {
             a.download = 'Wesley_Prep_Arrears_Template.csv';
             a.click();
             setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+
+        /* =========================================================================
+           STUDENT FEE CSV / EXCEL UPLOAD (UPDATES EXISTING STUDENT ROWS)
+        ========================================================================= */
+        let pendingBillsUpload = [];
+
+        function parseBillsCSV(text) {
+            const rows = [];
+            let row = [], cell = '', inQuotes = false;
+            const input = String(text || '').replace(/^\uFEFF/, '');
+            for (let i = 0; i < input.length; i++) {
+                const ch = input[i];
+                if (ch === '"') {
+                    if (inQuotes && input[i + 1] === '"') { cell += '"'; i++; }
+                    else inQuotes = !inQuotes;
+                } else if (ch === ',' && !inQuotes) {
+                    row.push(cell); cell = '';
+                } else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+                    if (ch === '\r' && input[i + 1] === '\n') i++;
+                    row.push(cell); cell = '';
+                    if (row.some(v => String(v).trim() !== '')) rows.push(row);
+                    row = [];
+                } else cell += ch;
+            }
+            row.push(cell);
+            if (row.some(v => String(v).trim() !== '')) rows.push(row);
+            if (rows.length < 2) return [];
+            const headers = rows.shift().map(h => String(h || '').trim().toLowerCase().replace(/\s+/g, ' '));
+            return rows.map(values => {
+                const item = {};
+                headers.forEach((header, index) => { if (header) item[header] = values[index] ?? ''; });
+                return item;
+            });
+        }
+
+        function normalizeBillUploadNumber(value, fallback, fieldName, rowNumber, errors) {
+            if (value === undefined || value === null || String(value).trim() === '') return fallback;
+            const cleaned = String(value).replace(/[₵,$\s]/g, '').replace(/,/g, '');
+            const number = Number(cleaned);
+            if (!Number.isFinite(number) || number < 0) {
+                errors.push(`Row ${rowNumber}: ${fieldName} must be a valid non-negative amount.`);
+                return fallback;
+            }
+            return number;
+        }
+
+        async function previewBillsUpload() {
+            const input = document.getElementById('bills-upload-file');
+            const preview = document.getElementById('bills-upload-preview');
+            const status = document.getElementById('bills-upload-status');
+            pendingBillsUpload = [];
+            if (!input?.files?.[0]) { alert('Please select a CSV or Excel file first.'); return; }
+            const file = input.files[0];
+            const lowerName = file.name.toLowerCase();
+            if (!/\.(csv|xlsx|xls)$/.test(lowerName)) { alert('Only CSV, XLSX and XLS files are supported.'); return; }
+            if (status) status.textContent = `Reading ${file.name}...`;
+
+            try {
+                let rows;
+                if (lowerName.endsWith('.csv')) {
+                    rows = parseBillsCSV(await file.text());
+                } else {
+                    if (!window.XLSX) throw new Error('The Excel reader did not load. Refresh the page and try again.');
+                    const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    if (!firstSheet) throw new Error('The Excel workbook has no readable worksheet.');
+                    const sheetRows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
+                    if (sheetRows.length < 2) rows = [];
+                    else {
+                        const headers = sheetRows.shift().map(h => String(h || '').trim().toLowerCase().replace(/\s+/g, ' '));
+                        rows = sheetRows.filter(r => r.some(v => String(v).trim() !== '')).map(values => {
+                            const item = {};
+                            headers.forEach((header, index) => { if (header) item[header] = values[index] ?? ''; });
+                            return item;
+                        });
+                    }
+                }
+                if (!rows?.length) throw new Error('No data rows found. Include a header row and at least one student.');
+
+                const errors = [];
+                const seenStudentIds = new Set();
+                pendingBillsUpload = rows.map((row, index) => {
+                    const rowNumber = index + 2;
+                    const name = String(row.name ?? row['student name'] ?? '').trim();
+                    const className = String(row.class ?? '').trim();
+                    if (!name || !className) errors.push(`Row ${rowNumber}: both Name and Class are required.`);
+                    const matches = studentsData.filter(student =>
+                        String(student.name || '').trim().toLocaleLowerCase() === name.toLocaleLowerCase() &&
+                        String(student.class || '').trim().toLocaleLowerCase() === className.toLocaleLowerCase()
+                    );
+                    const student = matches.length === 1 ? matches[0] : null;
+                    const duplicate = student && seenStudentIds.has(String(student.id));
+                    if (student && !duplicate) seenStudentIds.add(String(student.id));
+                    if (matches.length > 1) errors.push(`Row ${rowNumber}: more than one student matches ${name} (${className}); resolve duplicate student records first.`);
+                    if (duplicate) errors.push(`Row ${rowNumber}: ${name} (${className}) appears more than once in this upload.`);
+                    const amounts = {
+                        arrears: normalizeBillUploadNumber(row.arrears, 0, 'Arrears', rowNumber, errors),
+                        tuition: normalizeBillUploadNumber(row.tuition, 250, 'Tuition', rowNumber, errors),
+                        printing: normalizeBillUploadNumber(row.printing, 30, 'Printing', rowNumber, errors),
+                        pta: normalizeBillUploadNumber(row.pta, 10, 'PTA', rowNumber, errors),
+                        sports: normalizeBillUploadNumber(row.sports ?? row.other, 10, 'Sports', rowNumber, errors)
+                    };
+                    return { name, class: className, ...amounts, studentId: student?.id ?? null, matched: !!student && !duplicate, duplicate: !!duplicate };
+                });
+
+                const matchedCount = pendingBillsUpload.filter(r => r.matched).length;
+                const unmatchedCount = pendingBillsUpload.length - matchedCount;
+                const tableRows = pendingBillsUpload.map(r => `
+                    <tr class="${r.matched ? 'bg-emerald-50/40' : 'bg-red-50/50'}">
+                        <td class="border p-2">${escapeHtml(r.name)}</td>
+                        <td class="border p-2">${escapeHtml(r.class)}</td>
+                        <td class="border p-2 text-right">${r.arrears.toFixed(2)}</td>
+                        <td class="border p-2 text-right">${r.tuition.toFixed(2)}</td>
+                        <td class="border p-2 text-right">${r.printing.toFixed(2)}</td>
+                        <td class="border p-2 text-right">${r.pta.toFixed(2)}</td>
+                        <td class="border p-2 text-right">${r.sports.toFixed(2)}</td>
+                        <td class="border p-2 text-center font-bold ${r.matched ? 'text-emerald-700' : 'text-red-700'}">${r.matched ? '✓ Matched' : '✗ Not matched'}</td>
+                    </tr>`).join('');
+                const errorHtml = errors.length ? `<div class="mt-3 p-3 rounded-lg border border-red-300 bg-red-50 text-red-800"><p class="font-bold">Fix these issues before saving:</p><ul class="list-disc pl-5 mt-1">${errors.map(e => `<li>${escapeHtml(e)}</li>`).join('')}</ul></div>` : '';
+                preview.innerHTML = `
+                    <div class="text-xs font-bold mb-2">Preview: ${pendingBillsUpload.length} row(s) • ${matchedCount} matched • ${unmatchedCount} unmatched</div>
+                    <table class="w-full text-xs border-collapse border border-slate-300 min-w-[720px]">
+                        <thead class="bg-slate-100"><tr>${['Name','Class','Arrears','Tuition','Printing','PTA','Sports','Match'].map(h => `<th class="border p-2 text-left">${h}</th>`).join('')}</tr></thead>
+                        <tbody>${tableRows}</tbody>
+                    </table>${errorHtml}
+                    <button type="button" onclick="confirmBillsUpload()" ${matchedCount === 0 || errors.length ? 'disabled' : ''} class="mt-3 py-2.5 px-5 bg-emerald-700 disabled:bg-slate-400 disabled:cursor-not-allowed text-white font-bold text-xs rounded-xl">Confirm &amp; Save to Supabase</button>
+                    <p class="text-[11px] text-slate-500 mt-2">Unmatched rows will not be changed. No records are updated until you confirm.</p>`;
+                if (status) status.textContent = errors.length ? 'Preview created, but validation issues must be corrected before saving.' : 'Preview ready. Check every row before confirming.';
+            } catch (error) {
+                pendingBillsUpload = [];
+                if (preview) preview.innerHTML = '';
+                if (status) status.textContent = `Upload error: ${error.message}`;
+                alert(`Could not read the upload: ${error.message}`);
+            }
+        }
+
+        async function confirmBillsUpload() {
+            const status = document.getElementById('bills-upload-status');
+            const preview = document.getElementById('bills-upload-preview');
+            const matched = pendingBillsUpload.filter(row => row.matched && row.studentId != null);
+            if (!matched.length) { alert('There are no uniquely matched students to update.'); return; }
+            if (!supabaseClient) { alert('Supabase is not connected. No student records were changed.'); return; }
+            if (!confirm(`Update fee fields for ${matched.length} matched student(s)? Existing fee amounts in these five fields will be overwritten.`)) return;
+
+            let success = 0;
+            const failures = [];
+            if (status) status.textContent = 'Saving student fee records...';
+            for (const row of matched) {
+                const payload = {
+                    arrearsFee: row.arrears,
+                    tuitionFee: row.tuition,
+                    printingFee: row.printing,
+                    ptaFee: row.pta,
+                    otherFee: row.sports
+                };
+                try {
+                    const studentId = isNaN(row.studentId) ? row.studentId : Number(row.studentId);
+                    const { error } = await supabaseClient.from('students').update(payload).eq('id', studentId);
+                    if (error) throw error;
+                    const localStudent = studentsData.find(student => String(student.id) === String(row.studentId));
+                    if (localStudent) Object.assign(localStudent, payload);
+                    success++;
+                } catch (error) {
+                    failures.push(`${row.name} (${row.class}): ${error.message || 'Update failed'}`);
+                }
+            }
+
+            try { await fetchStudentsFromCloud(); } catch (error) { console.error('Student refresh failed:', error); }
+            renderAll();
+            if (status) status.textContent = `Saved ${success} student record(s); ${failures.length} failed. Report cards and fee ledger refreshed.`;
+            if (preview) {
+                preview.innerHTML = failures.length
+                    ? `<div class="p-3 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 text-xs"><strong>${success} updated; ${failures.length} failed.</strong><ul class="list-disc pl-5 mt-1">${failures.map(f => `<li>${escapeHtml(f)}</li>`).join('')}</ul></div>`
+                    : `<div class="p-3 rounded-lg border border-emerald-300 bg-emerald-50 text-emerald-900 text-xs font-bold">Successfully updated ${success} student(s). Fee ledger and report cards have been refreshed.</div>`;
+            }
+            if (success > 0) {
+                pendingBillsUpload = [];
+                const fileInput = document.getElementById('bills-upload-file');
+                if (fileInput) fileInput.value = '';
+            }
+            alert(`Student fee upload complete. ${success} updated successfully; ${failures.length} failed. ${matched.length - success} unmatched/duplicate rows were not updated.`);
+        }
+
+        function downloadStudentBillsTemplate() {
+            const csv = 'Name,Class,Arrears,Tuition,Printing,PTA,Sports\r\nEmmanuel Eshun,Basic 4,50,250,30,10,10\r\nKofi Mensah,Basic 5,0,250,30,10,10\r\n';
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url; link.download = 'student-bills-template.csv';
+            document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
         }
 
         function parseArrearsCSV(rawText) {
@@ -4182,9 +4350,9 @@ function computeBillTotals(student, yearStr, termStr) {
                             subjectsData: row.subjectsData || row.subjects_data || {},
                             arrearsFee: toSafeNumber(row.arrearsFee ?? row.arrears_fee, 0),
                             tuitionFee: toSafeNumber(row.tuitionFee ?? row.tuition_fee, 250),
-                            printingFee: toSafeNumber(row.printingFee ?? row.printing_fee, 25),
-                            ptaFee: toSafeNumber(row.ptaFee ?? row.pta_fee, 5),
-                            otherFee: toSafeNumber(row.otherFee ?? row.other_fee, 20),
+                            printingFee: toSafeNumber(row.printingFee ?? row.printing_fee, 30),
+                            ptaFee: toSafeNumber(row.ptaFee ?? row.pta_fee, 10),
+                            otherFee: toSafeNumber(row.otherFee ?? row.other_fee, 10),
                             attendanceMade: toSafeNumber(row.attendanceMade ?? row.attendance_made, 0),
                             attendanceTotal: toSafeNumber(row.attendanceTotal ?? row.attendance_total, 0),
                             admission_fee_paid: typeof row.admission_fee_paid === 'boolean' ? row.admission_fee_paid : true,
@@ -5695,18 +5863,18 @@ function computeConductFromPerformance(student, yearStr, termStr, subjectsList =
             const reportCardsHtml = studentsWithTotals.map(s => {
     // Report Card Fee Breakdown (Coerced safely to prevent GHC NaN)
     const billSummary = computeBillTotals(s, selectedYear, selectedTerm);
-    const arrears = billSummary.arrears;
-    const tuition = billSummary.tuition;
-    const printing = billSummary.printing;
-    const pta = billSummary.pta;
-    const other = billSummary.other;
-    const totalBill = billSummary.totalBill;
+    const arrears = toSafeNumber(billSummary.arrears, 0);
+    const tuition = toSafeNumber(billSummary.tuition, 250);
+    const printing = toSafeNumber(billSummary.printing, 30);
+    const pta = toSafeNumber(billSummary.pta, 10);
+    const other = toSafeNumber(billSummary.other, 10);
+    const totalBill = toSafeNumber(billSummary.totalBill, arrears + tuition + printing + pta + other);
 
     const ledgerSummary = computeStudentBalance(s.id, selectedYear, selectedTerm);
-    const hasLedgerBills = billSummary.hasBills || ledgerSummary.bills.length > 0;
-    const displayTotalBilled = billSummary.hasBills ? billSummary.totalBill : (ledgerSummary.bills.length > 0 ? ledgerSummary.totalBilled : totalBill);
-    const displayTotalPaid = billSummary.hasBills ? billSummary.totalPaid : (ledgerSummary.bills.length > 0 ? ledgerSummary.totalPaid : 0);
-    const displayBalance = billSummary.hasBills ? billSummary.balance : (ledgerSummary.bills.length > 0 ? ledgerSummary.balance : totalBill);
+    const hasLedgerBills = ledgerSummary.bills.length > 0;
+    const displayTotalBilled = hasLedgerBills ? toSafeNumber(ledgerSummary.totalBilled, 0) : totalBill;
+    const displayTotalPaid = hasLedgerBills ? toSafeNumber(ledgerSummary.totalPaid, 0) : 0;
+    const displayBalance = Math.max(0, totalBill - displayTotalPaid);
 
     const isNursery = /nursery/i.test(String(s.class || ''));
     const autoConduct = isNursery
@@ -5877,7 +6045,7 @@ function computeConductFromPerformance(student, yearStr, termStr, subjectsList =
             <span>GHC ${pta.toFixed(2)}</span>
         </div>
         <div class="bg-white/80 p-2 rounded border border-amber-200 flex flex-col">
-            <span class="text-[10px] font-bold text-slate-500 uppercase">Other</span>
+            <span class="text-[10px] font-bold text-slate-500 uppercase">Sports Fee</span>
             <span>GHC ${other.toFixed(2)}</span>
         </div>
         <div class="bg-amber-100 p-2 rounded border border-amber-400 flex flex-col">
@@ -6369,9 +6537,9 @@ function computeConductFromPerformance(student, yearStr, termStr, subjectsList =
             tbody.innerHTML = classStudents.map(s => {
                 const arrears = toSafeNumber(s.arrearsFee, 0);
                 const tuition = toSafeNumber(s.tuitionFee, 250);
-                const printing = toSafeNumber(s.printingFee, 25);
-                const pta = toSafeNumber(s.ptaFee, 5);
-                const other = toSafeNumber(s.otherFee, 20);
+                const printing = toSafeNumber(s.printingFee, 30);
+                const pta = toSafeNumber(s.ptaFee, 10);
+                const other = toSafeNumber(s.otherFee, 10);
                 const total = arrears + tuition + printing + pta + other;
                 return `
                     <tr class="hover:bg-slate-50">
@@ -6394,9 +6562,9 @@ function computeConductFromPerformance(student, yearStr, termStr, subjectsList =
                 student[field] = toSafeNumber(value, 0);
                 const arrears = toSafeNumber(student.arrearsFee, 0);
                 const tuition = toSafeNumber(student.tuitionFee, 250);
-                const printing = toSafeNumber(student.printingFee, 25);
-                const pta = toSafeNumber(student.ptaFee, 5);
-                const other = toSafeNumber(student.otherFee, 20);
+                const printing = toSafeNumber(student.printingFee, 30);
+                const pta = toSafeNumber(student.ptaFee, 10);
+                const other = toSafeNumber(student.otherFee, 10);
                 const total = arrears + tuition + printing + pta + other;
                 document.getElementById(`fee-total-${studentId}`).innerText = `GHC ${total.toFixed(2)}`;
 
@@ -6412,9 +6580,9 @@ function computeConductFromPerformance(student, yearStr, termStr, subjectsList =
             if (!s) return;
             const arrears = toSafeNumber(s.arrearsFee, 0);
             const tuition = toSafeNumber(s.tuitionFee, 250);
-            const printing = toSafeNumber(s.printingFee, 25);
-            const pta = toSafeNumber(s.ptaFee, 5);
-            const other = toSafeNumber(s.otherFee, 20);
+            const printing = toSafeNumber(s.printingFee, 30);
+            const pta = toSafeNumber(s.ptaFee, 10);
+            const other = toSafeNumber(s.otherFee, 10);
             const total = arrears + tuition + printing + pta + other;
             const dateStr = new Date().toLocaleDateString('en-GB');
             const receiptNo = 'WPS-' + Math.floor(100000 + Math.random() * 900000);
@@ -6437,7 +6605,7 @@ function computeConductFromPerformance(student, yearStr, termStr, subjectsList =
                     <div class="flex justify-between"><span>Term Tuition Fee:</span> <span>GHC ${tuition.toFixed(2)}</span></div>
                     <div class="flex justify-between"><span>Printing Fee:</span> <span>GHC ${printing.toFixed(2)}</span></div>
                     <div class="flex justify-between"><span>PTA Dues:</span> <span>GHC ${pta.toFixed(2)}</span></div>
-                    <div class="flex justify-between"><span>Other Levies:</span> <span>GHC ${other.toFixed(2)}</span></div>
+                    <div class="flex justify-between"><span>Sports Fee:</span> <span>GHC ${other.toFixed(2)}</span></div>
                     <div class="border-t pt-2 flex justify-between font-bold text-sm text-blue-950">
                         <span>TOTAL PAID / BILLED:</span>
                         <span>GHC ${total.toFixed(2)}</span>
