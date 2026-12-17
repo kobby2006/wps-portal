@@ -5693,21 +5693,21 @@ function computeConductFromPerformance(student, yearStr, termStr, subjectsList =
             `;
 
             const reportCardsHtml = studentsWithTotals.map(s => {
-    const studentBills = getStudentBills(s.id, selectedYear, selectedTerm);
-    const billTotals = computeStudentBalance(s.id, selectedYear, selectedTerm);
+    // Report Card Fee Breakdown (Coerced safely to prevent GHC NaN)
+    const billSummary = computeBillTotals(s, selectedYear, selectedTerm);
+    const arrears = billSummary.arrears;
+    const tuition = billSummary.tuition;
+    const printing = billSummary.printing;
+    const pta = billSummary.pta;
+    const other = billSummary.other;
+    const totalBill = billSummary.totalBill;
 
-    const arrears = toSafeNumber(s.arrearsFee, 0);
-    const tuition = toSafeNumber(s.tuitionFee, 250);
-    const printing = toSafeNumber(s.printingFee, 30);
-    const pta = toSafeNumber(s.ptaFee, 10);
-    const sports = toSafeNumber(s.otherFee, 10);
-    const legacyTotal = arrears + tuition + printing + pta + sports;
+    const ledgerSummary = computeStudentBalance(s.id, selectedYear, selectedTerm);
+    const hasLedgerBills = billSummary.hasBills || ledgerSummary.bills.length > 0;
+    const displayTotalBilled = billSummary.hasBills ? billSummary.totalBill : (ledgerSummary.bills.length > 0 ? ledgerSummary.totalBilled : totalBill);
+    const displayTotalPaid = billSummary.hasBills ? billSummary.totalPaid : (ledgerSummary.bills.length > 0 ? ledgerSummary.totalPaid : 0);
+    const displayBalance = billSummary.hasBills ? billSummary.balance : (ledgerSummary.bills.length > 0 ? ledgerSummary.balance : totalBill);
 
-    const hasBills = Array.isArray(studentBills) && studentBills.length > 0;
-    const totalBilled = hasBills ? toSafeNumber(billTotals.totalBilled, legacyTotal) : legacyTotal;
-    const totalPaid = hasBills ? toSafeNumber(billTotals.totalPaid, 0) : 0;
-    const balance = hasBills ? toSafeNumber(billTotals.balance, legacyTotal) : legacyTotal;
-                
     const isNursery = /nursery/i.test(String(s.class || ''));
     const autoConduct = isNursery
         ? (s.conduct || 'Very Good')
@@ -5851,7 +5851,7 @@ function computeConductFromPerformance(student, yearStr, termStr, subjectsList =
                             </tbody>
                         </table>
 
-                        <!-- BILLING & FEE BREAKDOWN (MAIN BILLING SYSTEM + CSV/LEDGER BILLS) -->
+                        <!-- BILLING & FEE BREAKDOWN (FORMATTED WITH GHC 0.00 SAFE NUMBERS) -->
 <div class="rc-fee-box bg-amber-50/60 p-4 rounded-xl border border-amber-300 space-y-2 text-xs">
     <div class="flex justify-between items-center border-b border-amber-200 pb-1">
         <h4 class="font-bold text-blue-950 uppercase">Terminal Fee Breakdown &amp; Billing Statement</h4>
@@ -5885,50 +5885,11 @@ function computeConductFromPerformance(student, yearStr, termStr, subjectsList =
             <span class="font-black">GHC ${totalBill.toFixed(2)}</span>
         </div>
     </div>
-    <div class="grid grid-cols-3 gap-2 pt-1 border-t border-amber-200">
-        <div><span class="text-slate-600">Total Billed:</span> <strong>GHC ${totalBill.toFixed(2)}</strong></div>
-        <div><span class="text-slate-600">Total Paid:</span> <strong class="text-emerald-800">GHC ${totalPaid.toFixed(2)}</strong></div>
-        <div><span class="text-slate-600">Balance Due:</span> <strong class="text-red-800">GHC ${displayBalance.toFixed(2)}</strong></div>
-    </div>
-
     ${hasLedgerBills ? `
-    <div class="pt-2 border-t border-amber-200 space-y-1.5">
-        <div class="flex justify-between items-center text-[11px] font-bold text-blue-950 uppercase">
-            <span>Uploaded CSV / Billing Ledger Items (${ledgerSummary.bills.length})</span>
-            <span>Ledger Bal: GHC ${displayBalance.toFixed(2)}</span>
-        </div>
-        <table class="w-full border-collapse border border-amber-300 bg-white/90 text-[11px]">
-            <thead class="bg-amber-100/90 text-slate-800">
-                <tr>
-                    <th class="border border-amber-300 px-2 py-1 text-left">Category</th>
-                    <th class="border border-amber-300 px-2 py-1 text-left">Notes</th>
-                    <th class="border border-amber-300 px-2 py-1 text-right">Amount</th>
-                    <th class="border border-amber-300 px-2 py-1 text-right">Paid</th>
-                    <th class="border border-amber-300 px-2 py-1 text-right">Balance</th>
-                </tr>
-            </thead>
-            <tbody>
-                ${ledgerSummary.bills.map(b => {
-                    const bAmt = toSafeNumber(b.amount, 0);
-                    const bPaid = toSafeNumber(b.amount_paid, 0);
-                    const bBal = Math.max(0, bAmt - bPaid);
-                    return `
-                        <tr>
-                            <td class="border border-amber-300 px-2 py-1 font-semibold">${escapeHtml(b.category || 'Bill Item')}</td>
-                            <td class="border border-amber-300 px-2 py-1 text-slate-600">${escapeHtml(b.notes || '-')}</td>
-                            <td class="border border-amber-300 px-2 py-1 text-right">GHC ${bAmt.toFixed(2)}</td>
-                            <td class="border border-amber-300 px-2 py-1 text-right text-emerald-800">GHC ${bPaid.toFixed(2)}</td>
-                            <td class="border border-amber-300 px-2 py-1 text-right font-bold ${bBal > 0 ? 'text-red-800' : 'text-emerald-800'}">GHC ${bBal.toFixed(2)}</td>
-                        </tr>
-                    `;
-                }).join('')}
-            </tbody>
-        </table>
-        <div class="grid grid-cols-3 gap-2 pt-1">
-            <div><span class="text-slate-600">Ledger Total Billed:</span> <strong>GHC ${displayTotalBilled.toFixed(2)}</strong></div>
-            <div><span class="text-slate-600">Total Paid:</span> <strong class="text-emerald-800">GHC ${displayTotalPaid.toFixed(2)}</strong></div>
-            <div><span class="text-slate-600">Balance Due:</span> <strong class="text-red-800">GHC ${displayBalance.toFixed(2)}</strong></div>
-        </div>
+    <div class="grid grid-cols-3 gap-2 pt-1 border-t border-amber-200">
+        <div><span class="text-slate-600">Ledger Total Billed:</span> <strong>GHC ${displayTotalBilled.toFixed(2)}</strong></div>
+        <div><span class="text-slate-600">Total Paid:</span> <strong class="text-emerald-800">GHC ${displayTotalPaid.toFixed(2)}</strong></div>
+        <div><span class="text-slate-600">Balance Due:</span> <strong class="text-red-800">GHC ${displayBalance.toFixed(2)}</strong></div>
     </div>
     ` : ''}
     ${ledgerSummary.unpaidCategories.length > 0 ? `
@@ -5937,6 +5898,7 @@ function computeConductFromPerformance(student, yearStr, termStr, subjectsList =
         </p>
     ` : ''}
 </div>
+
 
                         <!-- CONDUCT, ATTITUDE & REMARKS -->
                         <div class="rc-remarks-grid grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 text-xs">
@@ -6407,18 +6369,18 @@ function computeConductFromPerformance(student, yearStr, termStr, subjectsList =
             tbody.innerHTML = classStudents.map(s => {
                 const arrears = toSafeNumber(s.arrearsFee, 0);
                 const tuition = toSafeNumber(s.tuitionFee, 250);
-                const printing = toSafeNumber(s.printingFee, 30);
-                const pta = toSafeNumber(s.ptaFee, 10);
-                const other = toSafeNumber(s.sportfee, 10);
-                const total = arrears + tuition + printing + pta + sportfee;
+                const printing = toSafeNumber(s.printingFee, 25);
+                const pta = toSafeNumber(s.ptaFee, 5);
+                const other = toSafeNumber(s.otherFee, 20);
+                const total = arrears + tuition + printing + pta + other;
                 return `
                     <tr class="hover:bg-slate-50">
                         <td class="p-3 font-semibold text-slate-900">${escapeHtml(s.name)}</td>
                         <td class="p-2"><input type="number" step="0.01" value="${arrears.toFixed(2)}" onchange="updateFee('${escapeHtml(s.id)}', 'arrearsFee', this.value)" class="w-20 p-1.5 border rounded bg-slate-50 text-right"></td>
                         <td class="p-2"><input type="number" step="0.01" value="${tuition.toFixed(2)}" onchange="updateFee('${escapeHtml(s.id)}', 'tuitionFee', this.value)" class="w-20 p-1.5 border rounded bg-slate-50 text-right"></td>
                         <td class="p-2"><input type="number" step="0.01" value="${printing.toFixed(2)}" onchange="updateFee('${escapeHtml(s.id)}', 'printingFee', this.value)" class="w-20 p-1.5 border rounded bg-slate-50 text-right"></td>
-                        <td class="p-2"><input type="number" step="0.01" value="${sportfee.toFixed(2)}" onchange="updateFee('${escapeHtml(s.id)}', 'ptaFee', this.value)" class="w-20 p-1.5 border rounded bg-slate-50 text-right"></td>
-                        <td class="p-2"><input type="number" step="0.01" value="${sportfee.toFixed(2)}" onchange="updateFee('${escapeHtml(s.id)}', 'sportfee', this.value)" class="w-20 p-1.5 border rounded bg-slate-50 text-right"></td>
+                        <td class="p-2"><input type="number" step="0.01" value="${pta.toFixed(2)}" onchange="updateFee('${escapeHtml(s.id)}', 'ptaFee', this.value)" class="w-20 p-1.5 border rounded bg-slate-50 text-right"></td>
+                        <td class="p-2"><input type="number" step="0.01" value="${other.toFixed(2)}" onchange="updateFee('${escapeHtml(s.id)}', 'otherFee', this.value)" class="w-20 p-1.5 border rounded bg-slate-50 text-right"></td>
                         <td class="p-3 font-bold text-blue-900 bg-blue-50/40" id="fee-total-${escapeHtml(s.id)}">GHC ${total.toFixed(2)}</td>
                         <td class="p-3 no-print"><button type="button" onclick="generateReceipt('${escapeHtml(s.id)}')" class="text-xs px-2.5 py-1.5 bg-blue-900 text-white rounded-lg hover:bg-blue-800">Receipt</button></td>
                     </tr>
@@ -6432,10 +6394,10 @@ function computeConductFromPerformance(student, yearStr, termStr, subjectsList =
                 student[field] = toSafeNumber(value, 0);
                 const arrears = toSafeNumber(student.arrearsFee, 0);
                 const tuition = toSafeNumber(student.tuitionFee, 250);
-                const printing = toSafeNumber(student.printingFee, 30);
-                const pta = toSafeNumber(student.ptaFee, 10);
-                const other = toSafeNumber(student.sportfee, 10);
-                const total = arrears + tuition + printing + pta + sportfee;
+                const printing = toSafeNumber(student.printingFee, 25);
+                const pta = toSafeNumber(student.ptaFee, 5);
+                const other = toSafeNumber(student.otherFee, 20);
+                const total = arrears + tuition + printing + pta + other;
                 document.getElementById(`fee-total-${studentId}`).innerText = `GHC ${total.toFixed(2)}`;
 
                 try {
@@ -6450,9 +6412,9 @@ function computeConductFromPerformance(student, yearStr, termStr, subjectsList =
             if (!s) return;
             const arrears = toSafeNumber(s.arrearsFee, 0);
             const tuition = toSafeNumber(s.tuitionFee, 250);
-            const printing = toSafeNumber(s.printingFee, 30);
-            const pta = toSafeNumber(s.ptaFee, 10);
-            const other = toSafeNumber(s.sportfee, 10);
+            const printing = toSafeNumber(s.printingFee, 25);
+            const pta = toSafeNumber(s.ptaFee, 5);
+            const other = toSafeNumber(s.otherFee, 20);
             const total = arrears + tuition + printing + pta + other;
             const dateStr = new Date().toLocaleDateString('en-GB');
             const receiptNo = 'WPS-' + Math.floor(100000 + Math.random() * 900000);
@@ -6475,7 +6437,7 @@ function computeConductFromPerformance(student, yearStr, termStr, subjectsList =
                     <div class="flex justify-between"><span>Term Tuition Fee:</span> <span>GHC ${tuition.toFixed(2)}</span></div>
                     <div class="flex justify-between"><span>Printing Fee:</span> <span>GHC ${printing.toFixed(2)}</span></div>
                     <div class="flex justify-between"><span>PTA Dues:</span> <span>GHC ${pta.toFixed(2)}</span></div>
-                    <div class="flex justify-between"><span>sport fee:</span> <span>GHC ${sportfee.toFixed(2)}</span></div>
+                    <div class="flex justify-between"><span>Other Levies:</span> <span>GHC ${other.toFixed(2)}</span></div>
                     <div class="border-t pt-2 flex justify-between font-bold text-sm text-blue-950">
                         <span>TOTAL PAID / BILLED:</span>
                         <span>GHC ${total.toFixed(2)}</span>
