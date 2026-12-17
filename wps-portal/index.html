@@ -4416,8 +4416,8 @@ function computeBillTotals(student, yearStr, termStr) {
                         studentsData = data.map(row => ({
                             ...row,
                             subjectsData: row.subjectsData || row.subjects_data || {},
-                            vacationDate: row.vacationDate || row.vacation_date || globalVacationDate,
-                            reopeningDate: row.reopeningDate || row.reopening_date || globalReopeningDate,
+                            vacationDate: globalVacationDate || row.vacationDate || row.vacation_date || '',
+                            reopeningDate: globalReopeningDate || row.reopeningDate || row.reopening_date || '',
                             arrearsFee: toSafeNumber(row.arrearsFee ?? row.arrears_fee, 0),
                             tuitionFee: toSafeNumber(row.tuitionFee ?? row.tuition_fee, 250),
                             printingFee: toSafeNumber(row.printingFee ?? row.printing_fee, 30),
@@ -4538,10 +4538,15 @@ function computeBillTotals(student, yearStr, termStr) {
             applyProfileToUI();
         }
 
-        window.addEventListener('DOMContentLoaded', () => {
+        window.addEventListener('DOMContentLoaded', async () => {
             applyLoginAnimation(activeLoginAnimation);
             applyProfileToUI();
-            initAppData();
+            // Load current Supabase data first, then restore the previously authenticated user.
+            await initAppData();
+            const restored = await restorePortalSession();
+            if (restored) {
+                await launchApp();
+            }
         });
 
         /* =========================================================================
@@ -4603,6 +4608,89 @@ function computeBillTotals(student, yearStr, termStr) {
         /* =========================================================================
            LOGIN & AUTHENTICATION
         ========================================================================= */
+        /* Keep an authenticated portal session across browser refreshes.
+           The saved session contains identity/role only, never a password.
+           On reload, the account is checked against the latest cloud user list. */
+        const PORTAL_SESSION_KEY = 'wps_portal_session_v1';
+
+        function persistPortalSession() {
+            if (!currentUser) return;
+            const session = {
+                role: currentUser.role,
+                name: currentUser.name || '',
+                loginId: currentUser.loginId || currentUser.email || currentUser.name || '',
+                savedAt: Date.now()
+            };
+            try { localStorage.setItem(PORTAL_SESSION_KEY, JSON.stringify(session)); }
+            catch (error) { console.warn('Could not persist portal session:', error); }
+        }
+
+        function clearPortalSession() {
+            try { localStorage.removeItem(PORTAL_SESSION_KEY); } catch (_) {}
+        }
+
+        async function restorePortalSession() {
+            let saved;
+            try { saved = JSON.parse(localStorage.getItem(PORTAL_SESSION_KEY) || 'null'); }
+            catch (_) { clearPortalSession(); return false; }
+            if (!saved || !['admin', 'teacher'].includes(saved.role) || !saved.loginId) return false;
+
+            // Avoid reviving an indefinitely old browser session.
+            const maxAge = 30 * 24 * 60 * 60 * 1000;
+            if (!saved.savedAt || Date.now() - saved.savedAt > maxAge) {
+                clearPortalSession();
+                return false;
+            }
+
+            const loginId = String(saved.loginId).trim().toLowerCase();
+            if (saved.role === 'admin') {
+                const found = adminsList.find(a =>
+                    String(a.email || '').trim().toLowerCase() === loginId ||
+                    String(a.name || '').trim().toLowerCase() === loginId
+                );
+                // Retain compatibility with the portal's original built-in admin login.
+                if (found) {
+                    currentUser = { role: 'admin', name: found.name || saved.name || 'Administrator', loginId: saved.loginId };
+                } else if (loginId === 'admin' && saved.name === 'Headmaster') {
+                    currentUser = { role: 'admin', name: 'Headmaster', loginId: saved.loginId };
+                } else {
+                    clearPortalSession();
+                    return false;
+                }
+            } else {
+                const found = teachersList.find(t =>
+                    String(t.email || '').trim().toLowerCase() === loginId ||
+                    String(t.name || '').trim().toLowerCase() === loginId
+                );
+                if (!found) {
+                    clearPortalSession();
+                    return false;
+                }
+                const normalized = normalizeTeacherRecord(found);
+                currentUser = {
+                    role: 'teacher',
+                    name: normalized.name,
+                    assignment: normalized.assignment,
+                    teacherClass: normalized.teacherClass,
+                    teacherSubjects: normalized.teacherSubjects,
+                    hasExplicitSubjects: normalized.hasExplicitSubjects,
+                    loginId: saved.loginId
+                };
+            }
+            persistPortalSession();
+            return true;
+        }
+
+        // Refresh the live cloud-backed data while keeping the authenticated user signed in.
+        async function refreshPortalData() {
+            if (!currentUser) return;
+            const activeTab = document.querySelector('[id^="tab-"]:not(.hidden)');
+            const tabName = activeTab ? activeTab.id.replace('tab-', '') : 'dashboard';
+            await initAppData();
+            switchTab(tabName);
+            renderCharts();
+        }
+
         document.getElementById('login-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             const role = document.getElementById('login-role').value;
@@ -4625,7 +4713,8 @@ function computeBillTotals(student, yearStr, termStr) {
 
                 if (matchedAdmin || (userInput.toLowerCase() === 'admin' && passInput === '1234')) {
                     const name = matchedAdmin ? matchedAdmin.name : 'Headmaster';
-                    currentUser = { role: 'admin', name: name };
+                    currentUser = { role: 'admin', name: name, loginId: userInput };
+                    persistPortalSession();
                     launchApp();
                 } else {
                     alert('Invalid Administrator Credentials! Check your email/username and password.');
@@ -4645,8 +4734,10 @@ function computeBillTotals(student, yearStr, termStr) {
                         assignment: normalized.assignment,
                         teacherClass: normalized.teacherClass,
                         teacherSubjects: normalized.teacherSubjects,
-                        hasExplicitSubjects: normalized.hasExplicitSubjects
+                        hasExplicitSubjects: normalized.hasExplicitSubjects,
+                        loginId: userInput
                     };
+                    persistPortalSession();
                     launchApp();
                 } else {
                     alert('Invalid Teacher Credentials! Please check your email/name and password.');
@@ -4724,6 +4815,7 @@ function computeBillTotals(student, yearStr, termStr) {
 
         function logout() {
             stopStoryAudio();
+            clearPortalSession();
             currentUser = null;
             document.getElementById('auth-screen').classList.remove('hidden');
             document.getElementById('app-shell').classList.add('hidden');
@@ -5722,6 +5814,25 @@ function computeConductFromPerformance(student, yearStr, termStr, subjectsList =
         /* =========================================================================
            ADMIN GLOBAL REOPENING DATE & COMPUTE ALL POSITIONS / TOTALS
         ========================================================================= */
+        async function saveGlobalDatesToSupabase() {
+            if (!supabaseClient) throw new Error('Supabase client is not initialized.');
+            const payload = {
+                id: 1,
+                vacation_date: globalVacationDate,
+                reopening_date: globalReopeningDate
+            };
+            const { data, error } = await supabaseClient
+                .from('school_settings')
+                .upsert(payload, { onConflict: 'id' })
+                .select('id,vacation_date,reopening_date')
+                .single();
+            if (error) throw error;
+            if (!data || data.vacation_date !== globalVacationDate || data.reopening_date !== globalReopeningDate) {
+                throw new Error('Supabase did not return the saved dates. Check the school_settings table and update permissions.');
+            }
+            return data;
+        }
+
         async function applyGlobalReopeningDateToAllReports() {
             const reopenInput = document.getElementById('admin-global-reopening-date');
             const vacationInput = document.getElementById('admin-global-vacation-date');
@@ -5731,26 +5842,38 @@ function computeConductFromPerformance(student, yearStr, termStr, subjectsList =
                 alert('Please enter both the vacation date and reopening date.');
                 return;
             }
+            if (!supabaseClient) {
+                alert('Supabase is not initialized. Check the project URL and anon key in the portal.');
+                return;
+            }
+
+            const oldReopening = globalReopeningDate;
+            const oldVacation = globalVacationDate;
             globalReopeningDate = newReopening;
             globalVacationDate = newVacation;
-            localStorage.setItem('wps_global_reopening_date', newReopening);
-            localStorage.setItem('wps_global_vacation_date', newVacation);
-            studentsData.forEach(s => {
-                s.reopeningDate = newReopening;
-                s.vacationDate = newVacation;
+            studentsData.forEach(student => {
+                student.reopeningDate = newReopening;
+                student.vacationDate = newVacation;
             });
+
             try {
-                await saveCloudSettings();
-                const updates = studentsData.map(async s => {
-                    const parsedId = !isNaN(s.id) ? Number(s.id) : s.id;
-                    const { error } = await supabaseClient.from('students').update({ reopeningDate: newReopening, vacationDate: newVacation }).eq('id', parsedId);
-                    if (error) throw error;
-                });
-                await Promise.all(updates);
+                await saveGlobalDatesToSupabase();
+                localStorage.setItem('wps_global_reopening_date', newReopening);
+                localStorage.setItem('wps_global_vacation_date', newVacation);
                 renderHistoryView();
-                alert(`Vacation (${newVacation}) and reopening (${newReopening}) dates saved for all classes and report cards.`);
+                alert(`Saved successfully to Supabase. Vacation: ${newVacation}; Reopening: ${newReopening}. These dates now apply to every class and report card.`);
             } catch (err) {
-                alert('Dates updated on this screen, but Supabase did not confirm every save: ' + (err.message || err));
+                globalReopeningDate = oldReopening;
+                globalVacationDate = oldVacation;
+                studentsData.forEach(student => {
+                    student.reopeningDate = oldReopening;
+                    student.vacationDate = oldVacation;
+                });
+                if (reopenInput) reopenInput.value = oldReopening;
+                if (vacationInput) vacationInput.value = oldVacation;
+                renderHistoryView();
+                const message = err?.message || String(err);
+                alert('Supabase could not save the dates. No success was assumed. Error: ' + message + '\n\nIf the error says "Failed to fetch", check the internet connection, Supabase project status, project URL/key, and browser network access.');
             }
         }
 
@@ -6038,7 +6161,7 @@ function computeConductFromPerformance(student, yearStr, termStr, subjectsList =
                     </div>
                 ` : '';
 
-                const effectiveReopening = s.reopeningDate || globalReopeningDate || '04/05/2026';
+                const effectiveReopening = globalReopeningDate || s.reopeningDate || '04/05/2026';
                 const termNoteObj = (s.subjectsData && s.subjectsData[selectedYear] && s.subjectsData[selectedYear][selectedTerm] && s.subjectsData[selectedYear][selectedTerm]._headteacherNote)
                     ? s.subjectsData[selectedYear][selectedTerm]._headteacherNote
                     : null;
@@ -6074,7 +6197,7 @@ function computeConductFromPerformance(student, yearStr, termStr, subjectsList =
                             <div><span class="text-slate-500">Term &amp; Year:</span> <strong class="block text-slate-900 font-bold text-sm">${escapeHtml(selectedTerm)}, ${escapeHtml(selectedYear)}</strong></div>
                             <div><span class="text-slate-500">Overall Position:</span> <strong class="block text-blue-900 font-extrabold text-sm">${s.overallPos} out of ${classStudents.length}</strong></div>
                             <div><span class="text-slate-500">Attendance:</span> <strong class="block text-slate-900 font-bold">${toSafeNumber(s.attendanceMade, 0)} out of ${toSafeNumber(s.attendanceTotal, 0)}</strong></div>
-                            <div class="col-span-2 flex flex-wrap items-center gap-x-4 gap-y-2"><div><span class="text-slate-500">Vacation Date:</span> <strong class="block text-slate-900 font-bold"><input type="text" value="${escapeHtml(s.vacationDate || globalVacationDate || '02/04/2026')}" onchange="updateReportField('${escapeHtml(s.id)}', 'vacationDate', this.value)" class="border-b border-slate-400 bg-transparent w-28 text-center font-bold"></strong></div><div><span class="text-slate-500">Reopening Date:</span> <strong class="block text-slate-900 font-bold"><input type="text" value="${escapeHtml(s.reopeningDate || effectiveReopening)}" onchange="updateReportField('${escapeHtml(s.id)}', 'reopeningDate', this.value)" ${currentUser && currentUser.role !== 'admin' ? 'readonly title="Set globally by Headmaster / Admin"' : ''} class="border-b border-slate-400 bg-transparent w-28 text-center font-bold"></strong></div></div>
+                            <div class="col-span-2 flex flex-wrap items-center gap-x-4 gap-y-2"><div><span class="text-slate-500">Vacation Date:</span> <strong class="block text-slate-900 font-bold"><input type="text" value="${escapeHtml(globalVacationDate || s.vacationDate || '02/04/2026')}" onchange="updateReportField('${escapeHtml(s.id)}', 'vacationDate', this.value)" class="border-b border-slate-400 bg-transparent w-28 text-center font-bold"></strong></div><div><span class="text-slate-500">Reopening Date:</span> <strong class="block text-slate-900 font-bold"><input type="text" value="${escapeHtml(s.reopeningDate || effectiveReopening)}" onchange="updateReportField('${escapeHtml(s.id)}', 'reopeningDate', this.value)" ${currentUser && currentUser.role !== 'admin' ? 'readonly title="Set globally by Headmaster / Admin"' : ''} class="border-b border-slate-400 bg-transparent w-28 text-center font-bold"></strong></div></div>
                             <div><span class="text-slate-500">Grand Total:</span> <strong class="block text-amber-900 font-bold">${s.grandTotal}</strong></div>
                         </div>
 
@@ -6213,15 +6336,41 @@ function computeConductFromPerformance(student, yearStr, termStr, subjectsList =
             }
             const student = studentsData.find(s => String(s.id) === String(studentId));
             if (!student) return;
+
+            if (field === 'vacationDate' || field === 'reopeningDate') {
+                const previousVacation = globalVacationDate;
+                const previousReopening = globalReopeningDate;
+                if (field === 'vacationDate') globalVacationDate = value.trim();
+                if (field === 'reopeningDate') globalReopeningDate = value.trim();
+                studentsData.forEach(item => {
+                    item.vacationDate = globalVacationDate;
+                    item.reopeningDate = globalReopeningDate;
+                });
+                try {
+                    await saveGlobalDatesToSupabase();
+                    localStorage.setItem('wps_global_reopening_date', globalReopeningDate);
+                    localStorage.setItem('wps_global_vacation_date', globalVacationDate);
+                    renderHistoryView();
+                } catch (err) {
+                    globalVacationDate = previousVacation;
+                    globalReopeningDate = previousReopening;
+                    studentsData.forEach(item => {
+                        item.vacationDate = previousVacation;
+                        item.reopeningDate = previousReopening;
+                    });
+                    renderHistoryView();
+                    alert('Date was not confirmed as saved in Supabase: ' + (err?.message || err) + '. If this says "Failed to fetch", check your internet connection and Supabase project URL/key/status.');
+                }
+                return;
+            }
+
             student[field] = value;
             try {
                 const parsedId = !isNaN(student.id) ? Number(student.id) : student.id;
                 const { error } = await supabaseClient.from('students').update({ [field]: value }).eq('id', parsedId);
                 if (error) throw error;
-                if (field === 'reopeningDate') globalReopeningDate = value;
-                if (field === 'vacationDate') globalVacationDate = value;
             } catch (err) {
-                alert('Date changed on screen but could not be saved to Supabase: ' + (err.message || err));
+                alert('Changed on screen but could not be saved to Supabase: ' + (err.message || err));
             }
         }
 
@@ -6850,6 +6999,12 @@ function computeConductFromPerformance(student, yearStr, termStr, subjectsList =
             };
             reader.readAsText(file);
         }
+        // A browser refresh naturally reloads the page; this listener ensures the session
+        // snapshot is current immediately before the browser starts that reload.
+        window.addEventListener('beforeunload', () => {
+            if (currentUser) persistPortalSession();
+        });
+
     </script>
 </body>
 </html>
