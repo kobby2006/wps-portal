@@ -172,26 +172,8 @@
                 display: none !important;
             }
 
-            body.print-only-reports .assessment-print-page,
-            body.print-only-reports #tab-attendance,
-            body.print-only-reports #tab-fees,
-            body.print-only-reports #tab-students,
-            body.print-only-reports #tab-grading,
-            body.print-only-reports #tab-lms {
+            body.print-only-reports .assessment-print-page {
                 display: none !important;
-            }
-            body.print-only-reports #history-container,
-            body.print-only-reports #history-container .report-card-page,
-            body.print-only-reports #history-container .report-cover-page {
-                display: block !important;
-                visibility: visible !important;
-                height: auto !important;
-                overflow: visible !important;
-            }
-            body.print-only-reports #history-container .report-card-page,
-            body.print-only-reports #history-container .report-cover-page {
-                page-break-after: always !important;
-                break-after: page !important;
             }
 
             #sba-print-header {
@@ -1325,9 +1307,8 @@
                                 <p class="text-[11px] text-slate-600">Enter the actual reopening date once here so all classes and teachers see it on every report card.</p>
                             </div>
                             <div class="flex items-center gap-2">
-                                <div class="flex flex-col gap-1"><label for="admin-global-vacation-date" class="text-[10px] font-bold uppercase text-blue-900">Vacation Date</label><input type="text" id="admin-global-vacation-date" value="02/04/2026" placeholder="DD/MM/YYYY" class="p-2.5 border border-blue-300 rounded-xl text-xs font-bold bg-white text-blue-950 w-36 text-center"></div>
-                                <div class="flex flex-col gap-1"><label for="admin-global-reopening-date" class="text-[10px] font-bold uppercase text-blue-900">Reopening Date</label><input type="text" id="admin-global-reopening-date" value="04/05/2026" placeholder="DD/MM/YYYY" class="p-2.5 border border-blue-300 rounded-xl text-xs font-bold bg-white text-blue-950 w-36 text-center"></div>
-                                <button type="button" onclick="applyGlobalReopeningDateToAllReports()" class="px-4 py-2.5 bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold rounded-xl shadow transition whitespace-nowrap">Save Both Dates for All Classes</button>
+                                <input type="text" id="admin-global-reopening-date" value="04/05/2026" placeholder="e.g. 04/05/2026" class="p-2.5 border border-blue-300 rounded-xl text-xs font-bold bg-white text-blue-950 w-44 text-center">
+                                <button type="button" onclick="applyGlobalReopeningDateToAllReports()" class="px-4 py-2.5 bg-blue-900 hover:bg-blue-800 text-white text-xs font-bold rounded-xl shadow transition whitespace-nowrap">Set for All Classes</button>
                             </div>
                         </div>
                     </div>
@@ -1620,10 +1601,6 @@
                                     <tr><td colspan="8" class="p-6 text-center text-slate-400 italic">No fee records found for this class.</td></tr>
                                 </tbody>
                             </table>
-                        </div>
-                        <div class="flex flex-wrap justify-end items-center gap-3 border-t pt-4">
-                            <p class="text-xs text-slate-500 mr-auto">After editing the amounts, submit to save every fee field for all students in the selected class.</p>
-                            <button type="button" onclick="submitQuickLedgerFees()" class="px-6 py-3 bg-blue-900 hover:bg-blue-800 text-white font-bold text-xs rounded-xl shadow">Submit &amp; Save Class Fees to Supabase</button>
                         </div>
                     </div>
                 </section>
@@ -1963,7 +1940,6 @@
         let globalAnnouncementText = "Welcome to Wesley Preparatory School. Please ensure all student records and SBA scores are updated promptly.";
         let globalAnnouncementImgUrl = "";
         let globalReopeningDate = localStorage.getItem('wps_global_reopening_date') || '04/05/2026';
-        let globalVacationDate = localStorage.getItem('wps_global_vacation_date') || '02/04/2026';
         let activeLoginAnimation = localStorage.getItem('wps_active_animation') || 'None';
 
         const defaultFeeCategories = [
@@ -4342,10 +4318,6 @@ function computeBillTotals(student, yearStr, termStr) {
                         globalReopeningDate = data.reopening_date;
                         localStorage.setItem('wps_global_reopening_date', data.reopening_date);
                     }
-                    if (data.vacation_date) {
-                        globalVacationDate = data.vacation_date;
-                        localStorage.setItem('wps_global_vacation_date', data.vacation_date);
-                    }
                     if (data.school_name || data.school_location || data.school_motto) {
                         schoolProfile = {
                             name: data.school_name || schoolProfile.name,
@@ -4366,8 +4338,6 @@ function computeBillTotals(student, yearStr, termStr) {
             applyProfileToUI();
             const reopenInput = document.getElementById('admin-global-reopening-date');
             if (reopenInput) reopenInput.value = globalReopeningDate;
-            const vacationInput = document.getElementById('admin-global-vacation-date');
-            if (vacationInput) vacationInput.value = globalVacationDate;
             updatePortalLockUI();
         }
 
@@ -4382,7 +4352,6 @@ function computeBillTotals(student, yearStr, termStr) {
                 active_animation: activeLoginAnimation,
                 fee_categories: feeCategories,
                 reopening_date: globalReopeningDate,
-                vacation_date: globalVacationDate,
                 school_name: schoolProfile.name,
                 school_location: schoolProfile.location,
                 school_motto: schoolProfile.motto,
@@ -4416,8 +4385,6 @@ function computeBillTotals(student, yearStr, termStr) {
                         studentsData = data.map(row => ({
                             ...row,
                             subjectsData: row.subjectsData || row.subjects_data || {},
-                            vacationDate: row.vacationDate || row.vacation_date || globalVacationDate,
-                            reopeningDate: row.reopeningDate || row.reopening_date || globalReopeningDate,
                             arrearsFee: toSafeNumber(row.arrearsFee ?? row.arrears_fee, 0),
                             tuitionFee: toSafeNumber(row.tuitionFee ?? row.tuition_fee, 250),
                             printingFee: toSafeNumber(row.printingFee ?? row.printing_fee, 30),
@@ -5713,45 +5680,32 @@ function computeConductFromPerformance(student, yearStr, termStr, subjectsList =
                 applyDynamicPrintOrientation('portrait');
             }
 
-            const cleanupPrintMode = () => document.body.classList.remove('print-only-master', 'print-only-reports');
-            window.addEventListener('afterprint', cleanupPrintMode, { once: true });
             window.print();
-            setTimeout(cleanupPrintMode, 5000);
+            setTimeout(() => {
+                document.body.classList.remove('print-only-master', 'print-only-reports');
+            }, 600);
         }
 
         /* =========================================================================
            ADMIN GLOBAL REOPENING DATE & COMPUTE ALL POSITIONS / TOTALS
         ========================================================================= */
         async function applyGlobalReopeningDateToAllReports() {
-            const reopenInput = document.getElementById('admin-global-reopening-date');
-            const vacationInput = document.getElementById('admin-global-vacation-date');
-            const newReopening = reopenInput ? reopenInput.value.trim() : '';
-            const newVacation = vacationInput ? vacationInput.value.trim() : '';
-            if (!newReopening || !newVacation) {
-                alert('Please enter both the vacation date and reopening date.');
+            const input = document.getElementById('admin-global-reopening-date');
+            const newDate = input ? input.value.trim() : '';
+            if (!newDate) {
+                alert('Please enter an actual reopening date first (e.g., 04/05/2026).');
                 return;
             }
-            globalReopeningDate = newReopening;
-            globalVacationDate = newVacation;
-            localStorage.setItem('wps_global_reopening_date', newReopening);
-            localStorage.setItem('wps_global_vacation_date', newVacation);
+            globalReopeningDate = newDate;
+            localStorage.setItem('wps_global_reopening_date', newDate);
+
             studentsData.forEach(s => {
-                s.reopeningDate = newReopening;
-                s.vacationDate = newVacation;
+                s.reopeningDate = newDate;
             });
-            try {
-                await saveCloudSettings();
-                const updates = studentsData.map(async s => {
-                    const parsedId = !isNaN(s.id) ? Number(s.id) : s.id;
-                    const { error } = await supabaseClient.from('students').update({ reopeningDate: newReopening, vacationDate: newVacation }).eq('id', parsedId);
-                    if (error) throw error;
-                });
-                await Promise.all(updates);
-                renderHistoryView();
-                alert(`Vacation (${newVacation}) and reopening (${newReopening}) dates saved for all classes and report cards.`);
-            } catch (err) {
-                alert('Dates updated on this screen, but Supabase did not confirm every save: ' + (err.message || err));
-            }
+
+            await saveCloudSettings();
+            renderHistoryView();
+            alert(`Actual Reopening Date (${newDate}) has been applied to all report cards across every class!`);
         }
 
         async function computeAndSaveClassPositions() {
@@ -5904,8 +5858,8 @@ function computeConductFromPerformance(student, yearStr, termStr, subjectsList =
                     <div class="flex justify-between items-center border-b-2 border-black pb-3">
                         <img src="badge.jpg" alt="School Badge" class="w-16 h-16 object-cover rounded-full border-2 border-black" onerror="this.style.visibility='hidden'">
                         <div class="text-center flex-1 px-4">
-                            <h2 class="font-black text-xl tracking-wide">${(schoolProfile && schoolProfile.name ? schoolProfile.name : 'WESLEY PREPARATORY SCHOOL').toUpperCase()}</h2>
-                            <p class="text-xs font-bold text-slate-700">${(schoolProfile && schoolProfile.location ? schoolProfile.location : 'ASSORKO-ESSAMAN').toUpperCase()} • MOTTO: '${(schoolProfile && schoolProfile.motto ? schoolProfile.motto : 'KNOWLEDGE AND INTEGRITY').toUpperCase()}'</p>
+                            <h2 class="font-black text-xl tracking-wide">${escapeHtml((schoolProfile && schoolProfile.name ? schoolProfile.name : 'WESLEY PREPARATORY SCHOOL').toUpperCase())}</h2>
+                            <p class="text-xs font-bold text-slate-700">${escapeHtml((schoolProfile && schoolProfile.location ? schoolProfile.location : 'ASSORKO-ESSAMAN').toUpperCase())} • MOTTO: '${escapeHtml((schoolProfile && schoolProfile.motto ? schoolProfile.motto : 'KNOWLEDGE AND INTEGRITY').toUpperCase())}'</p>
                             <p class="text-xs font-bold text-slate-700">SCHOOL BASED ASSESSMENT AT BASIC EDUCATIONAL LEVEL</p>
                             <p class="text-xs font-bold text-slate-900 mt-1">YEAR: ${escapeHtml(selectedYear)} | CLASS: ${escapeHtml(selectedClass)} | TERM: ${escapeHtml(selectedTerm)}</p>
                         </div>
@@ -5924,30 +5878,35 @@ function computeConductFromPerformance(student, yearStr, termStr, subjectsList =
                                 </tr>
                             </thead>
                             <tbody>
-                                ${studentsWithTotals.map(s => `
-                                    <tr>
-                                        <td class="border border-slate-400 p-2 text-left font-bold">${escapeHtml(s.name)}</td>
-                                        ${classSubjects.map(subName => {
-                                            const sub = (s.subjectsData && s.subjectsData[selectedYear] && s.subjectsData[selectedYear][selectedTerm] && s.subjectsData[selectedYear][selectedTerm][subName])
-                                                ? s.subjectsData[selectedYear][selectedTerm][subName]
-                                                : null;
-                                            let score = 0;
-                                            if (sub) {
-                                                const sba = toSafeNumber(sub.indTest1, 0) + toSafeNumber(sub.groupTest, 0) + toSafeNumber(sub.indTest2, 0) + toSafeNumber(sub.homework, 0);
-                                                score = ((sba * 0.5) + (toSafeNumber(sub.exam, 0) * 0.5)).toFixed(1);
-                                            }
-                                            return `<td class="border border-slate-400 p-2">${score}</td>`;
-                                        }).join('')}
-                                        <td class="border border-slate-400 p-2 font-bold bg-amber-50">${s.grandTotal}</td>
-                                        <td class="border border-slate-400 p-2 font-bold bg-blue-50">${(s.grandTotal / classSubjects.length).toFixed(1)}%</td>
-                                        <td class="border border-slate-400 p-2 font-black text-blue-950 bg-emerald-50">${s.overallPos}</td>
-                                    </tr>
-                                `).join('')}
+                                ${studentsWithTotals.map(s => {
+                                    const grandTotalNum = toSafeNumber(s.grandTotal, 0);
+                                    const avgScore = classSubjects.length > 0 ? (grandTotalNum / classSubjects.length).toFixed(1) : '0.0';
+                                    return `
+                                        <tr>
+                                            <td class="border border-slate-400 p-2 text-left font-bold">${escapeHtml(s.name)}</td>
+                                            ${classSubjects.map(subName => {
+                                                const sub = (s.subjectsData && s.subjectsData[selectedYear] && s.subjectsData[selectedYear][selectedTerm] && s.subjectsData[selectedYear][selectedTerm][subName])
+                                                    ? s.subjectsData[selectedYear][selectedTerm][subName]
+                                                    : null;
+                                                let score = '0.0';
+                                                if (sub) {
+                                                    const sba = toSafeNumber(sub.indTest1, 0) + toSafeNumber(sub.groupTest, 0) + toSafeNumber(sub.indTest2, 0) + toSafeNumber(sub.homework, 0);
+                                                    score = ((sba * 0.5) + (toSafeNumber(sub.exam, 0) * 0.5)).toFixed(1);
+                                                }
+                                                return `<td class="border border-slate-400 p-2">${score}</td>`;
+                                            }).join('')}
+                                            <td class="border border-slate-400 p-2 font-bold bg-amber-50">${grandTotalNum.toFixed(1)}</td>
+                                            <td class="border border-slate-400 p-2 font-bold bg-blue-50">${avgScore}%</td>
+                                            <td class="border border-slate-400 p-2 font-black text-blue-950 bg-emerald-50">${escapeHtml(s.overallPos ?? '--')}</td>
+                                        </tr>
+                                    `;
+                                }).join('')}
                             </tbody>
                         </table>
                     </div>
                 </div>
             `;
+            
 
             const reportCardsHtml = studentsWithTotals.map(s => {
     // Report Card Fee Breakdown (Coerced safely to prevent GHC NaN)
@@ -6073,8 +6032,9 @@ function computeConductFromPerformance(student, yearStr, termStr, subjectsList =
                             <div><span class="text-slate-500">Class:</span> <strong class="block text-slate-900 font-bold text-sm">${escapeHtml(s.class)}</strong></div>
                             <div><span class="text-slate-500">Term &amp; Year:</span> <strong class="block text-slate-900 font-bold text-sm">${escapeHtml(selectedTerm)}, ${escapeHtml(selectedYear)}</strong></div>
                             <div><span class="text-slate-500">Overall Position:</span> <strong class="block text-blue-900 font-extrabold text-sm">${s.overallPos} out of ${classStudents.length}</strong></div>
-                            <div><span class="text-slate-500">Attendance:</span> <strong class="block text-slate-900 font-bold">${toSafeNumber(s.attendanceMade, 0)} out of ${toSafeNumber(s.attendanceTotal, 0)}</strong></div>
-                            <div class="col-span-2 flex flex-wrap items-center gap-x-4 gap-y-2"><div><span class="text-slate-500">Vacation Date:</span> <strong class="block text-slate-900 font-bold"><input type="text" value="${escapeHtml(s.vacationDate || globalVacationDate || '02/04/2026')}" onchange="updateReportField('${escapeHtml(s.id)}', 'vacationDate', this.value)" class="border-b border-slate-400 bg-transparent w-28 text-center font-bold"></strong></div><div><span class="text-slate-500">Reopening Date:</span> <strong class="block text-slate-900 font-bold"><input type="text" value="${escapeHtml(s.reopeningDate || effectiveReopening)}" onchange="updateReportField('${escapeHtml(s.id)}', 'reopeningDate', this.value)" ${currentUser && currentUser.role !== 'admin' ? 'readonly title="Set globally by Headmaster / Admin"' : ''} class="border-b border-slate-400 bg-transparent w-28 text-center font-bold"></strong></div></div>
+                            <div><span class="text-slate-500">Attendance:</span> <strong class="block text-slate-900 font-bold"><span class="inline-block border-b border-slate-500 min-w-[2.8rem] h-5 align-bottom">&nbsp;</span> out of <span class="inline-block border-b border-slate-500 min-w-[2.8rem] h-5 align-bottom">&nbsp;</span></strong></div>
+                            <div><span class="text-slate-500">Vacation Date:</span> <strong class="block text-slate-900 font-bold"><input type="text" value="${escapeHtml(s.vacationDate || '02/04/2026')}" onchange="updateReportField('${escapeHtml(s.id)}', 'vacationDate', this.value)" class="border-b border-slate-400 bg-transparent w-24 text-center font-bold"></strong></div>
+                            <div><span class="text-slate-500">Reopening Date:</span> <strong class="block text-slate-900 font-bold"><input type="text" value="${escapeHtml(effectiveReopening)}" onchange="updateReportField('${escapeHtml(s.id)}', 'reopeningDate', this.value)" ${currentUser && currentUser.role !== 'admin' ? 'readonly title="Set globally by Headmaster / Admin"' : ''} class="border-b border-slate-400 bg-transparent w-24 text-center font-bold"></strong></div>
                             <div><span class="text-slate-500">Grand Total:</span> <strong class="block text-amber-900 font-bold">${s.grandTotal}</strong></div>
                         </div>
 
@@ -6136,8 +6096,8 @@ function computeConductFromPerformance(student, yearStr, termStr, subjectsList =
     </div>
     <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 pt-1">
         <div class="bg-white/80 p-2 rounded border border-amber-200 flex flex-col">
-            <span class="text-[10px] font-bold text-slate-500 uppercase">Arrears</span>
-            <span>GHC ${arrears.toFixed(2)}</span>
+            <span class="text-[10px] font-bold text-slate-500 uppercase">Arrears (Quick Ledger)</span>
+            <span class="font-bold text-red-800">GHC ${arrears.toFixed(2)}</span>
         </div>
         <div class="bg-white/80 p-2 rounded border border-amber-200 flex flex-col">
             <span class="text-[10px] font-bold text-slate-500 uppercase">Tuition</span>
@@ -6205,24 +6165,14 @@ function computeConductFromPerformance(student, yearStr, termStr, subjectsList =
             container.innerHTML = masterAssessmentSheetsHtml + reportCardsHtml;
         }
 
-        async function updateReportField(studentId, field, value) {
+        function updateReportField(studentId, field, value) {
             if (field === 'reopeningDate' && currentUser && currentUser.role !== 'admin') {
                 alert('Only the Headmaster / Administrator can change the actual reopening date.');
                 renderHistoryView();
                 return;
             }
             const student = studentsData.find(s => String(s.id) === String(studentId));
-            if (!student) return;
-            student[field] = value;
-            try {
-                const parsedId = !isNaN(student.id) ? Number(student.id) : student.id;
-                const { error } = await supabaseClient.from('students').update({ [field]: value }).eq('id', parsedId);
-                if (error) throw error;
-                if (field === 'reopeningDate') globalReopeningDate = value;
-                if (field === 'vacationDate') globalVacationDate = value;
-            } catch (err) {
-                alert('Date changed on screen but could not be saved to Supabase: ' + (err.message || err));
-            }
+            if (student) student[field] = value;
         }
 
         /* =========================================================================
@@ -6442,26 +6392,23 @@ function computeConductFromPerformance(student, yearStr, termStr, subjectsList =
         }
 
         async function submitAttendanceRecord() {
-            const classSelect = document.getElementById('attendance-class-filter');
-            const selectedClass = classSelect ? classSelect.value : '';
-            if (!selectedClass || !isClassAllowed(selectedClass)) {
-                alert('Select a class you are permitted to manage.');
-                return;
-            }
+            const selectedClass = document.getElementById('attendance-class-filter').value;
             const classStudents = getActiveStudents().filter(s => s.class === selectedClass);
+
             try {
                 for (const s of classStudents) {
-                    const made = toSafeNumber(s.attendanceMade, 0);
-                    const total = toSafeNumber(s.attendanceTotal, 0);
-                    if (made < 0 || total < 0 || made > total) throw new Error(`Check attendance for ${s.name}: days present must be between 0 and total days.`);
                     const parsedId = !isNaN(s.id) ? Number(s.id) : s.id;
-                    const { error } = await supabaseClient.from('students').update({ attendanceMade: made, attendanceTotal: total }).eq('id', parsedId);
-                    if (error) throw error;
+                    await supabaseClient
+                        .from('students')
+                        .update({
+                            attendanceMade: toSafeNumber(s.attendanceMade, 0),
+                            attendanceTotal: toSafeNumber(s.attendanceTotal, 0)
+                        })
+                        .eq('id', parsedId);
                 }
-                renderHistoryView();
-                alert(`Attendance for ${selectedClass} successfully saved to Supabase and updated on report cards.`);
+                alert(`Attendance totals for ${selectedClass} saved to Cloud & Report Cards!`);
             } catch (err) {
-                alert('Attendance was not fully saved. Please check the Supabase columns and try again: ' + (err.message || err));
+                alert(`Saved locally, cloud sync note: ${err.message}`);
             }
         }
 
@@ -6720,34 +6667,6 @@ function computeConductFromPerformance(student, yearStr, termStr, subjectsList =
                     renderHistoryView();
                     renderQuickLedgerHistory();
                 } catch (e) { console.error('Fee update could not be synced:', e); alert('The fee value changed on screen but could not be saved to the database: ' + (e.message || e)); }
-            }
-        }
-
-        async function submitQuickLedgerFees() {
-            const classSelect = document.getElementById('fee-class-filter');
-            const selectedClass = classSelect ? classSelect.value : '';
-            if (!selectedClass) { alert('Please select a class first.'); return; }
-            const classStudents = getActiveStudents().filter(s => s.class === selectedClass);
-            try {
-                for (const s of classStudents) {
-                    const values = {
-                        arrearsFee: toSafeNumber(s.arrearsFee, 0),
-                        tuitionFee: toSafeNumber(s.tuitionFee, 250),
-                        printingFee: toSafeNumber(s.printingFee, 30),
-                        ptaFee: toSafeNumber(s.ptaFee, 10),
-                        otherFee: toSafeNumber(s.otherFee, 10)
-                    };
-                    if (Object.values(values).some(v => !Number.isFinite(v) || v < 0)) throw new Error(`Invalid fee amount for ${s.name}. Amounts must be zero or greater.`);
-                    const parsedId = !isNaN(s.id) ? Number(s.id) : s.id;
-                    const { error } = await supabaseClient.from('students').update(values).eq('id', parsedId);
-                    if (error) throw error;
-                }
-                renderFeesTable();
-                renderHistoryView();
-                renderQuickLedgerHistory();
-                alert(`All arrears, tuition, printing, PTA and Sports Fee amounts for ${selectedClass} were saved to Supabase.`);
-            } catch (err) {
-                alert('The class fee ledger was not fully saved. Confirm the SQL columns and try again: ' + (err.message || err));
             }
         }
 
