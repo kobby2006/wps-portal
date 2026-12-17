@@ -5858,8 +5858,8 @@ function computeConductFromPerformance(student, yearStr, termStr, subjectsList =
                     <div class="flex justify-between items-center border-b-2 border-black pb-3">
                         <img src="badge.jpg" alt="School Badge" class="w-16 h-16 object-cover rounded-full border-2 border-black" onerror="this.style.visibility='hidden'">
                         <div class="text-center flex-1 px-4">
-                            <h2 class="font-black text-xl tracking-wide">${(schoolProfile && schoolProfile.name ? schoolProfile.name : 'WESLEY PREPARATORY SCHOOL').toUpperCase()}</h2>
-                            <p class="text-xs font-bold text-slate-700">${(schoolProfile && schoolProfile.location ? schoolProfile.location : 'ASSORKO-ESSAMAN').toUpperCase()} • MOTTO: '${(schoolProfile && schoolProfile.motto ? schoolProfile.motto : 'KNOWLEDGE AND INTEGRITY').toUpperCase()}'</p>
+                            <h2 class="font-black text-xl tracking-wide">${escapeHtml((schoolProfile && schoolProfile.name ? schoolProfile.name : 'WESLEY PREPARATORY SCHOOL').toUpperCase())}</h2>
+                            <p class="text-xs font-bold text-slate-700">${escapeHtml((schoolProfile && schoolProfile.location ? schoolProfile.location : 'ASSORKO-ESSAMAN').toUpperCase())} • MOTTO: '${escapeHtml((schoolProfile && schoolProfile.motto ? schoolProfile.motto : 'KNOWLEDGE AND INTEGRITY').toUpperCase())}'</p>
                             <p class="text-xs font-bold text-slate-700">SCHOOL BASED ASSESSMENT AT BASIC EDUCATIONAL LEVEL</p>
                             <p class="text-xs font-bold text-slate-900 mt-1">YEAR: ${escapeHtml(selectedYear)} | CLASS: ${escapeHtml(selectedClass)} | TERM: ${escapeHtml(selectedTerm)}</p>
                         </div>
@@ -5878,30 +5878,35 @@ function computeConductFromPerformance(student, yearStr, termStr, subjectsList =
                                 </tr>
                             </thead>
                             <tbody>
-                                ${studentsWithTotals.map(s => `
-                                    <tr>
-                                        <td class="border border-slate-400 p-2 text-left font-bold">${escapeHtml(s.name)}</td>
-                                        ${classSubjects.map(subName => {
-                                            const sub = (s.subjectsData && s.subjectsData[selectedYear] && s.subjectsData[selectedYear][selectedTerm] && s.subjectsData[selectedYear][selectedTerm][subName])
-                                                ? s.subjectsData[selectedYear][selectedTerm][subName]
-                                                : null;
-                                            let score = 0;
-                                            if (sub) {
-                                                const sba = toSafeNumber(sub.indTest1, 0) + toSafeNumber(sub.groupTest, 0) + toSafeNumber(sub.indTest2, 0) + toSafeNumber(sub.homework, 0);
-                                                score = ((sba * 0.5) + (toSafeNumber(sub.exam, 0) * 0.5)).toFixed(1);
-                                            }
-                                            return `<td class="border border-slate-400 p-2">${score}</td>`;
-                                        }).join('')}
-                                        <td class="border border-slate-400 p-2 font-bold bg-amber-50">${s.grandTotal}</td>
-                                        <td class="border border-slate-400 p-2 font-bold bg-blue-50">${(s.grandTotal / classSubjects.length).toFixed(1)}%</td>
-                                        <td class="border border-slate-400 p-2 font-black text-blue-950 bg-emerald-50">${s.overallPos}</td>
-                                    </tr>
-                                `).join('')}
+                                ${studentsWithTotals.map(s => {
+                                    const grandTotalNum = toSafeNumber(s.grandTotal, 0);
+                                    const avgScore = classSubjects.length > 0 ? (grandTotalNum / classSubjects.length).toFixed(1) : '0.0';
+                                    return `
+                                        <tr>
+                                            <td class="border border-slate-400 p-2 text-left font-bold">${escapeHtml(s.name)}</td>
+                                            ${classSubjects.map(subName => {
+                                                const sub = (s.subjectsData && s.subjectsData[selectedYear] && s.subjectsData[selectedYear][selectedTerm] && s.subjectsData[selectedYear][selectedTerm][subName])
+                                                    ? s.subjectsData[selectedYear][selectedTerm][subName]
+                                                    : null;
+                                                let score = '0.0';
+                                                if (sub) {
+                                                    const sba = toSafeNumber(sub.indTest1, 0) + toSafeNumber(sub.groupTest, 0) + toSafeNumber(sub.indTest2, 0) + toSafeNumber(sub.homework, 0);
+                                                    score = ((sba * 0.5) + (toSafeNumber(sub.exam, 0) * 0.5)).toFixed(1);
+                                                }
+                                                return `<td class="border border-slate-400 p-2">${score}</td>`;
+                                            }).join('')}
+                                            <td class="border border-slate-400 p-2 font-bold bg-amber-50">${grandTotalNum.toFixed(1)}</td>
+                                            <td class="border border-slate-400 p-2 font-bold bg-blue-50">${avgScore}%</td>
+                                            <td class="border border-slate-400 p-2 font-black text-blue-950 bg-emerald-50">${escapeHtml(s.overallPos ?? '--')}</td>
+                                        </tr>
+                                    `;
+                                }).join('')}
                             </tbody>
                         </table>
                     </div>
                 </div>
             `;
+            
 
             const reportCardsHtml = studentsWithTotals.map(s => {
     // Report Card Fee Breakdown (Coerced safely to prevent GHC NaN)
@@ -6091,8 +6096,8 @@ function computeConductFromPerformance(student, yearStr, termStr, subjectsList =
     </div>
     <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 pt-1">
         <div class="bg-white/80 p-2 rounded border border-amber-200 flex flex-col">
-            <span class="text-[10px] font-bold text-slate-500 uppercase">Arrears</span>
-            <span>GHC ${arrears.toFixed(2)}</span>
+            <span class="text-[10px] font-bold text-slate-500 uppercase">Arrears (Quick Ledger)</span>
+            <span class="font-bold text-red-800">GHC ${arrears.toFixed(2)}</span>
         </div>
         <div class="bg-white/80 p-2 rounded border border-amber-200 flex flex-col">
             <span class="text-[10px] font-bold text-slate-500 uppercase">Tuition</span>
