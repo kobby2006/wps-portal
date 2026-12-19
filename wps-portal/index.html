@@ -2913,6 +2913,13 @@ function computeBillTotals(student, yearStr, termStr) {
                             <td class="p-2.5 text-right text-red-800 font-bold">GH₵ ${bal.toFixed(2)}</td>
                             <td class="p-2.5 text-center">${statusBadge}</td>
                             <td class="p-2.5 text-xs text-slate-500">${escapeHtml(b.notes || '')}</td>
+                            ${currentUser && currentUser.role === 'admin' ? `
+                                <td class="p-2 no-print min-w-[170px]">
+                                    <input id="bill-edit-amount-${escapeHtml(b.id)}" type="number" min="0" step="0.01" value="${amt.toFixed(2)}" class="w-20 border rounded p-1 mb-1" aria-label="Bill amount">
+                                    <input id="bill-edit-paid-${escapeHtml(b.id)}" type="number" min="0" step="0.01" value="${paid.toFixed(2)}" class="w-20 border rounded p-1 mb-1" aria-label="Amount paid">
+                                    <button type="button" onclick="updateBillRecord('${escapeHtml(b.id)}')" class="block px-2 py-1 rounded bg-blue-900 text-white font-bold">Save correction</button>
+                                </td>
+                            ` : ''}
                         </tr>
                     `;
                 }).join('');
@@ -2966,12 +2973,60 @@ function computeBillTotals(student, yearStr, termStr) {
                                 <th class="p-2.5 text-right">Balance</th>
                                 <th class="p-2.5 text-center">Status</th>
                                 <th class="p-2.5">Notes</th>
+                                ${currentUser && currentUser.role === 'admin' ? '<th class="p-2.5 no-print">Admin Edit</th>' : ''}
                             </tr>
                         </thead>
                         <tbody>${rowsHtml}</tbody>
                     </table>
                 </div>
             `;
+        }
+
+        async function updateBillRecord(billId) {
+            if (!currentUser || currentUser.role !== 'admin') {
+                alert('Only an administrator can correct billing ledger records.');
+                return false;
+            }
+            const bill = billsData.find(b => String(b.id) === String(billId));
+            if (!bill) {
+                alert('The selected bill could not be found. Refresh the Billing System and try again.');
+                return false;
+            }
+            const amountInput = document.getElementById(`bill-edit-amount-${billId}`);
+            const paidInput = document.getElementById(`bill-edit-paid-${billId}`);
+            const amount = Number(amountInput?.value);
+            const amountPaid = Number(paidInput?.value);
+
+            if (!Number.isFinite(amount) || !Number.isFinite(amountPaid) || amount < 0 || amountPaid < 0) {
+                alert('Enter valid bill and payment amounts. Values cannot be negative.');
+                return false;
+            }
+            if (amountPaid > amount) {
+                alert('The amount paid cannot be greater than the corrected bill amount.');
+                return false;
+            }
+
+            const status = amountPaid >= amount ? 'paid' : (amountPaid > 0 ? 'partial' : 'unpaid');
+            const parsedId = !isNaN(bill.id) ? Number(bill.id) : bill.id;
+            try {
+                const { error } = await supabaseClient
+                    .from('bills')
+                    .update({ amount, amount_paid: amountPaid, status })
+                    .eq('id', parsedId);
+                if (error) throw error;
+
+                bill.amount = amount;
+                bill.amount_paid = amountPaid;
+                bill.status = status;
+                renderStudentBill();
+                renderBillingTab();
+                renderHistoryView();
+                alert('Billing record corrected and saved to Supabase.');
+                return true;
+            } catch (error) {
+                alert('Billing correction was not saved. No local changes were kept. Check the internet connection, bills table columns and Supabase update permissions: ' + (error.message || error));
+                return false;
+            }
         }
 
         function renderAll() {
@@ -4461,12 +4516,13 @@ function computeBillTotals(student, yearStr, termStr) {
         }
 
         async function fetchTeachersFromCloud() {
+            teachersCloudFetchSucceeded = false;
             try {
                 const { data, error } = await supabaseClient.from('teachers').select('*');
-                if (!error && Array.isArray(data) && data.length > 0) {
+                if (error) throw error;
+                if (Array.isArray(data)) {
                     teachersList = data.map(normalizeTeacherRecord);
-                } else {
-                    teachersList = teachersList.map(normalizeTeacherRecord);
+                    teachersCloudFetchSucceeded = true;
                 }
             } catch (e) {
                 console.log('Teachers fetch note:', e);
@@ -4475,10 +4531,13 @@ function computeBillTotals(student, yearStr, termStr) {
         }
 
         async function fetchAdminsFromCloud() {
+            adminsCloudFetchSucceeded = false;
             try {
                 const { data, error } = await supabaseClient.from('admins').select('*');
-                if (!error && Array.isArray(data) && data.length > 0) {
+                if (error) throw error;
+                if (Array.isArray(data)) {
                     adminsList = data;
+                    adminsCloudFetchSucceeded = true;
                 }
             } catch (e) {
                 console.log('Admins fetch note:', e);
@@ -4545,7 +4604,7 @@ function computeBillTotals(student, yearStr, termStr) {
             await initAppData();
             const restored = await restorePortalSession();
             if (restored) {
-                await launchApp();
+                await launchApp(true);
             }
         });
 
@@ -4611,7 +4670,9 @@ function computeBillTotals(student, yearStr, termStr) {
         /* Keep an authenticated portal session across browser refreshes.
            The saved session contains identity/role only, never a password.
            On reload, the account is checked against the latest cloud user list. */
-        const PORTAL_SESSION_KEY = 'wps_portal_session_v1';
+        const PORTAL_SESSION_KEY = 'wps_portal_session_v2';
+        let adminsCloudFetchSucceeded = false;
+        let teachersCloudFetchSucceeded = false;
 
         function persistPortalSession() {
             if (!currentUser) return;
@@ -4619,23 +4680,40 @@ function computeBillTotals(student, yearStr, termStr) {
                 role: currentUser.role,
                 name: currentUser.name || '',
                 loginId: currentUser.loginId || currentUser.email || currentUser.name || '',
+                assignment: currentUser.assignment || '',
+                teacherClass: currentUser.teacherClass || '',
+                teacherSubjects: currentUser.teacherSubjects || [],
+                hasExplicitSubjects: !!currentUser.hasExplicitSubjects,
                 savedAt: Date.now()
             };
-            try { localStorage.setItem(PORTAL_SESSION_KEY, JSON.stringify(session)); }
-            catch (error) { console.warn('Could not persist portal session:', error); }
+            try {
+                localStorage.setItem(PORTAL_SESSION_KEY, JSON.stringify(session));
+                localStorage.removeItem('wps_portal_session_v1');
+            } catch (error) {
+                console.warn('Could not persist portal session:', error);
+            }
         }
 
         function clearPortalSession() {
-            try { localStorage.removeItem(PORTAL_SESSION_KEY); } catch (_) {}
+            try {
+                localStorage.removeItem(PORTAL_SESSION_KEY);
+                localStorage.removeItem('wps_portal_session_v1');
+            } catch (_) {}
         }
 
         async function restorePortalSession() {
             let saved;
-            try { saved = JSON.parse(localStorage.getItem(PORTAL_SESSION_KEY) || 'null'); }
-            catch (_) { clearPortalSession(); return false; }
+            try {
+                saved = JSON.parse(
+                    localStorage.getItem(PORTAL_SESSION_KEY) ||
+                    localStorage.getItem('wps_portal_session_v1') || 'null'
+                );
+            } catch (_) {
+                clearPortalSession();
+                return false;
+            }
             if (!saved || !['admin', 'teacher'].includes(saved.role) || !saved.loginId) return false;
 
-            // Avoid reviving an indefinitely old browser session.
             const maxAge = 30 * 24 * 60 * 60 * 1000;
             if (!saved.savedAt || Date.now() - saved.savedAt > maxAge) {
                 clearPortalSession();
@@ -4646,13 +4724,15 @@ function computeBillTotals(student, yearStr, termStr) {
             if (saved.role === 'admin') {
                 const found = adminsList.find(a =>
                     String(a.email || '').trim().toLowerCase() === loginId ||
-                    String(a.name || '').trim().toLowerCase() === loginId
+                    String(a.name || '').trim().toLowerCase() === loginId ||
+                    String(a.username || '').trim().toLowerCase() === loginId
                 );
-                // Retain compatibility with the portal's original built-in admin login.
                 if (found) {
                     currentUser = { role: 'admin', name: found.name || saved.name || 'Administrator', loginId: saved.loginId };
                 } else if (loginId === 'admin' && saved.name === 'Headmaster') {
                     currentUser = { role: 'admin', name: 'Headmaster', loginId: saved.loginId };
+                } else if (!adminsCloudFetchSucceeded) {
+                    currentUser = { role: 'admin', name: saved.name || 'Administrator', loginId: saved.loginId };
                 } else {
                     clearPortalSession();
                     return false;
@@ -4660,22 +4740,34 @@ function computeBillTotals(student, yearStr, termStr) {
             } else {
                 const found = teachersList.find(t =>
                     String(t.email || '').trim().toLowerCase() === loginId ||
-                    String(t.name || '').trim().toLowerCase() === loginId
+                    String(t.name || '').trim().toLowerCase() === loginId ||
+                    String(t.username || '').trim().toLowerCase() === loginId
                 );
-                if (!found) {
+                if (found) {
+                    const normalized = normalizeTeacherRecord(found);
+                    currentUser = {
+                        role: 'teacher',
+                        name: normalized.name,
+                        assignment: normalized.assignment,
+                        teacherClass: normalized.teacherClass,
+                        teacherSubjects: normalized.teacherSubjects,
+                        hasExplicitSubjects: normalized.hasExplicitSubjects,
+                        loginId: saved.loginId
+                    };
+                } else if (!teachersCloudFetchSucceeded) {
+                    currentUser = {
+                        role: 'teacher',
+                        name: saved.name || 'Teacher',
+                        assignment: saved.assignment || '',
+                        teacherClass: saved.teacherClass || '',
+                        teacherSubjects: Array.isArray(saved.teacherSubjects) ? saved.teacherSubjects : [],
+                        hasExplicitSubjects: !!saved.hasExplicitSubjects,
+                        loginId: saved.loginId
+                    };
+                } else {
                     clearPortalSession();
                     return false;
                 }
-                const normalized = normalizeTeacherRecord(found);
-                currentUser = {
-                    role: 'teacher',
-                    name: normalized.name,
-                    assignment: normalized.assignment,
-                    teacherClass: normalized.teacherClass,
-                    teacherSubjects: normalized.teacherSubjects,
-                    hasExplicitSubjects: normalized.hasExplicitSubjects,
-                    loginId: saved.loginId
-                };
             }
             persistPortalSession();
             return true;
@@ -4745,7 +4837,7 @@ function computeBillTotals(student, yearStr, termStr) {
             }
         });
 
-        async function launchApp() {
+        async function launchApp(skipDataLoad = false) {
             document.getElementById('auth-screen').classList.add('hidden');
             document.getElementById('app-shell').classList.remove('hidden');
 
@@ -4804,7 +4896,7 @@ function computeBillTotals(student, yearStr, termStr) {
 
             document.getElementById('announcement-modal').classList.remove('hidden');
 
-            await initAppData();
+            if (!skipDataLoad) await initAppData();
             switchTab('dashboard');
             renderCharts();
         }
@@ -6296,6 +6388,29 @@ function computeConductFromPerformance(student, yearStr, termStr, subjectsList =
         </p>
     ` : ''}
 </div>
+${currentUser && currentUser.role === 'admin' ? `
+    <div class="no-print mt-2 p-3 rounded-lg border border-blue-300 bg-blue-50">
+        <div class="font-bold text-blue-950 mb-2">Administrator: Edit this student's report-card bill</div>
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            <label class="text-[10px] font-bold">Arrears
+                <input type="number" min="0" step="0.01" value="${arrears.toFixed(2)}" class="w-full border rounded p-1.5 bg-white" onchange="updateReportBillField('${escapeHtml(s.id)}','arrearsFee',this.value)">
+            </label>
+            <label class="text-[10px] font-bold">Tuition
+                <input type="number" min="0" step="0.01" value="${tuition.toFixed(2)}" class="w-full border rounded p-1.5 bg-white" onchange="updateReportBillField('${escapeHtml(s.id)}','tuitionFee',this.value)">
+            </label>
+            <label class="text-[10px] font-bold">Printing
+                <input type="number" min="0" step="0.01" value="${printing.toFixed(2)}" class="w-full border rounded p-1.5 bg-white" onchange="updateReportBillField('${escapeHtml(s.id)}','printingFee',this.value)">
+            </label>
+            <label class="text-[10px] font-bold">PTA
+                <input type="number" min="0" step="0.01" value="${pta.toFixed(2)}" class="w-full border rounded p-1.5 bg-white" onchange="updateReportBillField('${escapeHtml(s.id)}','ptaFee',this.value)">
+            </label>
+            <label class="text-[10px] font-bold">Sports Fee
+                <input type="number" min="0" step="0.01" value="${other.toFixed(2)}" class="w-full border rounded p-1.5 bg-white" onchange="updateReportBillField('${escapeHtml(s.id)}','otherFee',this.value)">
+            </label>
+        </div>
+        <p class="text-[10px] text-blue-800 mt-2">Changes are saved to the student's Supabase record and reflected in Billing and future report-card views.</p>
+    </div>
+` : ''}
 
 
                         <!-- CONDUCT, ATTITUDE & REMARKS -->
@@ -6851,24 +6966,155 @@ function computeConductFromPerformance(student, yearStr, termStr, subjectsList =
         }
 
         async function updateFee(studentId, field, value) {
+            const allowedFields = ['arrearsFee', 'tuitionFee', 'printingFee', 'ptaFee', 'otherFee'];
+            if (!allowedFields.includes(field)) {
+                alert('This fee field cannot be edited here.');
+                return false;
+            }
             const student = studentsData.find(s => String(s.id) === String(studentId));
-            if (student) {
-                student[field] = toSafeNumber(value, 0);
-                const arrears = toSafeNumber(student.arrearsFee, 0);
-                const tuition = toSafeNumber(student.tuitionFee, 250);
-                const printing = toSafeNumber(student.printingFee, 30);
-                const pta = toSafeNumber(student.ptaFee, 10);
-                const other = toSafeNumber(student.otherFee, 10);
-                const total = arrears + tuition + printing + pta + other;
-                document.getElementById(`fee-total-${studentId}`).innerText = `GHC ${total.toFixed(2)}`;
+            if (!student) return false;
 
+            const nextValue = Number(value);
+            if (!Number.isFinite(nextValue) || nextValue < 0) {
+                alert('Enter a valid amount of zero or greater.');
+                renderFeesTable();
+                return false;
+            }
+
+            const previousValue = toSafeNumber(student[field], 0);
+            const parsedId = !isNaN(student.id) ? Number(student.id) : student.id;
+            try {
+                const { error } = await supabaseClient
+                    .from('students')
+                    .update({ [field]: nextValue })
+                    .eq('id', parsedId);
+                if (error) throw error;
+
+                student[field] = nextValue;
+                renderFeesTable();
+                renderHistoryView();
+                renderStudentBill();
+                return true;
+            } catch (e) {
+                student[field] = previousValue;
+                renderFeesTable();
+                alert('The fee change was not saved. The previous value has been restored. Check your connection and Supabase permissions: ' + (e.message || e));
+                return false;
+            }
+        }
+
+        async function updateReportBillField(studentId, field, value) {
+            if (!currentUser || currentUser.role !== 'admin') {
+                alert('Only an administrator can edit report-card bills.');
+                return false;
+            }
+            const fieldCategories = {
+                arrearsFee: ['arrears', 'previous balance', 'old balance'],
+                tuitionFee: ['tuition'],
+                printingFee: ['printing'],
+                ptaFee: ['pta'],
+                otherFee: ['sports', 'other']
+            };
+            if (!fieldCategories[field]) {
+                alert('This report-card fee cannot be edited.');
+                return false;
+            }
+            const student = studentsData.find(st => String(st.id) === String(studentId));
+            if (!student) return false;
+            const nextValue = Number(value);
+            if (!Number.isFinite(nextValue) || nextValue < 0) {
+                alert('Enter a valid amount of zero or greater.');
+                renderHistoryView();
+                return false;
+            }
+
+            const year = document.getElementById('history-year-filter')?.value.trim() || '2026';
+            const term = document.getElementById('history-term-filter')?.value || 'Term 1';
+            const tokens = fieldCategories[field];
+            const matchingRows = getStudentBills(student.id, year, term).filter(b => {
+                const category = String(b.category || '').trim().toLowerCase();
+                return tokens.some(token => category.includes(token));
+            });
+            const totalPaid = matchingRows.reduce((sum, b) => sum + toSafeNumber(b.amount_paid, 0), 0);
+            if (matchingRows.length && totalPaid > nextValue) {
+                alert(`This category already has GH₵ ${totalPaid.toFixed(2)} recorded as paid. The corrected bill cannot be less than the amount already paid.`);
+                renderHistoryView();
+                return false;
+            }
+
+            const oldStudentValue = toSafeNumber(student[field], 0);
+            const oldRows = matchingRows.map(b => ({
+                row: b,
+                amount: toSafeNumber(b.amount, 0),
+                amount_paid: toSafeNumber(b.amount_paid, 0),
+                status: b.status
+            }));
+            const parsedStudentId = !isNaN(student.id) ? Number(student.id) : student.id;
+            const updatedRows = [];
+
+            try {
+                if (matchingRows.length) {
+                    const remainingTarget = Math.max(0, nextValue - totalPaid);
+                    const oldBalances = matchingRows.map(b => Math.max(0, toSafeNumber(b.amount, 0) - toSafeNumber(b.amount_paid, 0)));
+                    const oldBalanceTotal = oldBalances.reduce((sum, n) => sum + n, 0);
+                    let allocated = 0;
+
+                    for (let i = 0; i < matchingRows.length; i++) {
+                        const b = matchingRows[i];
+                        const share = i === matchingRows.length - 1
+                            ? Math.max(0, remainingTarget - allocated)
+                            : (oldBalanceTotal > 0
+                                ? remainingTarget * oldBalances[i] / oldBalanceTotal
+                                : remainingTarget / matchingRows.length);
+                        allocated += share;
+                        const paid = toSafeNumber(b.amount_paid, 0);
+                        const amount = paid + share;
+                        const status = paid >= amount ? 'paid' : (paid > 0 ? 'partial' : 'unpaid');
+                        const parsedBillId = !isNaN(b.id) ? Number(b.id) : b.id;
+                        const { error } = await supabaseClient.from('bills')
+                            .update({ amount, status }).eq('id', parsedBillId);
+                        if (error) throw error;
+                        updatedRows.push({ row: b, amount, status });
+                    }
+                }
+
+                const { error: studentError } = await supabaseClient.from('students')
+                    .update({ [field]: nextValue }).eq('id', parsedStudentId);
+                if (studentError) throw studentError;
+
+                student[field] = nextValue;
+                updatedRows.forEach(item => {
+                    item.row.amount = item.amount;
+                    item.row.status = item.status;
+                });
+                renderHistoryView();
+                renderFeesTable();
+                renderStudentBill();
+                alert('Report-card bill corrected and saved to Supabase and the Billing System.');
+                return true;
+            } catch (error) {
+                for (const old of oldRows) {
+                    try {
+                        const parsedBillId = !isNaN(old.row.id) ? Number(old.row.id) : old.row.id;
+                        await supabaseClient.from('bills').update({
+                            amount: old.amount,
+                            amount_paid: old.amount_paid,
+                            status: old.status || (old.amount_paid >= old.amount ? 'paid' : (old.amount_paid > 0 ? 'partial' : 'unpaid'))
+                        }).eq('id', parsedBillId);
+                    } catch (_) {}
+                }
                 try {
-                    const parsedId = !isNaN(student.id) ? Number(student.id) : student.id;
-                    const { error } = await supabaseClient.from('students').update({ [field]: student[field] }).eq('id', parsedId);
-                    if (error) throw error;
-                    renderHistoryView();
-                    renderQuickLedgerHistory();
-                } catch (e) { console.error('Fee update could not be synced:', e); alert('The fee value changed on screen but could not be saved to the database: ' + (e.message || e)); }
+                    await supabaseClient.from('students').update({ [field]: oldStudentValue }).eq('id', parsedStudentId);
+                } catch (_) {}
+                student[field] = oldStudentValue;
+                oldRows.forEach(old => {
+                    old.row.amount = old.amount;
+                    old.row.amount_paid = old.amount_paid;
+                    old.row.status = old.status;
+                });
+                renderHistoryView();
+                alert('The bill correction could not be fully saved. The previous values have been restored where possible. Check your connection and Supabase permissions: ' + (error.message || error));
+                return false;
             }
         }
 
