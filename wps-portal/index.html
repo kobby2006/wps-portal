@@ -424,12 +424,20 @@
                 <p id="login-school-motto" class="text-xs text-slate-500 font-semibold uppercase tracking-wider mt-1">Knowledge and Integrity</p>
             </div>
 
+            <div class="grid grid-cols-2 gap-2 mb-4 text-center">
+                <div class="rounded-xl border bg-blue-50 p-3"><div class="font-bold text-blue-950 text-sm">Multi-class support</div><div class="text-[10px] text-slate-500">One connected school record</div></div>
+                <div class="rounded-xl border bg-emerald-50 p-3"><div class="font-bold text-emerald-950 text-sm">Mobile friendly</div><div class="text-[10px] text-slate-500">Works across devices</div></div>
+                <div class="rounded-xl border bg-amber-50 p-3"><div class="font-bold text-amber-950 text-sm">Secure access</div><div class="text-[10px] text-slate-500">Verified account access</div></div>
+                <div class="rounded-xl border bg-slate-50 p-3"><div class="font-bold text-slate-900 text-sm">Quick access</div><div class="text-[10px] text-slate-500">Results, attendance and fees</div></div>
+            </div>
             <form id="login-form" class="space-y-4">
                 <div>
                     <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Select Role</label>
                     <select id="login-role" class="w-full p-3 border rounded-xl bg-slate-50 font-medium focus:ring-2 focus:ring-blue-900">
                         <option value="admin">Headmaster / Admin</option>
-                        <option value="teacher">Teacher</option>
+                        <option value="teacher">Staff / Teacher</option>
+                        <option value="student">Student</option>
+                        <option value="parent">Parent / Guardian</option>
                     </select>
                 </div>
                 <div>
@@ -442,10 +450,38 @@
                 </div>
                 <button type="submit" class="w-full py-3 bg-blue-900 text-white font-semibold rounded-xl hover:bg-blue-800 transition shadow-lg">Secure Login</button>
             </form>
+            <div id="family-auth-panel" class="hidden mt-4 p-4 rounded-2xl bg-slate-50 border space-y-3">
+                <div class="flex items-center justify-between"><strong id="family-auth-title" class="text-sm text-blue-950">Parent / Student Account</strong><button type="button" onclick="document.getElementById('family-auth-panel').classList.add('hidden')" class="text-xs underline">&lt; Home</button></div>
+                <p class="text-[11px] text-slate-600">Use your email address. Gmail addresses are supported. A parent/student account must be linked to a school record and approved before private records are shown.</p>
+                <input id="family-name" class="w-full p-2.5 border rounded-xl text-sm" placeholder="Full name" autocomplete="name">
+                <input id="family-email" type="email" class="w-full p-2.5 border rounded-xl text-sm" placeholder="Your email address" autocomplete="email">
+                <input id="family-password" type="password" minlength="8" class="w-full p-2.5 border rounded-xl text-sm" placeholder="Create password (minimum 8 characters)" autocomplete="new-password">
+                <div class="border-t pt-3 text-xs font-bold text-slate-700">Student verification details</div>
+                <input id="family-child-name" class="w-full p-2.5 border rounded-xl text-sm" placeholder="Student full name">
+                <div class="grid grid-cols-2 gap-2"><input id="family-child-class" class="w-full p-2.5 border rounded-xl text-sm" placeholder="Class (e.g. Basic 4)"><input id="family-index" class="w-full p-2.5 border rounded-xl text-sm" placeholder="Student index number"></div>
+                <input id="family-school-code" class="w-full p-2.5 border rounded-xl text-sm" placeholder="Student school code (WPS-...)">
+                <div class="flex gap-2"><button type="button" onclick="registerFamilyAccount()" class="flex-1 p-3 rounded-xl bg-blue-900 text-white text-sm font-bold">Create account &amp; request access</button><button type="button" onclick="signInFamilyAccount()" class="flex-1 p-3 rounded-xl bg-white border text-blue-950 text-sm font-bold">Sign in</button></div>
+                <p id="family-auth-message" class="text-xs text-slate-600" role="status"></p>
+            </div>
+            <div class="mt-5 text-center text-[10px] text-slate-500">Protected connection • Supabase Auth • Passwords are not stored in this portal</div>
             <div class="mt-5 pt-4 border-t border-slate-200 flex justify-between items-center text-xs">
                 <button type="button" onclick="openPasswordResetModal()" class="text-blue-900 hover:text-blue-700 font-bold underline">Forgot Password / Reset PIN?</button>
                 <button type="button" onclick="openAccountRecoveryModal()" class="text-slate-600 hover:text-slate-900 font-bold underline">Account Recovery</button>
             </div>
+        </div>
+    </div>
+
+    <div id="family-portal" class="hidden fixed inset-0 z-[60] bg-slate-100 overflow-y-auto">
+        <header class="sticky top-0 z-10 bg-blue-950 text-white shadow-lg px-4 py-3 flex items-center justify-between"><div><div class="font-black tracking-wide">WESLEY PREPARATORY SCHOOL</div><div id="family-role-label" class="text-[10px] text-blue-200">Student &amp; Parent Portal</div></div><div class="flex items-center gap-2"><span id="family-user-label" class="text-xs font-semibold max-w-[130px] truncate"></span><button onclick="window.print()" class="rounded-lg bg-white/10 px-3 py-2 text-xs font-bold">Print</button><button onclick="logoutFamilyPortal()" class="rounded-lg bg-white/10 px-3 py-2 text-xs font-bold">Logout</button></div></header>
+        <div class="max-w-6xl mx-auto p-4 md:p-6 space-y-5">
+            <div class="rounded-3xl bg-gradient-to-r from-blue-950 to-blue-700 text-white p-6"><p class="text-xs text-blue-200">WPS FAMILY PORTAL</p><h1 id="family-welcome" class="text-2xl md:text-3xl font-black mt-1">Welcome back!</h1><p class="text-sm text-blue-100 mt-2">Your connected school information, academic records and updates.</p></div>
+            <div id="family-pending" class="hidden rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-950 text-sm"><strong>Access request submitted.</strong><p class="mt-1">Your student link is waiting for school administrator approval. Private records will appear here after approval.</p></div>
+            <section class="rounded-2xl bg-white border p-4"><h2 class="font-bold text-blue-950">Link Another Child</h2><p class="text-xs text-slate-500 mt-1">Parents with more than one child at Wesley Prep can submit another verified link request.</p><div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 mt-3"><input id="family-add-name" class="p-2 border rounded-lg text-sm" placeholder="Student full name"><input id="family-add-class" class="p-2 border rounded-lg text-sm" placeholder="Class"><input id="family-add-index" class="p-2 border rounded-lg text-sm" placeholder="Index number"><input id="family-add-code" class="p-2 border rounded-lg text-sm" placeholder="WPS school code"></div><button onclick="requestAdditionalStudentLink()" class="mt-2 px-4 py-2 bg-blue-900 text-white rounded-lg text-xs font-bold">Submit child link request</button></section>
+            <section id="family-dates-card" class="rounded-2xl bg-white border p-4"><h2 class="font-bold text-blue-950">Vacation &amp; Reopening Dates</h2><div id="family-school-dates" class="grid grid-cols-2 gap-3 mt-3 text-sm"><p class="text-slate-500">School dates will appear when published.</p></div></section>
+            <div id="family-children" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            <section class="rounded-2xl bg-white border p-4"><h2 class="font-bold text-blue-950">School Contacts &amp; Support</h2><div id="family-contacts" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-3"><p class="text-sm text-slate-500">School contact details will appear here when published by the Headteacher.</p></div></section>
+            <section class="rounded-2xl bg-white border p-4"><h2 class="font-bold text-blue-950">Student Photos &amp; Activities</h2><div id="family-media" class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-3"><p class="text-sm text-slate-500">No student photos have been published yet.</p></div></section>
+            <div class="text-center text-[10px] text-slate-500 pb-4">Wesley Preparatory School • Family information is shown only for approved linked students.</div>
         </div>
     </div>
 
@@ -521,6 +557,7 @@
             </div>
             <div class="flex items-center space-x-4">
                 <span id="user-badge" class="px-3 py-1 bg-blue-900 text-xs rounded-full font-medium uppercase tracking-wider border border-blue-700">Admin</span>
+                <button id="portal-refresh-btn" type="button" onclick="refreshPortalData()" class="text-xs bg-emerald-700 hover:bg-emerald-800 px-3 py-2 rounded-lg font-semibold transition">Refresh Data</button>
                 <button type="button" onclick="logout()" class="text-xs bg-red-700 hover:bg-red-800 px-3 py-2 rounded-lg font-semibold transition">Logout</button>
             </div>
         </header>
@@ -1666,6 +1703,7 @@
                             </form>
                         </div>
 
+                        <div class="pt-5 border-t space-y-3"><h3 class="font-bold text-blue-950">Publish Photos Under a Student Profile</h3><div class="grid grid-cols-1 md:grid-cols-3 gap-2"><select id="student-media-select" class="p-2 border rounded-lg"></select><input id="student-media-caption" class="p-2 border rounded-lg" placeholder="Photo caption / activity"><input id="student-media-file" type="file" accept="image/*" class="p-2 border rounded-lg"></div><button type="button" onclick="publishStudentMedia()" class="px-4 py-2 rounded-lg bg-blue-900 text-white text-xs font-bold">Upload to Parent &amp; Student Portal</button></div>
                         <div class="pt-6 border-t space-y-4">
                             <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                                 <div>
@@ -1892,6 +1930,8 @@
                             </div>
                         </div>
 
+                        <div class="border-t pt-4 space-y-3"><h3 class="font-bold text-blue-950">Parent / Student Access Approvals</h3><p class="text-xs text-slate-500">Review family requests before student records become visible.</p><button type="button" onclick="loadWpsLinkRequests()" class="px-4 py-2 rounded-lg bg-blue-900 text-white text-xs font-bold">Load pending requests</button><div id="wps-link-requests" class="space-y-2 text-xs text-slate-500">No requests loaded.</div></div>
+                        <div class="border-t pt-4 space-y-3"><h3 class="font-bold text-blue-950">Parent Portal Contact Directory</h3><p class="text-xs text-slate-500">Publish the headteacher, class teacher and accountant contacts parents can call.</p><div class="grid grid-cols-1 md:grid-cols-4 gap-2"><input id="wps-contact-title" class="p-2 border rounded-lg" placeholder="Role (Headteacher / Accountant / Basic 4 Teacher)"><input id="wps-contact-name" class="p-2 border rounded-lg" placeholder="Contact person's name"><input id="wps-contact-phone" class="p-2 border rounded-lg" placeholder="Phone number"><input id="wps-contact-email" class="p-2 border rounded-lg" placeholder="Email (optional)"></div><button type="button" onclick="saveWpsContact()" class="px-4 py-2 rounded-lg bg-emerald-700 text-white text-xs font-bold">Publish Contact</button><div id="wps-contact-admin-list" class="text-xs text-slate-500"></div></div>
                         <button type="button" onclick="saveSchoolProfile()" class="px-6 py-3 bg-blue-900 text-white font-bold rounded-xl hover:bg-blue-800">Save School Profile &amp; Branding</button>
                     </div>
                 </section>
@@ -4584,6 +4624,8 @@ function computeBillTotals(student, yearStr, termStr) {
                 document.getElementById('gemini-api-key').value = storedGeminiKey;
             }
             refreshDropdowns();
+            const mediaSelect = document.getElementById('student-media-select');
+            if (mediaSelect) mediaSelect.innerHTML = '<option value="">Select student</option>' + studentsData.map(st => `<option value="${escapeHtml(st.id)}">${escapeHtml(st.name)} — ${escapeHtml(st.class)}</option>`).join('');
             renderGallery();
             renderLMSDocuments();
             renderTeachersList();
@@ -4605,6 +4647,14 @@ function computeBillTotals(student, yearStr, termStr) {
             const restored = await restorePortalSession();
             if (restored) {
                 await launchApp(true);
+            } else {
+                try {
+                    const { data } = await supabaseClient.auth.getSession();
+                    const session = data?.session;
+                    if (session && ['parent','student'].includes(session.user?.user_metadata?.portal_role)) {
+                        await loadFamilyPortal(session.user, session.user.user_metadata.portal_role);
+                    }
+                } catch (authRestoreError) { console.warn('Family portal session restore:', authRestoreError); }
             }
         });
 
@@ -4773,14 +4823,279 @@ function computeBillTotals(student, yearStr, termStr) {
             return true;
         }
 
-        // Refresh the live cloud-backed data while keeping the authenticated user signed in.
+        async function loadWpsLinkRequests() {
+            if (!currentUser || currentUser.role !== 'admin') return alert('Administrator access required.');
+            const host = document.getElementById('wps-link-requests');
+            host.textContent = 'Loading requests…';
+            const { data, error } = await supabaseClient.rpc('wps_admin_list_student_link_requests');
+            if (error) { host.textContent = 'Admin approval requires a verified Supabase Auth administrator account whose email matches the Admin Accounts email.'; return; }
+            const rows = Array.isArray(data) ? data : [];
+            host.innerHTML = rows.length ? rows.map(r=>`<div class="border rounded-xl p-3 flex flex-col md:flex-row md:items-center md:justify-between gap-2"><div><strong>${escapeHtml(r.student_name||'Student')}</strong> • ${escapeHtml(r.student_class||'')}<div class="text-slate-500">${escapeHtml(r.relationship||'')} request • ${escapeHtml(r.user_email||'')} • ${escapeHtml(r.index_number||'')}</div></div><div class="flex gap-2"><button onclick="reviewWpsLinkRequest('${escapeHtml(r.id)}','approved')" class="px-3 py-2 rounded-lg bg-emerald-700 text-white font-bold">Approve</button><button onclick="reviewWpsLinkRequest('${escapeHtml(r.id)}','rejected')" class="px-3 py-2 rounded-lg bg-red-700 text-white font-bold">Reject</button></div></div>`).join('') : 'No pending family access requests.';
+        }
+
+        async function reviewWpsLinkRequest(id, decision) {
+            const { error } = await supabaseClient.rpc('wps_admin_review_student_link', { p_link_id: id, p_decision: decision });
+            if (error) return alert('Could not review request: ' + error.message);
+            alert('Family access request ' + decision + '.');
+            await loadWpsLinkRequests();
+        }
+
+        async function saveWpsContact() {
+            if (!currentUser || currentUser.role !== 'admin') return alert('Administrator access required.');
+            const payload = { title: document.getElementById('wps-contact-title').value.trim(), contact_name: document.getElementById('wps-contact-name').value.trim(), phone: document.getElementById('wps-contact-phone').value.trim(), email: document.getElementById('wps-contact-email').value.trim() };
+            if (!payload.title || !payload.phone) return alert('Enter the contact role and phone number.');
+            const { error } = await supabaseClient.from('wps_school_contacts').insert(payload);
+            if (error) return alert('Could not publish contact. Run the supplied Supabase setup SQL first. ' + error.message);
+            ['wps-contact-title','wps-contact-name','wps-contact-phone','wps-contact-email'].forEach(id=>document.getElementById(id).value='');
+            alert('School contact published to the family portal.');
+        }
+
+        async function publishStudentMedia() {
+            if (!currentUser || currentUser.role !== 'admin') return alert('Administrator access required.');
+            const studentId = document.getElementById('student-media-select').value;
+            const file = document.getElementById('student-media-file').files[0];
+            const caption = document.getElementById('student-media-caption').value.trim();
+            if (!studentId || !file) return alert('Select a student and photo.');
+            if (file.size > 2 * 1024 * 1024) return alert('Please use an image smaller than 2 MB.');
+            const reader = new FileReader();
+            reader.onload = async () => {
+                const { error } = await supabaseClient.from('wps_student_media').insert({ student_id: studentId, media_url: reader.result, caption });
+                if (error) return alert('Photo upload failed. Run the supplied Supabase setup SQL first. ' + error.message);
+                alert('Photo published to the linked student family portal.');
+                document.getElementById('student-media-file').value = '';
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Refresh all live Supabase data without clearing or replacing the signed-in session.
+        let portalRefreshInProgress = false;
         async function refreshPortalData() {
-            if (!currentUser) return;
+            if (!currentUser) {
+                alert('Please sign in before refreshing portal data.');
+                return;
+            }
+            if (portalRefreshInProgress) return;
+
+            const button = document.getElementById('portal-refresh-btn');
             const activeTab = document.querySelector('[id^="tab-"]:not(.hidden)');
             const tabName = activeTab ? activeTab.id.replace('tab-', '') : 'dashboard';
-            await initAppData();
-            switchTab(tabName);
-            renderCharts();
+            portalRefreshInProgress = true;
+            if (button) {
+                button.disabled = true;
+                button.textContent = 'Refreshing…';
+                button.classList.add('opacity-60', 'cursor-not-allowed');
+            }
+
+            try {
+                // initAppData already fetches the complete student roster, bills and payments
+                // from Supabase, then redraws the related portal sections. Do not use a
+                // narrow cached query here: it can omit fee fields used by report cards.
+                await initAppData();
+                if (currentUser) {
+                    switchTab(tabName);
+                    if (typeof renderCharts === 'function') renderCharts();
+                }
+                if (button) button.textContent = 'Data Refreshed';
+            } catch (error) {
+                console.error('Portal refresh failed:', error);
+                alert('Could not refresh portal data from Supabase. Please check your internet connection and try again. ' + (error?.message || ''));
+                if (button) button.textContent = 'Refresh Data';
+            } finally {
+                portalRefreshInProgress = false;
+                if (button) {
+                    button.disabled = false;
+                    button.classList.remove('opacity-60', 'cursor-not-allowed');
+                    window.setTimeout(() => { if (button.isConnected) button.textContent = 'Refresh Data'; }, 1600);
+                }
+            }
+        }
+
+        document.getElementById('login-role').addEventListener('change', (e) => {
+            const role = e.target.value;
+            const familyPanel = document.getElementById('family-auth-panel');
+            const loginForm = document.getElementById('login-form');
+            if (role === 'parent' || role === 'student') {
+                familyPanel.classList.remove('hidden');
+                document.getElementById('family-auth-title').textContent = role === 'parent' ? 'Parent / Guardian Account' : 'Student Account';
+                document.getElementById('family-name').placeholder = role === 'parent' ? 'Parent / guardian full name' : 'Student full name';
+                document.getElementById('family-child-name').parentElement.previousElementSibling.textContent = role === 'parent' ? 'Child verification details' : 'Your student verification details';
+                loginForm.classList.add('opacity-50');
+            } else {
+                familyPanel.classList.add('hidden');
+                loginForm.classList.remove('opacity-50');
+            }
+        });
+
+        async function registerFamilyAccount() {
+            const role = document.getElementById('login-role').value;
+            if (!['parent','student'].includes(role)) return;
+            const name = document.getElementById('family-name').value.trim();
+            const email = document.getElementById('family-email').value.trim();
+            const password = document.getElementById('family-password').value;
+            const childName = document.getElementById('family-child-name').value.trim();
+            const childClass = document.getElementById('family-child-class').value.trim();
+            const indexNumber = document.getElementById('family-index').value.trim();
+            const schoolCode = document.getElementById('family-school-code').value.trim();
+            const msg = document.getElementById('family-auth-message');
+            if (!name || !email || password.length < 8 || !childName || !childClass || !indexNumber || !schoolCode) {
+                msg.textContent = 'Complete every field. Password must contain at least 8 characters.'; return;
+            }
+            msg.textContent = 'Creating your secure account…';
+            try {
+                const { data, error } = await supabaseClient.auth.signUp({
+                    email, password,
+                    options: { data: { full_name: name, portal_role: role } }
+                });
+                if (error) throw error;
+                if (!data.session) {
+                    msg.textContent = 'Account created. Check your email for the verification link, then return and sign in.';
+                    return;
+                }
+                const { error: linkError } = await supabaseClient.rpc('wps_request_student_link', {
+                    p_student_name: childName, p_student_class: childClass,
+                    p_index_number: indexNumber, p_school_code: schoolCode,
+                    p_relationship: role
+                });
+                if (linkError) throw linkError;
+                msg.textContent = 'Account created and access request submitted. The school must approve the student link.';
+                await loadFamilyPortal(data.session.user, role);
+            } catch (err) { msg.textContent = 'Could not complete account setup: ' + (err.message || err); }
+        }
+
+        async function signInFamilyAccount() {
+            const role = document.getElementById('login-role').value;
+            const email = document.getElementById('family-email').value.trim();
+            const password = document.getElementById('family-password').value;
+            const msg = document.getElementById('family-auth-message');
+            if (!email || !password) { msg.textContent = 'Enter your email and password.'; return; }
+            msg.textContent = 'Signing in…';
+            try {
+                const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+                if (error) throw error;
+                const actualRole = data.user?.user_metadata?.portal_role || role;
+                if (!['parent','student'].includes(actualRole)) throw new Error('This account is not registered as a parent or student account.');
+                const childName = document.getElementById('family-child-name').value.trim();
+                const childClass = document.getElementById('family-child-class').value.trim();
+                const indexNumber = document.getElementById('family-index').value.trim();
+                const schoolCode = document.getElementById('family-school-code').value.trim();
+                if (childName && childClass && indexNumber && schoolCode) {
+                    const { error: linkError } = await supabaseClient.rpc('wps_request_student_link', {
+                        p_student_name: childName, p_student_class: childClass,
+                        p_index_number: indexNumber, p_school_code: schoolCode,
+                        p_relationship: actualRole
+                    });
+                    if (linkError) throw linkError;
+                }
+                await loadFamilyPortal(data.user, actualRole);
+            } catch (err) { msg.textContent = 'Sign-in failed: ' + (err.message || err); }
+        }
+
+        let familyPortalStudents = [];
+        let familyPortalSettings = {};
+        function getFamilyAcademicStats(subjectsData) {
+            let count = 0, total = 0, years = Object.keys(subjectsData || {});
+            years.forEach(year => Object.values(subjectsData[year] || {}).forEach(term => {
+                Object.entries(term || {}).forEach(([subject, score]) => {
+                    if (subject.startsWith('_') || !score || typeof score !== 'object') return;
+                    if (!['indTest1','groupTest','indTest2','homework','exam'].some(k => score[k] !== undefined)) return;
+                    const sba = Number(score.indTest1||0)+Number(score.groupTest||0)+Number(score.indTest2||0)+Number(score.homework||0);
+                    total += sba*0.5 + Number(score.exam||0)*0.5; count++;
+                });
+            }));
+            return { count, average: count ? total/count : 0, years };
+        }
+
+        function renderFamilyAcademicRecords(subjectsData) {
+            if (!subjectsData || typeof subjectsData !== 'object' || !Object.keys(subjectsData).length) return '<p class="text-xs text-slate-500">No published academic results are available yet.</p>';
+            return Object.keys(subjectsData).sort().reverse().map(year => {
+                const terms = subjectsData[year] || {};
+                return Object.keys(terms).filter(term => !term.startsWith('_')).map(term => {
+                    const bucket = terms[term] || {};
+                    const rows = Object.entries(bucket).filter(([subject, score]) => !subject.startsWith('_') && score && typeof score === 'object' && ['indTest1','groupTest','indTest2','homework','exam'].some(k => score[k] !== undefined));
+                    if (!rows.length) return '';
+                    const totals = rows.map(([subject, score]) => {
+                        const sba = Number(score.indTest1||0)+Number(score.groupTest||0)+Number(score.indTest2||0)+Number(score.homework||0);
+                        const total = sba * 0.5 + Number(score.exam||0) * 0.5;
+                        return { subject, sba, exam:Number(score.exam||0), total, position:score.position||'-' };
+                    });
+                    const average = totals.reduce((n,r)=>n+r.total,0)/totals.length;
+                    return `<div class="border rounded-xl overflow-hidden mb-3"><div class="bg-blue-50 px-3 py-2 flex justify-between text-xs font-bold"><span>${escapeHtml(year)} • ${escapeHtml(term)}</span><span>Average: ${average.toFixed(1)}%</span></div><div class="overflow-x-auto"><table class="w-full text-xs min-w-[420px]"><thead class="bg-slate-50"><tr><th class="p-2 text-left">Subject</th><th class="p-2">SBA</th><th class="p-2">Exam</th><th class="p-2">Total</th><th class="p-2">Position</th></tr></thead><tbody>${totals.map(r=>`<tr class="border-t"><td class="p-2">${escapeHtml(r.subject)}</td><td class="p-2 text-center">${r.sba.toFixed(1)}</td><td class="p-2 text-center">${r.exam.toFixed(1)}</td><td class="p-2 text-center font-bold">${r.total.toFixed(1)}</td><td class="p-2 text-center">${escapeHtml(r.position)}</td></tr>`).join('')}</tbody></table></div></div>`;
+                }).join('');
+            }).join('') || '<p class="text-xs text-slate-500">No published subject results are available yet.</p>';
+        }
+
+        async function loadFamilyPortal(user, role) {
+            const { data, error } = await supabaseClient.rpc('wps_get_my_portal_data');
+            if (error) throw error;
+            const payload = data || {};
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('app-shell').classList.add('hidden');
+            document.getElementById('family-portal').classList.remove('hidden');
+            document.getElementById('family-role-label').textContent = role === 'parent' ? 'Parent / Guardian Portal' : 'Student Portal';
+            document.getElementById('family-user-label').textContent = user.user_metadata?.full_name || user.email || 'Account';
+            document.getElementById('family-welcome').textContent = 'Welcome back, ' + (user.user_metadata?.full_name || 'WPS family member') + '!';
+            const children = Array.isArray(payload.students) ? payload.students : [];
+            familyPortalStudents = children;
+            familyPortalSettings = payload.settings || {};
+            document.getElementById('family-pending').classList.toggle('hidden', children.length > 0);
+            document.getElementById('family-children').innerHTML = children.length ? children.map((st, familyIdx) => {
+                const fees = Array.isArray(st.bills) ? st.bills : [];
+                const billed = fees.reduce((n,b)=>n+Number(b.amount||0),0);
+                const paid = fees.reduce((n,b)=>n+Number(b.amount_paid||0),0);
+                const bio = st.student || {};
+                const stats = getFamilyAcademicStats(bio.subjectsData||bio.subjects_data||{});
+                return `<article class="rounded-2xl bg-white border shadow-sm p-4 space-y-3"><div class="flex items-center gap-3">${bio.photo ? `<img src="${escapeHtml(bio.photo)}" class="w-16 h-16 rounded-2xl object-cover" alt="Student photo">` : `<div class="w-16 h-16 rounded-2xl bg-blue-100 text-blue-950 flex items-center justify-center text-xl font-black">${escapeHtml((bio.name||'S').slice(0,1))}</div>`}<div><h2 class="font-black text-lg text-blue-950">${escapeHtml(bio.name||'Student')}</h2><p class="text-xs text-slate-500">${escapeHtml(bio.class||'')} • ${escapeHtml(bio.index_number||'Index pending')}</p><p class="text-[10px] text-slate-500">School Code: ${escapeHtml(bio.school_code||'')}</p><p class="text-[10px] text-slate-500">${escapeHtml(bio.gender||'')} • ${escapeHtml(bio.house||'House not set')} • ${escapeHtml(bio.programme_track||'Programme not set')}</p><p class="text-[10px] text-slate-500">Wesley Preparatory School</p></div></div><div class="grid grid-cols-2 md:grid-cols-4 gap-2"><div class="rounded-xl bg-blue-50 p-3"><p class="text-[10px] text-slate-500">Academic Years</p><strong>${stats.years.length}</strong></div><div class="rounded-xl bg-blue-50 p-3"><p class="text-[10px] text-slate-500">Subject Records</p><strong>${stats.count}</strong></div><div class="rounded-xl bg-blue-50 p-3"><p class="text-[10px] text-slate-500">Overall Average</p><strong>${stats.count ? stats.average.toFixed(1)+'%' : '—'}</strong></div><div class="rounded-xl bg-blue-50 p-3"><p class="text-[10px] text-slate-500">Report Terms</p><strong>${stats.count ? Object.values(bio.subjectsData||bio.subjects_data||{}).reduce((n,y)=>n+Object.keys(y||{}).length,0) : 0}</strong></div></div><div class="grid grid-cols-2 gap-2"><div class="rounded-xl bg-slate-50 p-3"><p class="text-[10px] text-slate-500">Attendance</p><strong>${Number(bio.attendanceMade||bio.attendance_made||0)} / ${Number(bio.attendanceTotal||bio.attendance_total||0)}</strong></div><div class="rounded-xl bg-slate-50 p-3"><p class="text-[10px] text-slate-500">Outstanding bills</p><strong>GH₵ ${Math.max(0,billed-paid).toFixed(2)}</strong></div></div><div class="flex items-center justify-between gap-2"><h3 class="text-sm font-bold mb-2">Academic Records &amp; Reports</h3><button onclick="printFamilyStudentReport(${familyIdx})" class="px-3 py-2 rounded-lg bg-blue-900 text-white text-xs font-bold">View / Print Free Report</button></div>${renderFamilyAcademicRecords(bio.subjectsData||bio.subjects_data||{})}<div><h3 class="text-sm font-bold">Fee &amp; Payment History</h3>${fees.length ? fees.map(b=>`<div class="flex justify-between border-b py-1 text-xs"><span>${escapeHtml(b.description||b.term||'School bill')}</span><span>GH₵ ${Number(b.amount||0).toFixed(2)} • Paid ${Number(b.amount_paid||0).toFixed(2)}</span></div>`).join('') : '<p class="text-xs text-slate-500">No separate bill history is available yet.</p>'}</div><div><h3 class="text-sm font-bold">Attendance &amp; School Updates</h3><p class="text-xs text-slate-600">Present: ${Number(bio.attendanceMade||bio.attendance_made||0)} days recorded out of ${Number(bio.attendanceTotal||bio.attendance_total||0)} recorded days.</p></div></article>`;
+            }).join('') : '';
+            const dates = payload.settings || {};
+            document.getElementById('family-school-dates').innerHTML = `<div class="rounded-xl bg-amber-50 p-3"><p class="text-[10px] text-slate-500">Vacation Date</p><strong>${escapeHtml(dates.vacation_date || 'Not announced')}</strong></div><div class="rounded-xl bg-emerald-50 p-3"><p class="text-[10px] text-slate-500">Reopening Date</p><strong>${escapeHtml(dates.reopening_date || 'Not announced')}</strong></div>`;
+            const contacts = Array.isArray(payload.contacts) ? payload.contacts : [];
+            document.getElementById('family-contacts').innerHTML = contacts.length ? contacts.map(c=>`<div class="rounded-xl border p-3"><div class="font-bold text-sm">${escapeHtml(c.title||c.role||'School Contact')}</div><div class="text-xs text-slate-600">${escapeHtml(c.contact_name||'')}</div><a class="text-sm font-bold text-blue-800" href="tel:${escapeHtml(c.phone||'')}">${escapeHtml(c.phone||'Contact details pending')}</a>${c.email?`<div class="text-xs"><a href="mailto:${escapeHtml(c.email)}">${escapeHtml(c.email)}</a></div>`:''}</div>`).join('') : '<p class="text-sm text-slate-500">School contact details will appear here when published by the Headteacher.</p>';
+            const media = Array.isArray(payload.media) ? payload.media : [];
+            document.getElementById('family-media').innerHTML = media.length ? media.map(m=>`<figure class="rounded-xl overflow-hidden border bg-white"><img src="${escapeHtml(m.media_url||'')}" alt="${escapeHtml(m.caption||'Student activity')}" class="w-full aspect-square object-cover"><figcaption class="p-2 text-xs">${escapeHtml(m.caption||'School activity')}</figcaption></figure>`).join('') : '<p class="text-sm text-slate-500">No student photos have been published yet.</p>';
+        }
+
+        function printFamilyStudentReport(studentIndex) {
+            const item = familyPortalStudents[Number(studentIndex)];
+            const bio = item?.student || {};
+            if (!item || !bio.id) return alert('Student report is not available. Refresh the family portal and try again.');
+            const data = bio.subjectsData || bio.subjects_data || {};
+            let reportSections = '';
+            Object.keys(data).sort().reverse().forEach(year => Object.keys(data[year] || {}).filter(term=>!term.startsWith('_')).forEach(term => {
+                const bucket = data[year][term] || {};
+                const rows = Object.entries(bucket).filter(([subject, score])=>!subject.startsWith('_') && score && typeof score === 'object' && ['indTest1','groupTest','indTest2','homework','exam'].some(k=>score[k] !== undefined));
+                if (!rows.length) return;
+                reportSections += `<h3>${escapeHtml(year)} — ${escapeHtml(term)}</h3><table><thead><tr><th>Subject</th><th>Individual 1</th><th>Group</th><th>Individual 2</th><th>Homework</th><th>Exam</th><th>Weighted Total</th><th>Position</th></tr></thead><tbody>${rows.map(([subject,score])=>{const sba=Number(score.indTest1||0)+Number(score.groupTest||0)+Number(score.indTest2||0)+Number(score.homework||0);const total=sba*.5+Number(score.exam||0)*.5;return `<tr><td>${escapeHtml(subject)}</td><td>${Number(score.indTest1||0)}</td><td>${Number(score.groupTest||0)}</td><td>${Number(score.indTest2||0)}</td><td>${Number(score.homework||0)}</td><td>${Number(score.exam||0)}</td><td><strong>${total.toFixed(1)}</strong></td><td>${escapeHtml(score.position||'-')}</td></tr>`}).join('')}</tbody></table>`;
+            }));
+            const fees = Array.isArray(item.bills) ? item.bills : [];
+            const feeRows = fees.map(b=>`<tr><td>${escapeHtml(b.category||b.description||'School bill')}</td><td>${escapeHtml(b.academic_year||b.year||'')}</td><td>${escapeHtml(b.term||'')}</td><td>GH₵ ${Number(b.amount||0).toFixed(2)}</td><td>GH₵ ${Number(b.amount_paid||0).toFixed(2)}</td></tr>`).join('');
+            const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>WPS Student Report — ${escapeHtml(bio.name)}</title><style>body{font:13px Arial,sans-serif;color:#172033;margin:24px}h1,h2{text-align:center;color:#102b59;margin:4px}h3{background:#eaf0f9;padding:8px;margin:18px 0 6px;color:#102b59}p{margin:5px 0}.bio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;border:1px solid #ccd3df;padding:12px;margin:16px 0}.bio div{padding:3px}table{width:100%;border-collapse:collapse;margin:6px 0 16px;font-size:11px}th,td{border:1px solid #9aa6b7;padding:6px;text-align:center}th{background:#f0f3f8}td:first-child,th:first-child{text-align:left}.note{margin-top:16px;border-top:1px solid #bbb;padding-top:8px;font-size:10px;color:#555}@media print{body{margin:12mm}button{display:none}}</style></head><body><h1>WESLEY PREPARATORY SCHOOL</h1><h2>STUDENT ACADEMIC REPORT</h2><p style="text-align:center">${escapeHtml(schoolProfile.location||'Assorko-Essaman')} • ${escapeHtml(schoolProfile.motto||'Knowledge and Integrity')}</p><div class="bio"><div><b>Student:</b> ${escapeHtml(bio.name||'')}</div><div><b>Class:</b> ${escapeHtml(bio.class||'')}</div><div><b>Gender:</b> ${escapeHtml(bio.gender||'')}</div><div><b>Index No.:</b> ${escapeHtml(bio.index_number||'')}</div><div><b>School Code:</b> ${escapeHtml(bio.school_code||'')}</div><div><b>House:</b> ${escapeHtml(bio.house||'')}</div><div><b>Attendance:</b> ${Number(bio.attendanceMade||bio.attendance_made||0)} / ${Number(bio.attendanceTotal||bio.attendance_total||0)}</div><div><b>Reopening:</b> ${escapeHtml(familyPortalSettings.reopening_date||'Not announced')}</div><div><b>Vacation:</b> ${escapeHtml(familyPortalSettings.vacation_date||'Not announced')}</div></div>${reportSections||'<p>No academic results have been published yet.</p>'}<h3>Fee &amp; Payment History</h3><table><thead><tr><th>Fee</th><th>Year</th><th>Term</th><th>Billed</th><th>Paid</th></tr></thead><tbody>${feeRows||'<tr><td colspan="5">No fee ledger entries recorded.</td></tr>'}</tbody></table><p class="note">This report is provided through the Wesley Preparatory School Family Portal. Report access is free. Contact the school if you notice an error.</p><script>window.onload=()=>window.print();<\/script></body></html>`;
+            const win = window.open('', '_blank');
+            if (!win) return alert('Please allow pop-ups for this school portal to print the report.');
+            win.document.open(); win.document.write(html); win.document.close();
+        }
+
+        async function requestAdditionalStudentLink() {
+            const user = (await supabaseClient.auth.getUser()).data?.user;
+            const role = user?.user_metadata?.portal_role;
+            const args = {
+                p_student_name: document.getElementById('family-add-name').value.trim(),
+                p_student_class: document.getElementById('family-add-class').value.trim(),
+                p_index_number: document.getElementById('family-add-index').value.trim(),
+                p_school_code: document.getElementById('family-add-code').value.trim(),
+                p_relationship: role
+            };
+            if (!args.p_student_name || !args.p_student_class || !args.p_index_number || !args.p_school_code) return alert('Complete all student verification fields.');
+            const { error } = await supabaseClient.rpc('wps_request_student_link', args);
+            if (error) return alert('Could not submit the link request: ' + error.message);
+            alert('Student link request submitted. The school must approve it before records appear.');
+            await loadFamilyPortal(user, role);
+        }
+
+        async function logoutFamilyPortal() {
+            await supabaseClient.auth.signOut();
+            document.getElementById('family-portal').classList.add('hidden');
+            document.getElementById('auth-screen').classList.remove('hidden');
+            document.getElementById('family-auth-panel').classList.remove('hidden');
         }
 
         document.getElementById('login-form').addEventListener('submit', async (e) => {
@@ -4788,6 +5103,10 @@ function computeBillTotals(student, yearStr, termStr) {
             const role = document.getElementById('login-role').value;
             const userInput = document.getElementById('login-user').value.trim();
             const passInput = document.getElementById('login-pass').value.trim();
+            if (role === 'parent' || role === 'student') {
+                document.getElementById('family-auth-panel').classList.remove('hidden');
+                return;
+            }
 
             await fetchCloudSettings();
 
@@ -4805,6 +5124,11 @@ function computeBillTotals(student, yearStr, termStr) {
 
                 if (matchedAdmin || (userInput.toLowerCase() === 'admin' && passInput === '1234')) {
                     const name = matchedAdmin ? matchedAdmin.name : 'Headmaster';
+                    // Optional Auth session unlocks secure admin-only parent approval/contact tools.
+                    if (matchedAdmin && matchedAdmin.email) {
+                        try { await supabaseClient.auth.signInWithPassword({ email: matchedAdmin.email, password: passInput }); }
+                        catch (authErr) { console.warn('Admin Supabase Auth is not provisioned; legacy admin portal remains available.', authErr); }
+                    }
                     currentUser = { role: 'admin', name: name, loginId: userInput };
                     persistPortalSession();
                     launchApp();
@@ -4906,6 +5230,7 @@ function computeBillTotals(student, yearStr, termStr) {
         }
 
         function logout() {
+            try { supabaseClient.auth.signOut(); } catch (_) {}
             stopStoryAudio();
             clearPortalSession();
             currentUser = null;
@@ -5236,6 +5561,8 @@ function computeBillTotals(student, yearStr, termStr) {
                         class: studentClass,
                         gender: gender,
                         photo: photoUrl,
+                        school_code: null,
+                        index_number: null,
                         subjectsData: {},
                         arrearsFee: 0.00,
                         tuitionFee: 250.00,
@@ -5251,6 +5578,8 @@ function computeBillTotals(student, yearStr, termStr) {
                     if (nameInput) nameInput.value = '';
                     if (photoInput) photoInput.value = '';
                     await fetchStudentsFromCloud();
+                    const savedStudent = studentsData.find(st => String(st.name||'').trim().toLowerCase() === name.toLowerCase() && String(st.class||'').trim().toLowerCase() === studentClass.toLowerCase());
+                    if (savedStudent) alert(`Student access credentials: School Code ${savedStudent.school_code || 'Run the WPS Supabase setup SQL'} | Index Number ${savedStudent.index_number || 'Pending'}. Keep these details private and give them to the student's parent/guardian.`);
                     renderAll();
                 } catch (err) {
                     alert('Error saving student: ' + (err.message || err));
