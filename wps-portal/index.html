@@ -485,15 +485,30 @@
         </div>
     </div>
 
-    <!-- PASSWORD RESET MODAL -->
+    <!-- SUPABASE PASSWORD RESET REQUEST -->
     <div id="password-reset-modal" class="hidden fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 border-t-4 border-blue-900 space-y-4">
-            <h3 class="font-bold text-lg text-blue-950">Reset Portal Password / PIN</h3>
-            <p class="text-xs text-slate-500">Enter your registered email or username to request a secure password or PIN reset from the Headmaster/Admin.</p>
-            <input type="text" id="reset-email-input" placeholder="Enter Email or Username" class="w-full p-3 border rounded-xl text-xs bg-slate-50">
+            <h3 class="font-bold text-lg text-blue-950">Reset Administrator Password</h3>
+            <p class="text-xs text-slate-500">Enter the administrator email address registered in Supabase. Supabase will send a secure password-reset link to that inbox.</p>
+            <input type="email" id="reset-email-input" autocomplete="email" placeholder="Administrator email address" class="w-full p-3 border rounded-xl text-xs bg-slate-50">
+            <p id="reset-email-status" class="text-xs text-slate-600" role="status"></p>
             <div class="flex justify-end space-x-2 pt-2">
-                <button type="button" onclick="submitPasswordResetRequest()" class="px-4 py-2 bg-blue-900 text-white rounded-xl text-xs font-semibold">Send Request</button>
+                <button type="button" onclick="submitPasswordResetRequest()" class="px-4 py-2 bg-blue-900 text-white rounded-xl text-xs font-semibold">Send Reset Email</button>
                 <button type="button" onclick="closePasswordResetModal()" class="px-4 py-2 bg-slate-200 text-slate-800 rounded-xl text-xs font-semibold">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SET NEW PASSWORD AFTER FOLLOWING THE SUPABASE EMAIL LINK -->
+    <div id="password-update-modal" class="hidden fixed inset-0 bg-black/70 z-[60] flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 border-t-4 border-emerald-700 space-y-4">
+            <h3 class="font-bold text-lg text-blue-950">Choose a New Administrator Password</h3>
+            <p class="text-xs text-slate-500">Enter a new password for your administrator account. Use at least 8 characters.</p>
+            <input type="password" id="new-admin-password" autocomplete="new-password" minlength="8" placeholder="New password" class="w-full p-3 border rounded-xl text-xs bg-slate-50">
+            <input type="password" id="confirm-admin-password" autocomplete="new-password" minlength="8" placeholder="Confirm new password" class="w-full p-3 border rounded-xl text-xs bg-slate-50">
+            <p id="password-update-status" class="text-xs text-slate-600" role="status"></p>
+            <div class="flex justify-end space-x-2 pt-2">
+                <button type="button" onclick="saveRecoveredAdminPassword()" class="px-4 py-2 bg-emerald-700 text-white rounded-xl text-xs font-semibold">Save New Password</button>
             </div>
         </div>
     </div>
@@ -1770,14 +1785,8 @@
                 <!-- TAB: ADMIN ACCOUNTS -->
                 <section id="tab-admins" class="hidden space-y-6">
                     <div class="bg-white rounded-2xl shadow p-6 mb-6 border border-slate-100">
-                        <h3 class="font-bold text-lg text-blue-950 mb-4">Register New Administrator / Headmaster Account</h3>
-                        <form id="admin-reg-form" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <input type="text" id="a-name" placeholder="Full Name *" required class="p-3 border rounded-xl">
-                            <input type="email" id="a-email" placeholder="Admin Email *" required class="p-3 border rounded-xl">
-                            <input type="password" id="a-password" placeholder="Admin Password / PIN *" required class="p-3 border rounded-xl">
-                            <input type="text" id="a-phone" placeholder="Phone Number" class="p-3 border rounded-xl">
-                            <button type="submit" class="md:col-span-2 py-3 bg-blue-900 text-white font-bold rounded-xl hover:bg-blue-800 transition">Register Administrator</button>
-                        </form>
+                        <h3 class="font-bold text-lg text-blue-950 mb-2">Administrator Accounts</h3>
+                        <p class="text-sm text-slate-600">Administrator passwords are managed securely by Supabase Authentication and are never saved in this portal. To add another administrator, create or invite that person under Supabase Authentication → Users, then add their Auth User ID and email to the public.admins table. Do not enter or store their password here.</p>
                     </div>
 
                     <div class="bg-white p-6 rounded-2xl shadow border border-slate-100 space-y-6">
@@ -2095,10 +2104,9 @@
             { id: 7, name: "Elisha Quansah", email: "elisha@wps.com", password: "teacher123", assignment: "Basic 3 Class Teacher", teacherClass: ["Basic 3"], teacherSubjects: ["ENGLISH LANGUAGE", "MATHEMATICS", "SCIENCE", "R. M. E.", "CREATIVE ARTS", "HISTORY", "COMPUTING", "GHANAIAN LANGUAGE"] }
         ];
 
-        let adminsList = [
-            { id: 1, name: "Headmaster", email: "head@wps.com", password: "HeadJ8303" },
-            { id: 2, name: "Prince Mensah", email: "pm309mensah@gmail.com", password: "admin123" }
-        ];
+        // Administrator identities are loaded only after Supabase Authentication verifies the user.
+        // Never keep administrator passwords or fallback credentials in browser code.
+        let adminsList = [];
 
         let galleryPhotos = [];
         let storedGeminiKey = "";
@@ -4644,6 +4652,14 @@ function computeBillTotals(student, yearStr, termStr) {
             applyProfileToUI();
             // Load current Supabase data first, then restore the previously authenticated user.
             await initAppData();
+            // A reset email returns to this page with a short recovery marker.
+            const recoveryRequested = new URLSearchParams(window.location.search).get('wps-password-recovery') === '1';
+            if (recoveryRequested) {
+                try {
+                    const { data: recoverySession } = await supabaseClient.auth.getSession();
+                    if (recoverySession?.session) showPasswordUpdateModal();
+                } catch (recoveryError) { console.warn('Could not restore password recovery session:', recoveryError); }
+            }
             const restored = await restorePortalSession();
             if (restored) {
                 await launchApp(true);
@@ -4662,21 +4678,73 @@ function computeBillTotals(student, yearStr, termStr) {
            PASSWORD RESET & ACCOUNT RECOVERY MODALS
         ========================================================================= */
         function openPasswordResetModal() {
+            const status = document.getElementById('reset-email-status');
+            if (status) status.textContent = '';
+            const emailInput = document.getElementById('reset-email-input');
+            if (emailInput && currentUser?.loginId && String(currentUser.loginId).includes('@')) emailInput.value = currentUser.loginId;
             document.getElementById('password-reset-modal').classList.remove('hidden');
         }
         function closePasswordResetModal() {
             document.getElementById('password-reset-modal').classList.add('hidden');
         }
-        function submitPasswordResetRequest() {
-            const val = document.getElementById('reset-email-input').value.trim();
-            if (!val) {
-                alert('Please enter your email address or username.');
+        async function submitPasswordResetRequest() {
+            const input = document.getElementById('reset-email-input');
+            const status = document.getElementById('reset-email-status');
+            const email = String(input?.value || '').trim().toLowerCase();
+            if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                if (status) status.textContent = 'Enter a valid administrator email address.';
                 return;
             }
-            alert(`Password / PIN reset request logged for "${val}". Please contact the Headmaster / IT Administrator to confirm your new PIN.`);
-            document.getElementById('reset-email-input').value = '';
-            closePasswordResetModal();
+            const button = document.querySelector('#password-reset-modal button[onclick="submitPasswordResetRequest()"]');
+            if (button) { button.disabled = true; button.textContent = 'Sending…'; }
+            try {
+                const redirectTo = window.location.origin + window.location.pathname + '?wps-password-recovery=1';
+                const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo });
+                if (error) throw error;
+                if (status) status.textContent = 'If this email belongs to an administrator account, Supabase will send a password-reset link. Check your inbox and spam folder.';
+                input.value = '';
+            } catch (error) {
+                console.error('Supabase password reset request failed:', error);
+                if (status) status.textContent = 'Could not send the reset email. Check the Supabase Auth email settings and allowed redirect URLs, then try again.';
+            } finally {
+                if (button) { button.disabled = false; button.textContent = 'Send Reset Email'; }
+            }
         }
+
+        function showPasswordUpdateModal() {
+            const modal = document.getElementById('password-update-modal');
+            if (modal) modal.classList.remove('hidden');
+        }
+        async function saveRecoveredAdminPassword() {
+            const password = document.getElementById('new-admin-password').value;
+            const confirmPassword = document.getElementById('confirm-admin-password').value;
+            const status = document.getElementById('password-update-status');
+            if (password.length < 8) { status.textContent = 'Use at least 8 characters.'; return; }
+            if (password !== confirmPassword) { status.textContent = 'The passwords do not match.'; return; }
+            try {
+                const { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
+                if (sessionError || !sessionData?.session?.user) throw sessionError || new Error('The reset session is missing. Open the newest reset email link again.');
+                const { error } = await supabaseClient.auth.updateUser({ password });
+                if (error) throw error;
+                status.textContent = 'Your password has been updated. You can now sign in with your new password.';
+                document.getElementById('new-admin-password').value = '';
+                document.getElementById('confirm-admin-password').value = '';
+                window.setTimeout(() => {
+                    document.getElementById('password-update-modal').classList.add('hidden');
+                    const url = new URL(window.location.href);
+                    url.searchParams.delete('wps-password-recovery');
+                    window.history.replaceState({}, document.title, url.pathname + url.search);
+                }, 1800);
+            } catch (error) {
+                console.error('Supabase password update failed:', error);
+                status.textContent = error?.message || 'Could not update the password. Open the newest reset email link and try again.';
+            }
+        }
+
+        // Supabase emits PASSWORD_RECOVERY after the email link establishes a recovery session.
+        supabaseClient.auth.onAuthStateChange((event) => {
+            if (event === 'PASSWORD_RECOVERY') showPasswordUpdateModal();
+        });
         function openAccountRecoveryModal() {
             document.getElementById('account-recovery-modal').classList.remove('hidden');
         }
@@ -4772,19 +4840,25 @@ function computeBillTotals(student, yearStr, termStr) {
 
             const loginId = String(saved.loginId).trim().toLowerCase();
             if (saved.role === 'admin') {
-                const found = adminsList.find(a =>
-                    String(a.email || '').trim().toLowerCase() === loginId ||
-                    String(a.name || '').trim().toLowerCase() === loginId ||
-                    String(a.username || '').trim().toLowerCase() === loginId
-                );
-                if (found) {
-                    currentUser = { role: 'admin', name: found.name || saved.name || 'Administrator', loginId: saved.loginId };
-                } else if (loginId === 'admin' && saved.name === 'Headmaster') {
-                    currentUser = { role: 'admin', name: 'Headmaster', loginId: saved.loginId };
-                } else if (!adminsCloudFetchSucceeded) {
-                    currentUser = { role: 'admin', name: saved.name || 'Administrator', loginId: saved.loginId };
-                } else {
+                // A local-storage snapshot is NOT proof of administrator access.
+                // Require a live Supabase Auth session and a matching allow-list row.
+                try {
+                    const { data: authData, error: authError } = await supabaseClient.auth.getSession();
+                    if (authError || !authData?.session?.user?.id) throw authError || new Error('No authenticated session.');
+                    const authUser = authData.session.user;
+                    const { data: adminRow, error: adminError } = await supabaseClient
+                        .from('admins').select('id,email').eq('id', authUser.id).maybeSingle();
+                    if (adminError) throw adminError;
+                    if (!adminRow || String(adminRow.email || '').toLowerCase() !== String(authUser.email || '').toLowerCase()) {
+                        throw new Error('This Supabase account is not registered as an administrator.');
+                    }
+                    const displayName = authUser.user_metadata?.full_name || authUser.user_metadata?.name || saved.name || 'Administrator';
+                    adminsList = [adminRow];
+                    currentUser = { role: 'admin', name: displayName, loginId: authUser.email, authUserId: authUser.id };
+                } catch (adminRestoreError) {
+                    console.warn('Administrator session could not be verified:', adminRestoreError);
                     clearPortalSession();
+                    currentUser = null;
                     return false;
                 }
             } else {
@@ -5102,7 +5176,7 @@ function computeBillTotals(student, yearStr, termStr) {
             e.preventDefault();
             const role = document.getElementById('login-role').value;
             const userInput = document.getElementById('login-user').value.trim();
-            const passInput = document.getElementById('login-pass').value.trim();
+            const passInput = document.getElementById('login-pass').value;
             if (role === 'parent' || role === 'student') {
                 document.getElementById('family-auth-panel').classList.remove('hidden');
                 return;
@@ -5116,24 +5190,37 @@ function computeBillTotals(student, yearStr, termStr) {
             }
 
             if (role === 'admin') {
-                await fetchAdminsFromCloud();
-                const matchedAdmin = adminsList.find(a =>
-                    (a.email.toLowerCase() === userInput.toLowerCase() || a.name.toLowerCase() === userInput.toLowerCase()) &&
-                    a.password === passInput
-                );
+                if (!userInput || !passInput) {
+                    alert('Enter your administrator email and password.');
+                    return;
+                }
+                try {
+                    // Supabase Authentication is the only password authority for administrators.
+                    const { data: authData, error: authError } = await supabaseClient.auth.signInWithPassword({
+                        email: userInput.toLowerCase(),
+                        password: passInput
+                    });
+                    if (authError) throw authError;
+                    const authUser = authData?.user;
+                    if (!authUser?.id || !authUser.email) throw new Error('Supabase did not return an authenticated user.');
 
-                if (matchedAdmin || (userInput.toLowerCase() === 'admin' && passInput === '1234')) {
-                    const name = matchedAdmin ? matchedAdmin.name : 'Headmaster';
-                    // Optional Auth session unlocks secure admin-only parent approval/contact tools.
-                    if (matchedAdmin && matchedAdmin.email) {
-                        try { await supabaseClient.auth.signInWithPassword({ email: matchedAdmin.email, password: passInput }); }
-                        catch (authErr) { console.warn('Admin Supabase Auth is not provisioned; legacy admin portal remains available.', authErr); }
+                    // The admins table is an allow-list keyed by the Auth user's UUID.
+                    const { data: adminRow, error: adminError } = await supabaseClient
+                        .from('admins').select('id,email').eq('id', authUser.id).maybeSingle();
+                    if (adminError) throw adminError;
+                    if (!adminRow || String(adminRow.email || '').toLowerCase() !== String(authUser.email).toLowerCase()) {
+                        await supabaseClient.auth.signOut();
+                        throw new Error('This email is not registered in the school administrator list. Ask the school owner to verify the Auth User ID in public.admins.');
                     }
-                    currentUser = { role: 'admin', name: name, loginId: userInput };
+
+                    const name = authUser.user_metadata?.full_name || authUser.user_metadata?.name || 'Administrator';
+                    adminsList = [adminRow];
+                    currentUser = { role: 'admin', name, loginId: authUser.email, authUserId: authUser.id };
                     persistPortalSession();
-                    launchApp();
-                } else {
-                    alert('Invalid Administrator Credentials! Check your email/username and password.');
+                    await launchApp();
+                } catch (authErr) {
+                    console.warn('Administrator sign-in failed:', authErr);
+                    alert(authErr?.message || 'Administrator sign-in failed. Check your email and password.');
                 }
             } else {
                 await fetchTeachersFromCloud();
@@ -5409,54 +5496,22 @@ function computeBillTotals(student, yearStr, termStr) {
         /* =========================================================================
            ADMIN ACCOUNTS MANAGEMENT
         ========================================================================= */
-        document.getElementById('admin-reg-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const name = document.getElementById('a-name').value.trim();
-            const email = document.getElementById('a-email').value.trim();
-            const password = document.getElementById('a-password').value.trim();
-
-            if (!name || !email || !password) return;
-
-            try {
-                const { error } = await supabaseClient.from('admins').insert([{ name: name, email: email, password: password }]);
-                if (error) {
-                    alert("Error saving admin to cloud: " + error.message);
-                    return;
-                }
-                await fetchAdminsFromCloud();
-                renderAdminsList();
-                document.getElementById('admin-reg-form').reset();
-                alert(`Administrator "${name}" registered and synced to cloud!`);
-            } catch (err) {
-                alert("Database exception: " + err.message);
-            }
-        });
-
+        // Administrator records are provisioned in Supabase Auth + public.admins.
+        // This portal deliberately does not create or store administrator passwords.
         function renderAdminsList() {
             const container = document.getElementById('admins-list-container');
             if (!container) return;
+            if (!adminsList.length) {
+                container.innerHTML = '<p class="text-sm text-slate-500">Sign in with a verified Supabase administrator account to view its registration.</p>';
+                return;
+            }
             container.innerHTML = adminsList.map(a => `
-                <div class="p-3 bg-slate-50 rounded-xl border flex justify-between items-center text-xs">
-                    <div>
-                        <strong class="text-slate-900 font-bold text-sm">${escapeHtml(a.name)}</strong>
-                        <p class="text-slate-600 mt-0.5">Email: ${escapeHtml(a.email)} | PIN: ••••••</p>
-                    </div>
-                    ${a.email !== 'head@wps.com' ? `<button type="button" onclick="deleteAdmin('${escapeHtml(a.id)}')" class="text-red-600 hover:underline font-semibold">Delete</button>` : '<span class="text-slate-400 italic">Primary</span>'}
+                <div class="p-3 bg-slate-50 rounded-xl border text-xs">
+                    <strong class="text-slate-900 font-bold text-sm">${escapeHtml(a.name || currentUser?.name || 'Administrator')}</strong>
+                    <p class="text-slate-600 mt-0.5">Email: ${escapeHtml(a.email || '')}</p>
+                    <p class="text-emerald-700 mt-1 font-semibold">Authenticated by Supabase • Password not stored in school tables</p>
                 </div>
             `).join('');
-        }
-
-        async function deleteAdmin(id) {
-            if (confirm('Delete this administrator account?')) {
-                try {
-                    const parsedId = !isNaN(id) ? Number(id) : id;
-                    await supabaseClient.from('admins').delete().eq('id', parsedId);
-                    await fetchAdminsFromCloud();
-                    renderAdminsList();
-                } catch (e) {
-                    alert("Error deleting admin.");
-                }
-            }
         }
 
         /* =========================================================================
